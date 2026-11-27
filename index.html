@@ -452,6 +452,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <div class="row"><label style="flex:0 1 220px">Vis oppgaver for<select id="planWho"></select></label><span style="flex:1"></span><button type="button" class="ghost" id="planClose">Lukk</button><button type="button" class="ghost" id="planWork" title="Stor, enkel visning – én oppgave om gangen">Arbeidsmodus</button><button type="button" class="pri" id="planPrint">Skriv ut</button></div>
 </form></dialog>
 <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="photoAlb" accept="image/*" multiple hidden>
 <dialog id="workDlg"><form method="dialog" class="work">
   <div class="row" style="align-items:center"><span id="wkProg" class="muted" style="flex:1 1 auto"></span><button type="button" class="ghost" id="wkClose" style="flex:0 0 auto">Tilbake</button></div>
   <h2 id="wkTitle"></h2>
@@ -460,7 +461,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <div id="wkMap" class="wkmap"></div>
   <div id="wkPhotos"></div>
   <div id="wkLast"></div>
-  <div class="row wkbtns"><button type="button" class="ghost" id="wkPrev">‹ Forrige</button><button type="button" class="ghost" id="wkPhoto">Ta bilde</button><button type="button" class="ghost" id="wkNext">Neste ›</button></div>
+  <div class="row wkbtns"><button type="button" class="ghost" id="wkPrev">‹ Forrige</button><button type="button" class="ghost" id="wkPhoto">Legg til bilde</button><button type="button" class="ghost" id="wkNext">Neste ›</button></div>
   <button type="button" class="pri" id="wkDone" style="min-height:60px;font-size:20px">Ferdig ✓</button>
 </form></dialog>
 <dialog id="photoDlg"><form method="dialog" style="display:grid;gap:10px"><img id="phImg" alt="" style="width:100%;border-radius:10px"><p id="phCap" class="muted" style="margin:0"></p><div class="row"><button type="button" class="danger" id="phDel">Slett bilde</button><span style="flex:1"></span><button type="button" class="ghost" id="phClose">Lukk</button></div></form></dialog>
@@ -1637,9 +1638,22 @@ async function migratePhotos(){   /* flytt bilder som ligger i datafila ut i Dat
   if(moved){ persist(); status(`Flyttet ${moved} bilde${moved===1?'':'r'} til Data/Bilder.`); }
 }
 let photoCtx = null;
-function askPhoto(campId, spotIds){ photoCtx = {campId, spotIds}; $('#photoIn').value=''; $('#photoIn').click(); }
-$('#photoIn').onchange = async e=>{
-  const f = e.target.files[0]; if(!f || !photoCtx) return;
+/* mode: 'cam' = kamera, 'alb' = album/filer, ellers spør */
+function askPhoto(campId, spotIds, mode){
+  photoCtx = {campId, spotIds};
+  if(mode==='cam'){ $('#photoIn').value=''; return $('#photoIn').click(); }
+  if(mode==='alb'){ $('#photoAlb').value=''; return $('#photoAlb').click(); }
+  ask('Legg til bilde', 'Ta et nytt bilde, eller velg ett eller flere fra albumet.',
+    [{label:'📷 Ta bilde', cls:'pri', fn:()=>askPhoto(campId, spotIds, 'cam')}, {label:'🖼 Velg fra album', fn:()=>askPhoto(campId, spotIds, 'alb')}, {label:'Avbryt'}]);
+}
+$('#photoIn').onchange = $('#photoAlb').onchange = async e=>{
+  const files = [...e.target.files]; if(!files.length || !photoCtx) return;
+  let n = 0;
+  for(const f of files){ if(await addPhoto(f)) n++; }
+  if(files.length>1) status(`${n} av ${files.length} bilder lagt til.`);
+  if($('#workDlg').open) renderWork();
+};
+async function addPhoto(f){
   try{
     const blob = await photoFrom(f), id = uid(), meta = {id, camp:photoCtx.campId, spots:photoCtx.spotIds, date:new Date().toISOString()};
     let saved = false;
@@ -1647,9 +1661,9 @@ $('#photoIn').onchange = async e=>{
     if(!saved) meta.data = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob); });
     S.photos = S.photos || []; S.photos.push(meta); save();
     status(saved ? `Bilde lagret i Data/Bilder.` : 'Bilde lagret midlertidig – flyttes til Data/Bilder når lagringsmappa er koblet til.');
-    if($('#workDlg').open) renderWork();
-  }catch(err){ status('Kunne ikke lese bildet.'); }
-};
+    return true;
+  }catch(err){ status('Kunne ikke lese bildet.'); return false; }
+}
 const photosFor = (campId, spotId) => (S.photos||[]).filter(p=>p.camp===campId && (!spotId || p.spots.includes(spotId)));
 function thumbs(list){ return list.length ? `<div class="thumbs">${list.map(p=>`<img src="${photoSrc(p)||PH_EMPTY}" alt="Bilde ${esc(new Date(p.date).toLocaleDateString('nb-NO'))}" title="${photoMissing.has(p.id)?'Bildet finnes ikke i Data/Bilder ennå (ikke synkronisert?)':''}" data-ph="${esc(p.id)}">`).join('')}</div>` : ''; }
 let viewPh = null;
@@ -2094,7 +2108,7 @@ function remindPhoto(r){
   const ids = r.spots.map(s=>s.id);
   if(photosFor(r.b.id).some(p=>p.spots.some(id=>ids.includes(id)))) return;
   ask('Ta bilde av eksponeringen?', `«${esc(r.b.name)}» på ${esc(r.label)} er ferdig. Et bilde gjør det lett å bygge likt neste gang – og vises i rapporten.`,
-    [{label:'Ta bilde nå', cls:'pri', fn:()=>askPhoto(r.b.id, ids)}, {label:'Ikke nå'}]);
+    [{label:'📷 Ta bilde', cls:'pri', fn:()=>askPhoto(r.b.id, ids, 'cam')}, {label:'🖼 Velg fra album', fn:()=>askPhoto(r.b.id, ids, 'alb')}, {label:'Ikke nå'}]);
 }
 /* ---------- 2: varsel om kampanjer uten plass ---------- */
 function renderUkeWarn(){
