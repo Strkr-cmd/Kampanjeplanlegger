@@ -1166,7 +1166,7 @@ function spotSummary(ids){ const by = new Map(); for(const s of ids.map(spotById
 function textColor(hex){const n=parseInt(hex.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>140?'#111':'#fff';}
 
 /* ---------- Visning ---------- */
-function setView(v){
+function setView(v){ setTimeout(relabelAll, 0);
   document.body.dataset.view = v;
   if(typeof moveMode!=='undefined' && moveMode) stopMove();
   view = v; sel = null;
@@ -1212,13 +1212,80 @@ function spotSvg(s, opts){
   return out + '</g>';
 }
 
+/* ---------- Kampanjenavn på kartet uten overlapp ----------
+   Navnene får fast lesbar størrelse på skjermen (uansett zoom), legges der det er plass
+   (under, over, til siden – ellers litt unna med en strek til plassene), deles i to linjer
+   eller forkortes ved behov, og utelates hvis det ikke er plass. Zoom inn for å se flere. */
+function campClusters(c){
+  const sp = c.spots.map(spotById).filter(Boolean); if(!sp.length) return [];
+  const F = VW/1465, g = 6*F, par = sp.map((_,i)=>i), find = i => par[i]===i ? i : (par[i]=find(par[i]));
+  for(let i=0;i<sp.length;i++) for(let j=i+1;j<sp.length;j++){ const a=sp[i], b=sp[j];
+    if(a.x-g < b.x+b.w && b.x-g < a.x+a.w && a.y-g < b.y+b.h && b.y-g < a.y+a.h) par[find(i)] = find(j); }
+  const groups = new Map(); sp.forEach((s,i)=>{ const r=find(i); if(!groups.has(r)) groups.set(r,[]); groups.get(r).push(s); });
+  return [...groups.values()].map(list=>{ const x=Math.min(...list.map(s=>s.x)), y=Math.min(...list.map(s=>s.y));
+    return {x, y, w:Math.max(...list.map(s=>s.x+s.w))-x, h:Math.max(...list.map(s=>s.y+s.h))-y}; });
+}
+const _lblCtx = document.createElement('canvas').getContext('2d');
+function textW(t, fs){ _lblCtx.font = `700 ${fs}px "Schibsted Grotesk", system-ui, sans-serif`; return _lblCtx.measureText(t).width; }
+function labelSvg(items, fs){
+  if(!items.length) return '';
+  const pad = fs*.35, lh = fs*1.18, gap = fs*.3, m = fs*.15;
+  const obst = S.spots.map(s=>({x:s.x-m, y:s.y-m, w:s.w+2*m, h:s.h+2*m})), placed = [];
+  const hit = (r, list) => list.some(o => r.x < o.x+o.w && o.x < r.x+r.w && r.y < o.y+o.h && o.y < r.y+r.h);
+  const free = r => r.x>=0 && r.y>=0 && r.x+r.w<=VW && r.y+r.h<=VH && !hit(r, placed) && !hit(r, obst);
+  const two = t => { const i = t.indexOf(' ', Math.floor(t.length/2)-3), j = t.lastIndexOf(' ', Math.ceil(t.length/2)+3), k = i>0 && (j<0 || Math.abs(i-t.length/2) < Math.abs(j-t.length/2)) ? i : j;
+    return k>0 ? [t.slice(0,k), t.slice(k+1)] : null; };
+  const order = items.slice().sort((a,b)=>(a.box.y-b.box.y) || (a.box.x-b.box.x));
+  let out = '';
+  for(const it of order){
+    const full = it.text.length>30 ? it.text.slice(0,29)+'…' : it.text, b = it.box, cx = b.x+b.w/2, cy = b.y+b.h/2;
+    const variants = [[full]]; const t2 = two(full); if(t2) variants.push(t2);
+    const short = full.length>12 ? [full.slice(0,11).trim()+'…'] : null;
+    const size = lines => ({w: Math.max(...lines.map(l=>textW(l,fs)))+2*pad, h: lines.length*lh+pad*.6});
+    const near = (w,h) => [[cx, b.y+b.h+gap+h/2], [cx, b.y-gap-h/2], [b.x+b.w+gap+w/2, cy], [b.x-gap-w/2, cy],
+                           [b.x+w/2, b.y+b.h+gap+h/2], [b.x+b.w-w/2, b.y+b.h+gap+h/2], [b.x+w/2, b.y-gap-h/2], [b.x+b.w-w/2, b.y-gap-h/2]];
+    let hitPos = null;
+    const tryAt = (lines, pts, lead) => { const {w,h} = size(lines);
+      for(const [x,y] of pts){ const r = {x:x-w/2, y:y-h/2, w, h}; if(free(r)){ hitPos = {r, lines, lead}; return true; } } return false; };
+    for(const v of variants) if(tryAt(v, near(...Object.values(size(v))), false)) break;
+    if(!hitPos){                                                     /* litt unna, med strek */
+      const R = 9*lh;
+      outer: for(let rr = 1.6*lh; rr <= R; rr += .8*lh) for(const v of variants){ const {w,h} = size(v), pts = [];
+        for(let a=0; a<16; a++){ const ang = Math.PI/2 + a*Math.PI/8; pts.push([cx + Math.cos(ang)*(rr + w/2*Math.abs(Math.cos(ang)) + b.w/2*Math.abs(Math.cos(ang))), cy + Math.sin(ang)*(rr + b.h/2*Math.abs(Math.sin(ang)))]); }
+        if(tryAt(v, pts, true)) break outer; }
+    }
+    if(!hitPos && short) tryAt(short, near(...Object.values(size(short))), false);
+    if(!hitPos) continue;
+    const {r, lines, lead} = hitPos; placed.push({x:r.x-m, y:r.y-m, w:r.w+2*m, h:r.h+2*m});
+    let line = '';
+    if(lead){ const px = Math.max(b.x, Math.min(b.x+b.w, r.x+r.w/2)), py = Math.max(b.y, Math.min(b.y+b.h, r.y+r.h/2));
+      const qx = Math.max(r.x, Math.min(r.x+r.w, px)), qy = Math.max(r.y, Math.min(r.y+r.h, py));
+      line = `<line x1="${px}" y1="${py}" x2="${qx}" y2="${qy}" stroke="${esc(it.color)}" stroke-width="${fs*.14}"/>`; }
+    const ty = r.y + pad*.3 + lh*.5;
+    out += `<g>${line}<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="${fs*.3}" fill="#fff" fill-opacity=".94" stroke="${esc(it.color)}" stroke-width="${fs*.12}"/>`
+      + `<text x="${r.x+r.w/2}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700" fill="#111">${lines.map((l,i)=>`<tspan x="${r.x+r.w/2}" y="${ty+i*lh}">${esc(l)}</tspan>`).join('')}</text></g>`;
+  }
+  return out;
+}
+/* fast størrelse på skjermen: ca. 12 px uansett zoom */
+function screenFs(svg){ const w = svg.getBoundingClientRect().width; return w ? Math.max(6*VW/1465, 12.5*VW/w) : 14*VW/1465; }
+function drawLabels(svg, items){
+  svg._lbl = items; svg.querySelector('g.lbls')?.remove();
+  if(!items.length || !svg.getBoundingClientRect().width) return;
+  svg.insertAdjacentHTML('beforeend', `<g class="lbls" style="pointer-events:none">${labelSvg(items, screenFs(svg))}</g>`);
+}
+function campLabelItems(list, colorOf){ return list.flatMap(c=>campClusters(c).map(box=>({text:c.name, box, color:colorOf ? colorOf(c) : campColor(c)}))); }
+let _relblT = null;
+function relabelAll(){ clearTimeout(_relblT); _relblT = setTimeout(()=>document.querySelectorAll('svg.map').forEach(svg=>{ if(svg._lbl) drawLabels(svg, svg._lbl); }), 150); }
+addEventListener('resize', relabelAll);
+
 function renderWeek(){
   const act = S.campaigns.filter(c=>active(c,cur.y,cur.w)).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
   const bySpot = new Map(); act.forEach(c=>c.spots.forEach(id=>bySpot.set(id,c)));
   const names = $('#showNames').checked;
   $('#mapUke').innerHTML = bgImage(.5) +
     S.spots.map(s=>{const c=bySpot.get(s.id);return spotSvg(s,{on:!!c,fill:c?campColor(c):'',sel:selSpotView===s.id,label:'',pulse:hiCamp&&c&&c.id===hiCamp});}).join('');
-  if(names) $('#mapUke').insertAdjacentHTML('beforeend', act.map(c=>clusterLabels(c)).join(''));
+  drawLabels($('#mapUke'), names ? campLabelItems(act) : []);
   $('#listTitle').textContent = `${act.length} kampanje${act.length===1?'':'r'} i uke ${cur.w}`;
   $('#weekList').innerHTML = act.length ? act.map(c=>{
     const sp = sortSpots(c.spots.map(spotById).filter(Boolean));
@@ -1424,7 +1491,8 @@ function renderAssign(){
   if(!c){
     const used = S.spots.filter(s=>nowOn(s.id)).length;
     head.innerHTML = `<p style="margin:0"><b>Uke ${now.w}: ${used} av ${S.spots.length} plasser i bruk.</b> <span class="muted">Velg en kampanje i lista for å tildele plasser – eller trykk på en plass for å åpne kampanjen som står der.</span></p>`;
-    $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{ const o = nowOn(s.id); return o ? spotSvg(s,{on:true, fill:campColor(o), label:shortLabel(s,o.name)}) : spotSvg(s,{}); }).join('');
+    $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{ const o = nowOn(s.id); return o ? spotSvg(s,{on:true, fill:campColor(o), label:''}) : spotSvg(s,{}); }).join('');
+    drawLabels($('#mapKamp'), campLabelItems(S.campaigns.filter(o=>active(o, now.y, now.w))));
     $('#assignTools').hidden = false; $('#assignTools').classList.add('nosel'); $('#prevBox').hidden = true; return;
   }
   $('#assignTools').classList.remove('nosel');
@@ -1437,9 +1505,11 @@ function renderAssign(){
   $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{
     if(c.spots.includes(s.id)) return spotSvg(s,{on:true, fill:col, label:''});
     const b = spotBusy(s.id,c);
-    if(b) return spotSvg(s,{dim:true, label:b.name});
+    if(b) return spotSvg(s,{dim:true, label:''});
     return spotSvg(s,{});
   }).join('');
+  { const busy = new Map(); S.spots.forEach(s=>{ if(c.spots.includes(s.id)) return; const b = spotBusy(s.id,c); if(b) busy.set(b.id, b); });
+    drawLabels($('#mapKamp'), campLabelItems([c], ()=>campColor(c)).concat(campLabelItems([...busy.values()].map(b=>({...b, spots:b.spots.filter(id=>!c.spots.includes(id))})), ()=>'#8a948f'))); }
 }
 /* kort navn under plassen – bare der det er plass, så navnene ikke går i hverandre */
 function shortLabel(s, name){ const F = VW/1465, n = Math.floor(s.w/(8.5*F)); if(s.w < 40*F || n < 4) return ''; return name.length>n ? name.slice(0,n-1)+'…' : name; }
@@ -1924,7 +1994,7 @@ $('#newCamp').onclick = ()=>openCamp(null);
 $('#showNames').onchange = render;
 /* ---------- Zoom ---------- */
 const ZMIN = .3, ZMAX = 14;
-function setZoom(z){ zoom = Math.max(ZMIN, Math.min(ZMAX, z)); document.querySelectorAll('.inner').forEach(i=>i.style.setProperty('--z',zoom)); }
+function setZoom(z){ zoom = Math.max(ZMIN, Math.min(ZMAX, z)); document.querySelectorAll('.inner').forEach(i=>i.style.setProperty('--z',zoom)); relabelAll(); }
 function zoomAt(sc, factor, cx, cy){
   const r = sc.getBoundingClientRect(); if(cx==null){ cx = r.left + sc.clientWidth/2; cy = r.top + sc.clientHeight/2; }
   const old = zoom; setZoom(zoom*factor); const k = zoom/old;
@@ -1983,7 +2053,7 @@ function fit(reset){
   }
   if(full && reset){
     const sc = [...document.querySelectorAll('.scroller')].find(x=>x.offsetParent);
-    if(sc){ zoom = Math.min(1, sc.clientHeight / (sc.clientWidth*VH/VW)); document.querySelectorAll('.inner').forEach(i=>i.style.setProperty('--z',zoom)); }
+    if(sc){ zoom = Math.min(1, sc.clientHeight / (sc.clientWidth*VH/VW)); document.querySelectorAll('.inner').forEach(i=>i.style.setProperty('--z',zoom));  relabelAll(); }
   }
 }
 function setFull(on){
@@ -2294,7 +2364,7 @@ function printWeek(){
   const act = S.campaigns.filter(c=>active(c,cur.y,cur.w) && c.spots.some(id=>spotById(id))).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));   /* bare kampanjer med plasser */
   const bySpot = new Map(); act.forEach(c=>c.spots.forEach(id=>bySpot.set(id,c)));
   const mon = mondayOf(cur.y,cur.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
-  const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${S.spots.map(s=>{const c=bySpot.get(s.id);return spotSvg(s,{on:!!c,fill:c?campColor(c):'',label:''});}).join('')}${act.map(clusterLabels).join('')}</svg>`;
+  const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${S.spots.map(s=>{const c=bySpot.get(s.id);return spotSvg(s,{on:!!c,fill:c?campColor(c):'',label:''});}).join('')}${labelSvg(campLabelItems(act), 13*VW/1465)}</svg>`;
   const rows = act.map(c=>`<tr><td><span class="sw" style="background:${campColor(c)}"></span><b>${esc(c.name)}</b></td><td>${esc(c.type||'')}</td><td style="white-space:nowrap">${esc(span(c))}</td><td>${esc(fullSpots(c.spots))}</td><td>${esc(c.note||'')}</td></tr>`).join('');
   $('#printArea').innerHTML = `<h1>Kampanjer uke ${cur.w} ${cur.y}</h1><p class="sub">${esc(cs().name)} · ${fmt(mon)} – ${fmt(sun)} ${cur.y} · ${act.length} kampanje${act.length===1?'':'r'} · ${S.spots.length-bySpot.size} av ${S.spots.length} plasser ledige</p>
     <div class="pmap">${map}</div>
@@ -2660,7 +2730,7 @@ function doPan(){
   const [a,b] = [...touches.values()], r = edScroller.getBoundingClientRect();
   const mx=(a.x+b.x)/2 - r.left, my=(a.y+b.y)/2 - r.top, d=Math.hypot(a.x-b.x,a.y-b.y)||1;
   const z = Math.max(.3, Math.min(14, pan.z * d / pan.d)), k = z / pan.z;
-  if(z!==zoom){ zoom = z; document.querySelectorAll('.inner').forEach(i=>i.style.setProperty('--z',zoom)); }
+  if(z!==zoom){ zoom = z; document.querySelectorAll('.inner').forEach(i=>i.style.setProperty('--z',zoom));  relabelAll(); }
   edScroller.scrollLeft = (pan.sl + pan.mx) * k - mx;
   edScroller.scrollTop  = (pan.st + pan.my) * k - my;
 }
