@@ -2236,7 +2236,7 @@ const HJ = [
   ['#expBox [data-ext]', 'Forleng', 'Kampanjen står like mange uker til. Er noen av plassene tatt av en annen kampanje, beholder denne plassene, og du velger ny plass til den andre nå eller senere.'],
   ['#expBox [data-extto]', 'Til uke …', 'Forleng kampanjen til en bestemt uke.'],
   ['#expBox [data-extno]', 'Nei, avslutt', 'Kampanjen slutter som planlagt, og spørsmålet kommer ikke igjen.'],
-  ['#expBox', 'Utløper snart', 'Kampanjer som har siste uke denne eller neste uke. Velg om de skal forlenges. Svaret lagres for alle, og opprinnelig sluttuke huskes.'],
+  ['#expBox', 'Utløper snart', 'Kampanjer med plass som har siste uke denne eller neste uke. Velg om de skal forlenges. Svaret lagres for alle, og opprinnelig sluttuke huskes.'],
   ['#replBar', 'Velg ny plass', 'Kampanjen mistet en plass da en annen ble forlenget. Trykk på en ledig plass i kartet, eller velg plass senere – da står den under «Mangler plass».'],
   ['#campList li.grp.miss', 'Mangler plass', 'Kampanjer som ennå ikke har fått plass. Gi dem plass før varene kommer.'],
   ['#campList li.grp', 'Uke', 'Kampanjene er gruppert etter uka de starter.'],
@@ -2513,7 +2513,7 @@ const extTxt = c => c.orig ? ` · forlenget fra uke ${c.orig.w2}` : '';
 function weeksLen(c){ let n = 1, y = c.y1, w = c.w1; while(K(y,w) < K(c.y2,c.w2) && n < 200){ ({y,w} = step(y,w,1)); n++; } return n; }
 function expiring(){
   const a = K(now.y,now.w), nx = step(now.y,now.w,1), b = K(nx.y,nx.w);
-  return S.campaigns.filter(c=>{ const e = K(c.y2,c.w2); return e>=a && e<=b && !(c.ext && c.ext.end===e); })
+  return S.campaigns.filter(c=>{ const e = K(c.y2,c.w2); return e>=a && e<=b && c.spots.some(id=>spotById(id)) && !(c.ext && c.ext.end===e); })
     .sort((x,y)=>K(x.y2,x.w2)-K(y.y2,y.w2) || x.name.localeCompare(y.name,'nb'));
 }
 function renderExpBox(){
@@ -2522,7 +2522,7 @@ function renderExpBox(){
   const showN = expAll ? list.length : 5;
   box.innerHTML = `<h2>Utløper snart (${list.length})</h2><p class="muted" style="margin:0;font-size:14px">Skal noen stå lenger enn planlagt? Svaret gjelder for alle.</p>` + list.slice(0, showN).map(c=>{
     const opts = []; for(let i=5;i<=16;i++){ const e = step(c.y2,c.w2,i); opts.push(`<option value="${e.y}-${e.w}">Til uke ${e.w}${e.y!==now.y?' '+e.y:''}</option>`); }
-    return `<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· siste uke ${c.w2}${K(c.y2,c.w2)===K(now.y,now.w)?' (denne uka)':' (neste uke)'}${c.spots.length?' · '+esc(spotSummary(c.spots)):' · ingen plasser'}${extTxt(c)}</span></span>
+    return `<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· siste uke ${c.w2}${K(c.y2,c.w2)===K(now.y,now.w)?' (denne uka)':' (neste uke)'}${' · '+esc(spotSummary(c.spots))}${extTxt(c)}</span></span>
       <div class="row"><button type="button" class="pri mini" data-ext="${esc(c.id)}" data-n="1">+1 uke</button><button type="button" class="ghost mini" data-ext="${esc(c.id)}" data-n="2">+2 uker</button><button type="button" class="ghost mini" data-ext="${esc(c.id)}" data-n="4">+4 uker</button>
       <select data-extto="${esc(c.id)}" aria-label="Forleng til uke"><option value="">Til uke …</option>${opts.join('')}</select>
       <button type="button" class="ghost mini" data-extno="${esc(c.id)}">Nei, avslutt</button></div></div>`; }).join('')
