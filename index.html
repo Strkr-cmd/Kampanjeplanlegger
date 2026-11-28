@@ -198,15 +198,6 @@ body[data-view=uke] #spotPanel #addHere, body[data-view=uke] #spotPanel [data-ed
 .expc .row{gap:6px}
 .expc select{width:auto;min-height:40px;font-size:14px}
 #replBar{border:1.5px solid var(--acc);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:color-mix(in srgb,var(--acc) 10%,var(--bg))}
-#scanHelp{margin:6px 0;border-color:#c9a400;background:light-dark(#fff8d6,#2a2506);font-size:15px}
-#scanHelp ol{margin:4px 0;padding-left:20px}
-#scanPrev{margin:6px 0 10px}
-#scanPrev .sr{display:grid;grid-template-columns:minmax(0,1fr) 3.6em 3.6em 36px;gap:4px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
-#scanPrev .sr input{min-height:40px;padding:6px 8px;font-size:15px}
-#scanPrev .sr.bad input{border-color:var(--warn)}
-#scanPrev .sr .e{grid-column:1/-1;color:var(--warn);font-size:13px}
-#scanPrev .sr button{min-height:36px;padding:0;border:0;background:none}
-#scanPrev .hd{display:grid;grid-template-columns:minmax(0,1fr) 3.6em 3.6em 36px;gap:4px;font-size:12px;color:var(--mut)}
 #campList li.new{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .list .ty{font-size:12px;font-weight:600;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
 button.mini{min-height:36px;padding:0 10px;font-size:14px}
@@ -373,11 +364,9 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
       <div id="expBox" class="panel" hidden></div>
       <h2>Legg til kampanjer</h2>
       <textarea id="quick" rows="2" placeholder="Potetgull uke 50-51"></textarea>
-      <div class="row"><label>Type for nye (valgfri)<input id="quickType" list="typeList" maxlength="40" placeholder="F.eks. Ukens tilbud"></label><button class="pri" id="quickAdd">Legg til</button><button class="ghost" id="scanBtn" hidden>📷 Skann liste</button></div>
-      <div id="scanHelp" class="panel" hidden></div>
+      <div class="row"><label>Type for nye (valgfri)<input id="quickType" list="typeList" maxlength="40" placeholder="F.eks. Ukens tilbud"></label><button class="pri" id="quickAdd">Legg til</button></div>
       <p class="muted" style="margin:0;font-size:13px">Enter legger til. Lim inn flere linjer på én gang – også rett fra Excel (kolonner: navn, type, fra uke, til uke).</p>
       <p class="err" id="quickMsg"></p>
-      <div id="scanPrev" class="panel" hidden></div>
       <div class="row" style="margin:6px 0 8px"><input id="campSearch" placeholder="Søk i kampanjer" aria-label="Søk"><button class="ghost" id="doneToggle">Vis ferdige</button><button class="ghost" id="campUndo">Angre</button><button class="ghost" id="csvBtn" title="Last ned kampanjelista som fil som åpnes i Excel">Eksporter til Excel</button></div>
       <ul class="list" id="campList"></ul>
       <datalist id="typeList"></datalist>
@@ -2156,113 +2145,14 @@ $('#gantt').addEventListener('click', e=>{
 });
 
 /* Kampanjer-fanen */
-
-/* ---------- Mobil: skann liste med telefonens tekstgjenkjenning ---------- */
-const MOBIL = matchMedia('(pointer:coarse)').matches;
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
-$('#scanBtn').hidden = !MOBIL;
-$('#scanBtn').onclick = ()=>{
-  const h = $('#scanHelp');
-  h.innerHTML = (IOS ? `<b>Med kameraet nå</b><ol>
-      <li>Tekstfeltet over er valgt. Trykk på <b>Skann tekst</b>-ikonet på tastaturet (firkant med linjer) – eller hold fingeren i feltet og velg <b>Skann tekst</b>.</li>
-      <li>Rett kameraet mot lista til teksten er gul, og trykk <b>Sett inn</b>.</li></ol>
-      <b>Fra album (bilde du allerede har tatt)</b><ol>
-      <li>Åpne bildet i <b>Bilder</b>-appen og trykk på tekstikonet nede til høyre (Live Text).</li>
-      <li>Trykk <b>Kopier alle</b>, og gå tilbake hit.</li>
-      <li>Trykk <b>Lim inn kopiert tekst</b> under.</li></ol>`
-    : `<b>Med kameraet</b><ol>
-      <li>Åpne <b>Google Lens</b> og rett kameraet mot lista.</li>
-      <li>Velg <b>Tekst</b> → <b>Velg alt</b> → <b>Kopier</b>, og gå tilbake hit.</li></ol>
-      <b>Fra album (bilde du allerede har tatt)</b><ol>
-      <li>Åpne bildet i <b>Google Foto</b> og trykk <b>Lens</b>.</li>
-      <li>Velg <b>Tekst</b> → <b>Velg alt</b> → <b>Kopier</b>, og gå tilbake hit.</li></ol>`)
-    + `<div class="row" style="margin:6px 0"><button type="button" class="pri" data-scanpaste>📋 Lim inn kopiert tekst</button></div>
-      <p class="muted" style="margin:4px 0 0;font-size:13px">Til slutt trykker du <b>Gjennomgå</b> og retter det som ble feil. Én kampanje per linje med uke, f.eks. «Toro 40% uke 10-11». En linje med bare «Uke 12» gjelder for linjene under. <a href="#" data-scanclose>Lukk</a></p>`;
-  h.hidden = false; $('#quick').focus();
-};
-$('#scanHelp').addEventListener('click', async e=>{
-  if(e.target.closest('[data-scanclose]')){ e.preventDefault(); $('#scanHelp').hidden = true; return; }
-  if(e.target.closest('[data-scanpaste]')){
-    let txt = '';
-    try{ txt = await navigator.clipboard.readText(); }catch(err){}
-    if(txt && txt.trim()){ $('#quick').value = txt; quickLabel(); if(nLines(txt)>1) openScanPrev(txt); else $('#quick').focus(); }
-    else { $('#quick').focus(); status('Hold fingeren i tekstfeltet og velg «Lim inn».'); }
-  }
-});
-const nLines = t => t.split(/\r?\n/).filter(l=>l.trim()).length;
-function quickLabel(){ if(!MOBIL) return; const n = nLines($('#quick').value); $('#quickAdd').textContent = n>1 ? `Gjennomgå (${n})` : 'Legg til'; }
-$('#quick').addEventListener('input', quickLabel);
-
-/* tolker som tåler skannefeil: O→0, l/I→1, punkttegn, «Uke 12» som overskrift */
-const WK = '([0-9OoQDlI|]{1,2})', SEP = '\\s*(?:-|–|—|/|til)\\s*(?:uke\\s*)?';
-const reHead = new RegExp(`^(uke|u\\.?|v\\.?|week)\\s*${WK}(?:${SEP}${WK})?\\s*[:.]?$`, 'i');
-const reLead = new RegExp(`^(uke|u\\.?|v\\.?)\\s*${WK}(?:${SEP}${WK})?\\s*[:.\\-–]\\s*(.+)$`, 'i');
-const reTail = new RegExp(`^(.*?)[\\s,:.(]*(uke|u\\.?|v\\.?)\\s*${WK}(?:${SEP}${WK})?\\s*\\)?\\s*$`, 'i');
-const reBare = /^(.*?\D)[\s,:(]+(\d{1,2})\s*(?:-|–|—|\/|til)\s*(\d{1,2})\s*\)?\s*$/i;
-const fixW = t => t==null ? null : +String(t).replace(/[OoQD]/g,'0').replace(/[lI|]/g,'1');
-const okTok = (pre, t) => t==null || /\d/.test(t) || /^uke$/i.test(pre||'');
-function cleanScan(l){ return l.replace(/\u00a0/g,' ').replace(/^\s*(?:[•·▪◦*●○►✓✔☐□–—-]+|\(?\d{1,2}[.)])\s+/,'').replace(/\s+/g,' ').trim(); }
-function parseScan(text){
-  const rows = []; let head = null;
-  for(const raw0 of text.split(/\r?\n/)){
-    const raw = cleanScan(raw0); if(!raw) continue;
-    let m = raw.match(reHead);
-    if(m && okTok(m[1], m[2])){ head = {w1:fixW(m[2]), w2:fixW(m[3]) ?? fixW(m[2])}; continue; }
-    let name = raw, w1 = null, w2 = null;
-    if((m = raw.match(reLead)) && okTok(m[1], m[2])){ w1 = fixW(m[2]); w2 = fixW(m[3]) ?? w1; name = m[4]; }
-    else if((m = raw.match(reTail)) && m[1].trim() && okTok(m[2], m[3]) && okTok(m[2], m[4])){ name = m[1]; w1 = fixW(m[3]); w2 = fixW(m[4]) ?? w1; }
-    else if((m = raw.match(reBare))){ name = m[1]; w1 = +m[2]; w2 = +m[3]; }
-    else if(head){ w1 = head.w1; w2 = head.w2; }
-    name = /\d,-\s*$/.test(name) ? name.trim() : name.replace(/[\s,:;.\-–(]+$/,'').trim();
-    rows.push({name, w1, w2, raw});
-  }
-  return rows;
-}
-function scanErr(r){
-  if(!r.name) return 'Mangler navn';
-  if(!r.w1) return 'Mangler uke';
-  const y1 = guessYear(r.w1), y2 = (r.w2||r.w1) >= r.w1 ? y1 : y1+1;
-  if(r.w1<1 || r.w1>weeksIn(y1) || (r.w2||r.w1)<1 || (r.w2||r.w1)>weeksIn(y2)) return 'Ugyldig uke';
-  return '';
-}
-let scanRows = [];
-function openScanPrev(text){ scanRows = parseScan(text); renderScanPrev(); $('#scanHelp').hidden = true; }
-function renderScanPrev(){
-  const p = $('#scanPrev'); if(!scanRows.length){ p.hidden = true; p.innerHTML = ''; return; }
-  const ok = scanRows.filter(r=>!scanErr(r)).length;
-  p.hidden = false;
-  p.innerHTML = `<h2 style="margin:0 0 4px">Sjekk før du legger til</h2><p class="muted" style="margin:0 0 6px;font-size:14px">${ok} av ${scanRows.length} linjer er forstått. Rett navn og uker der det trengs – røde linjer legges ikke til.</p>
-    <div class="hd"><span>Kampanje</span><span>Fra uke</span><span>Til uke</span><span></span></div>`
-    + scanRows.map((r,i)=>{ const e = scanErr(r); return `<div class="sr${e?' bad':''}" data-i="${i}"><input data-f="name" value="${esc(r.name)}" aria-label="Navn"><input data-f="w1" inputmode="numeric" value="${r.w1??''}" aria-label="Fra uke"><input data-f="w2" inputmode="numeric" value="${r.w2??''}" aria-label="Til uke"><button type="button" data-rm aria-label="Fjern linja">✕</button>${e?`<span class="e">${esc(e)}${r.raw!==r.name?` – skannet: «${esc(r.raw)}»`:''}</span>`:''}</div>`; }).join('')
-    + `<div class="row" style="margin-top:8px"><button type="button" class="pri" data-scanadd${ok?'':' disabled'}>Legg til ${ok} kampanje${ok===1?'':'r'}</button><button type="button" class="ghost" data-scancancel>Avbryt</button></div>`;
-}
-$('#scanPrev').addEventListener('input', e=>{ const row = e.target.closest('.sr'), f = e.target.dataset.f; if(!row || !f) return;
-  const r = scanRows[+row.dataset.i]; r[f] = f==='name' ? e.target.value.trim() : (e.target.value.trim() ? fixW(e.target.value.trim()) : null);
-  if(f==='w1' && r.w2==null) r.w2 = r.w1;
-  const err = scanErr(r); row.classList.toggle('bad', !!err); const sp = row.querySelector('.e'); if(sp) sp.textContent = err || 'OK';
-  const ok = scanRows.filter(x=>!scanErr(x)).length, b = $('#scanPrev [data-scanadd]'); b.disabled = !ok; b.textContent = `Legg til ${ok} kampanje${ok===1?'':'r'}`; });
-$('#scanPrev').addEventListener('click', e=>{
-  if(e.target.closest('[data-rm]')){ scanRows.splice(+e.target.closest('.sr').dataset.i, 1); renderScanPrev(); return; }
-  if(e.target.closest('[data-scancancel]')){ scanRows = []; renderScanPrev(); return; }
-  if(e.target.closest('[data-scanadd]')){
-    const good = scanRows.filter(r=>!scanErr(r)), type = $('#quickType').value.trim();
-    const added = good.map(r=>{ const w2 = r.w2||r.w1, y1 = guessYear(r.w1), y2 = w2>=r.w1 ? y1 : y1+1; return {id:uid(), name:r.name, type, note:'', y1, w1:r.w1, y2, w2, spots:[]}; });
-    if(!added.length) return;
-    snapshot(); for(const c of added) c.color = pickColor(c, S.campaigns.concat(added));
-    S.campaigns.push(...added); lastAdded = new Set(added.map(c=>c.id)); selCamp = added[0].id;
-    scanRows = []; $('#quick').value = ''; quickLabel(); renderScanPrev(); save();
-    $('#quickMsg').innerHTML = `<span style="color:var(--acc)">La til ${added.length} kampanje${added.length===1?'':'r'}: ${esc(added.map(c=>c.name).join(', '))}.</span>`;
-  }
-});
-
 function quickAdd(text){
   const {added, errs} = addFromText(text, $('#quickType').value.trim());
   $('#quickMsg').innerHTML = (added.length?(added.length<=3?`<span style="color:var(--acc)">La til ${esc(added.map(c=>`${c.name} (${span(c)})`).join(', '))}.</span>`:`<details><summary style="color:var(--acc);cursor:pointer">La til ${added.length} kampanjer – vis</summary><span style="color:var(--acc);font-weight:400">${esc(added.map(c=>`${c.name} (${span(c)})`).join(', '))}</span></details>`):'') + (errs.length?`<br>${errs.map(esc).join('<br>')}`:'');
   return added.length;
 }
-$('#quick').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); if(MOBIL && nLines($('#quick').value)>1){ openScanPrev($('#quick').value); return; } if(quickAdd($('#quick').value)) $('#quick').value=''; } });
-$('#quick').addEventListener('paste', e=>{ const t=(e.clipboardData||window.clipboardData)?.getData('text')||''; if(MOBIL && /\n/.test(t.trim()) && !/\t/.test(t)){ e.preventDefault(); $('#quick').value = t; quickLabel(); openScanPrev(t); return; } if(/\n/.test(t.trim())){ e.preventDefault(); const rest = quickAdd(t); if(!rest) $('#quick').value=t; } });
-$('#quickAdd').onclick = ()=>{ if(MOBIL && nLines($('#quick').value)>1){ openScanPrev($('#quick').value); return; } if(quickAdd($('#quick').value)) $('#quick').value=''; quickLabel(); $('#quick').focus(); };
+$('#quick').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); if(quickAdd($('#quick').value)) $('#quick').value=''; } });
+$('#quick').addEventListener('paste', e=>{ const t=(e.clipboardData||window.clipboardData)?.getData('text')||''; if(/\n/.test(t.trim())){ e.preventDefault(); const rest = quickAdd(t); if(!rest) $('#quick').value=t; } });
+$('#quickAdd').onclick = ()=>{ if(quickAdd($('#quick').value)) $('#quick').value=''; $('#quick').focus(); };
 $('#campSearch').oninput = e=>{ campFilter=e.target.value; renderCamps(); };
 $('#doneToggle').onclick = ()=>{ showDone=!showDone; renderCamps(); };
 function delCamp(id){
@@ -2338,8 +2228,6 @@ const HJ = [
   ['#freeLine, #occBox', 'Ledig og belegg', 'Ledige plasser nå, plasser som blir stående tomme neste uke, og hvor stor andel som er i bruk per gruppe.'],
   /* --- Planlegg --- */
   ['#quick', 'Skriv inn kampanjer', 'Én per linje, f.eks. «Toro 40% uke 10-11» eller «Julebrus uke 51-02». Lim inn mange på en gang – også fra Excel (navn, type, fra uke, til uke).'],
-  ['#scanBtn', 'Skann liste', 'Bruk telefonens tekstgjenkjenning («Skann tekst» på iPhone, Google Lens på Android) til å lese inn en håndskrevet eller utskrevet liste. Du får se hva appen forsto før noe legges til.'],
-  ['#scanPrev', 'Sjekk før du legger til', 'Det appen forsto av lista. Rett navn og uker, fjern linjer med ✕. Røde linjer legges ikke til.'],
   ['#quickType', 'Type for nye', 'Setter samme kampanjetype på alt du legger inn nå.'],
   ['#quickAdd', 'Legg til', 'Legger til kampanjene du har skrevet. Enter gjør det samme.'],
   ['#campSearch', 'Søk', 'Filtrer lista på navn, type, ansvarlig eller notat.'],
