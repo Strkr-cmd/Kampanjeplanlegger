@@ -134,7 +134,7 @@ ul.plain li{display:flex;gap:10px;justify-content:space-between;align-items:cent
 .k-Bytt{background:#1c7ed6}.k-Rydd{background:#868e96}.k-Bygg{background:#2f9e44}.k-Egen{background:#c9a400;color:#111}
 .help{display:none;border:1.5px solid #c9a400;background:light-dark(#fff8d6,#2a2506);color:var(--ink);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:15px}
 .help h3{margin:0 0 6px;font-size:17px}.help ul,.help ol{margin:0;padding-left:20px;display:grid;gap:4px}.help p{margin:8px 0 0}
-body.helpon .help[data-for=all], body.helpon[data-view=uke] .help[data-for=uke], body.helpon[data-view=kampanjer] .help[data-for=kampanjer], body.helpon[data-view=oversikt] .help[data-for=oversikt], body.helpon[data-view=plasser] .help[data-for=plasser]{display:block}
+body.helpon .help[data-for=all], body.helpon .help[data-for=tips], body.helpon[data-view=rapport] .help[data-for=rapport], body.helpon[data-view=uke] .help[data-for=uke], body.helpon[data-view=kampanjer] .help[data-for=kampanjer], body.helpon[data-view=oversikt] .help[data-for=oversikt], body.helpon[data-view=plasser] .help[data-for=plasser]{display:block}
 body.helpon .help[data-for=all]{display:var(--allhelp,block)}
 #helpBtn[aria-pressed=true]{background:#c9a400;border-color:#c9a400;color:#111}
 #printArea{display:none}
@@ -183,6 +183,14 @@ body[data-view=uke] #spotPanel #addHere, body[data-view=uke] #spotPanel [data-ed
 #fTpl button{font-size:13px}
 #ukeWarn{margin:0 0 10px}
 @media print{#printArea .ph{display:flex;flex-wrap:wrap;gap:2mm;margin:1mm 0}#printArea .ph img{width:38mm;height:28mm;object-fit:cover;border:1px solid #bbb}#printArea .ok{color:#007a4d;font-weight:800}#printArea .no{color:#b00;font-weight:800}#printArea h2{font-size:13pt;margin:5mm 0 1mm}}
+.help[data-for=tips]{padding:8px 14px;font-size:14px}
+.hjb{position:fixed;z-index:2147483000;background:light-dark(#fff8d6,#2a2506);color:var(--ink);border:1.5px solid #c9a400;border-radius:12px;padding:10px 38px 10px 12px;box-shadow:0 6px 24px rgb(0 0 0/.25);font-size:14px;line-height:1.4}
+.hjb p{margin:4px 0 6px}
+.hjb .hjx{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border:0;background:none;font-size:16px}
+.hjb .hjfoot{font-size:12px;color:var(--mut)}
+.hjb .hjfoot a{color:inherit}
+.hjb::after{content:'';position:absolute;left:var(--ax,50%);bottom:-8px;width:12px;height:12px;margin-left:-6px;background:inherit;border:1.5px solid #c9a400;border-top:0;border-left:0;transform:rotate(45deg)}
+.hjb.below::after{bottom:auto;top:-8px;transform:rotate(225deg)}
 #campList li.new{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .list .ty{font-size:12px;font-weight:600;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
 button.mini{min-height:36px;padding:0 10px;font-size:14px}
@@ -191,6 +199,9 @@ button.del{border-color:var(--line);color:var(--warn)}
 button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 @media(max-width:600px){#campList li{grid-template-columns:auto minmax(0,1fr)}#campList .acts{grid-column:2;justify-content:flex-start}}
 #quick{min-height:52px;font:16px/1.4 inherit;font-family:inherit;resize:vertical}
+#whoBtn{max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nmChips{display:flex;flex-wrap:wrap;gap:6px}
+#nmChips button{min-height:40px}
 #syncBtn.on{border-color:var(--acc);color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){.pulse{animation:p .9s ease 2}@keyframes p{50%{opacity:.25}}}
 </style>
@@ -207,6 +218,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     <button data-view="plasser">Plasser</button>
   </nav>
   <span id="status">Laster …</span>
+  <button class="ghost" id="whoBtn" title="Hvem endrer – vises i endringsloggen og ved avkrysninger">👤</button>
   <button class="ghost" id="syncBtn" title="Lagre og synkronisere via GitHub (PC og mobil)">Synk</button>
   <button class="ghost" id="helpBtn" aria-pressed="false" title="Slå hjelpetekster av og på">Hjelp</button>
   <button class="ghost" id="fsBtn" title="Fyll hele vinduet (Esc for å gå ut)">Fullskjerm</button>
@@ -224,6 +236,15 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 </div>
 
 <div id="fileBar" hidden style="padding:12px max(3vw,14px);background:#ffd6e0;color:#111;font-size:15px;border-bottom:1.5px solid #111"></div>
+<dialog id="nameDlg">
+  <form id="nameForm" method="dialog">
+    <h2>Hvem er du?</h2>
+    <p class="muted" style="margin:0">Navnet vises i endringsloggen og ved avkrysninger i handlingsplanen. Denne enheten husker det til neste gang.</p>
+    <div id="nmChips"></div>
+    <label>Navn<input id="nmIn" maxlength="40" list="nmList" autocomplete="name" placeholder="F.eks. Runar"></label><datalist id="nmList"></datalist>
+    <div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="nmSkip">Hopp over</button><button type="submit" class="pri">Lagre</button></div>
+  </form>
+</dialog>
 <dialog id="ghDlg">
   <form id="ghForm" method="dialog">
     <h2>Synk med GitHub</h2>
@@ -250,63 +271,60 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 <input type="file" id="viewIn" accept=".json,application/json" hidden>
 <main>
   <div class="help" data-for="all">
-    <h3>Kom i gang – fem steg</h3>
+    <h3>Kom i gang</h3>
     <ol>
-      <li><b>Lagring:</b> Åpne denne fila fra den synkroniserte OneDrive/Teams-mappa i Filutforsker (dobbeltklikk), og trykk «Velg lagringsmappe». Da lagres alt automatisk og deles med kollegaer.</li>
-      <li><b>Plasser:</b> Gå til «Plasser», last opp butikktegningen (bilde eller PDF) og definer kampanjeplassene.</li>
-      <li><b>Kampanjer:</b> Gå til «Planlegg» og skriv inn kampanjene, f.eks. «Potetgull uke 50-51».</li>
-      <li><b>Tildel:</b> Velg en kampanje i lista og klikk på plassene den skal ha.</li>
-      <li><b>Uke:</b> Se, flytt og skriv ut ukas kampanjer.</li>
+      <li><b>Synk:</b> Trykk «Synk» øverst og koble til GitHub. Da lagres alt automatisk og deles mellom PC og mobil. Nye enheter kobles til med oppsettlenken.</li>
+      <li><b>Plasser:</b> Last opp butikktegningen og lag kampanjeplassene, eller bruk de ferdige plassene.</li>
+      <li><b>Planlegg:</b> Skriv inn kampanjene når dere bestiller, f.eks. «Potetgull uke 50-51», og gi dem plasser.</li>
+      <li><b>I butikken:</b> Følg handlingsplanen, kryss av og ta bilde av ferdig oppsett.</li>
+      <li><b>Rapport:</b> Se hva som er gjort, og hvordan dere gjorde det forrige gang.</li>
     </ol>
-    <p class="muted">Slå av hjelpetekstene med «Hjelp»-knappen øverst.</p>
+  </div>
+  <div class="help" data-for="tips">
+    <p style="margin:0"><b>Hjelpemodus er på.</b> Knapper og felt med gul prikket kant har en forklaring: første trykk viser hjelpeboksen, neste trykk utfører. På PC holder det å holde musa over. Hver boks vises én gang. <a href="#" data-hjreset>Vis alle på nytt</a> · Slå av med «Skjul hjelp» øverst.</p>
   </div>
   <div class="help" data-for="uke">
-    <h3>Uke</h3>
+    <h3>I butikken</h3>
     <ul>
-      <li>Bla mellom uker med ‹ og ›. «Denne uka» hopper tilbake til i dag.</li>
-      <li>Lista til venstre viser kampanjene som går denne uka. Trykk på en kampanje for å zoome inn på plassene dens. Dobbeltklikk for å endre den.</li>
-      <li>Trykk på en plass på kartet for å se kampanjene der. Her kan du <b>flytte</b> en kampanje til en annen plass («Flytt til …» og klikk på ny plass), <b>sette inn</b> en kampanje fra lista, eller <b>fjerne</b> den fra plassen. Er plassen opptatt, får du valget mellom å bytte eller erstatte.</li>
-      <li>Zoom: musehjul, dobbeltklikk, + og −, eller «Forstørr område» (dra en firkant). Hold inne museknappen og dra for å flytte kartet. På mobil: to fingre.</li>
-      <li>«Skriv ut» lager et A4-ark med kart og kampanjeliste for uka.</li>
-      <li>Under lista ser du <b>ledige plasser</b>, plasser som <b>blir stående tomme</b> neste uke, og <b>belegg</b> i prosent per gruppe.</li>
-      <li><b>Bilde:</b> trykk på en plass og «Bilde» for å ta bilde av ferdig oppsett. Bildene lagres som JPG-filer i Data/Bilder i lagringsmappa. Trykk på et bilde for å se det stort eller slette det.</li>
-      <li><b>Handlingsplan</b> viser hva som må gjøres før neste uke, plass for plass: hva som skal fjernes, at overskuddsvarer fylles i hylla, og hva som skal bygges. Kryss av underveis (lagres), legg til egne oppgaver og skriv ut lista. «Vis oppgaver for» filtrerer på ansvarlig. <b>Arbeidsmodus</b> viser én oppgave om gangen med store knapper og kart – laget for mobil i butikken.</li>
+      <li>Kartet og lista viser kampanjene i valgt uke. Bla med ‹ og ›.</li>
+      <li>Trykk på en plass for å se siste bilde, flytte kampanjen, sette inn en annen eller fjerne den.</li>
+      <li><b>Handlingsplan</b> viser hva som må gjøres før neste uke. Kryss av underveis. Navnet ditt og tidspunktet lagres, og er noe bygget, får du spørsmål om å ta bilde.</li>
+      <li>Det gule varselet viser kampanjer som mangler plass.</li>
     </ul>
   </div>
   <div class="help" data-for="kampanjer">
-    <h3>Kampanjer</h3>
+    <h3>Planlegg</h3>
     <ul>
-      <li>Skriv én kampanje per linje og trykk Enter: <code>Potetgull uke 50-51</code>, <code>Asiatisk uke 51</code>, <code>Toro uke 51-04</code> (går over nyttår). Uker som har vært, regnes som neste år.</li>
-      <li>Lim inn mange på én gang – også rett fra Excel med kolonnene navn, type, fra uke, til uke.</li>
-      <li>«Type for nye» setter samme kampanjetype på alt du legger inn nå.</li>
-      <li>Trykk på en kampanje i lista, og klikk på plassene på kartet for å legge til eller fjerne dem. «Velg alle ledige i gruppa» tar en hel gruppe. Grå plasser er opptatt av en annen kampanje i samme periode – én plass kan bare ha én kampanje om gangen.</li>
-      <li><b>Forslag:</b> Når du velger en kampanje, foreslås plasser automatisk – plassene til en kampanje som slutter uka før («Overta plassene til …»), samme plasser som forrige gang kampanjen gikk, eller som forrige kampanje av samme type. Ett klikk legger dem til.</li>
-      <li>«Endre» endrer navn, periode, type, <b>ansvarlig</b> og notat. «Lagre som kopi» lager en ny kampanje med samme plasser for perioden du har skrevet inn – fint for faste kampanjer. «Slett» sletter (med advarsel hvis den har plasser). «Angre» tar tilbake.</li>
-      <li>«Eksporter til Excel» laster ned alle kampanjer med plasser som en fil som åpnes i Excel.</li>
+      <li>Skriv én kampanje per linje og trykk Enter: <code>Toro 40% uke 10-11</code>. Lim gjerne inn rett fra Excel.</li>
+      <li>Lista er gruppert etter startuke. Øverst står de som <b>mangler plass</b>.</li>
+      <li>Trykk på en kampanje og så på plassene i kartet. Trykk på kampanjen igjen for å velge den bort.</li>
+      <li><b>Forrige gang</b> under kartet viser lignende kampanjer med plasser og bilder. «Bruk samme plasser» henter de som er ledige.</li>
     </ul>
   </div>
   <div class="help" data-for="oversikt">
     <h3>Oversikt</h3>
     <ul>
-      <li>Viser hele året med én rad per plass. Fargede felt er kampanjer.</li>
-      <li>Trykk på en kampanje for å endre den, eller på en tom del av en rad for å lage en ny kampanje på den plassen fra den uka.</li>
-      <li>Bytt år med ‹ og ›. Filtrer på gruppe eller kampanjetype. Raden «Belegg» viser hvor mange prosent av plassene som er i bruk hver uke.</li>
+      <li>Hele året med én rad per plass. Trykk på en kampanje for å endre den, eller på en tom del av en rad for ny kampanje.</li>
+      <li>Filtrer på gruppe eller type. «Belegg» viser hvor stor andel av plassene som er i bruk hver uke.</li>
+    </ul>
+  </div>
+  <div class="help" data-for="rapport">
+    <h3>Rapport</h3>
+    <ul>
+      <li>Handlingsplanen for valgt uke med hvem som krysset av og når, og bilder fra plassene. «Skriv ut / PDF» lager en ukerapport.</li>
+      <li>«Hvordan gjorde vi det sist?» søker i tidligere kampanjer med plasser og bilder.</li>
+      <li>Be alle legge inn navnet sitt (👤 øverst), så blir rapporten riktig.</li>
     </ul>
   </div>
   <div class="help" data-for="plasser">
     <h3>Plasser – oppsett av butikken</h3>
     <ul>
-      <li><b>Butikk og tegning:</b> Velg butikk øverst, eller «+ Ny butikk …». «Bytt tegning» laster opp et bilde (PNG/JPG, gjerne skjermbilde) eller en PDF (første side brukes).</li>
-      <li><b>Grupper:</b> Plassene hører til grupper (f.eks. Gondolende, AKT.PLASS). Velg gruppa før du lager plasser. Endre navn og farge direkte i gruppelista, eller lag nye med «+ Gruppe».</li>
-      <li><b>Tegn selv:</b> «Tegn ny» og dra på kartet. Trykk på en plass for å velge den, dra for å flytte, dra i det rosa hjørnet for å endre størrelse. Piltaster flytter, Delete sletter. Mens du tegner: hold mellomrom og dra for å flytte kartet.</li>
-      <li><b>Finn plasser automatisk:</b> Finner fargede felt på tegningen.</li>
-      <li><b>Finn lignende:</b> Tegn én plass tett rundt et typisk symbol (en gavl, en ½-pall), velg den og trykk «Finn lignende» – programmet finner alle like steder, også dreid. «Streng/Løs» justerer følsomheten.</li>
-      <li><b>Del opp i plasser:</b> Tegn én boks rundt et helt område (f.eks. AKT.PLASS), velg kolonner × rader og trykk «Del opp». Rutelinjene vises før du bekrefter.</li>
-      <li><b>Snap</b> gir lik størrelse og pen justering. «Lik størrelse i valgt gruppe» og «Nummerer valgt gruppe» rydder i etterkant.</li>
-      <li><b>Mobil:</b> én finger tegner og flytter plasser, to fingre flytter og zoomer kartet.</li>
-      <li><b>Lagring:</b> nederst til venstre. Programmet tar <b>automatisk sikkerhetskopi</b> én gang per dag i Data/Sikkerhetskopi (30 dager beholdes) – «Sikkerhetskopier» lar deg gjenopprette. Skriv inn <b>navnet ditt</b>, så viser «Endringslogg» hvem som endret hva og når.</li>
+      <li><b>Tegning:</b> «Bytt tegning» tar bilde (PNG/JPG) eller PDF.</li>
+      <li><b>Plasser:</b> Velg gruppe, trykk «Tegn ny» og dra. Eller bruk «Finn plasser automatisk», «Finn lignende» eller «Del opp».</li>
+      <li><b>Lagring:</b> Nederst til venstre. Appen tar sikkerhetskopi hver dag. «Endringslogg» viser hvem som endret hva.</li>
     </ul>
   </div>
+
   <!-- UKE -->
   <section id="v-uke" class="split">
     <div class="side">
@@ -613,6 +631,7 @@ function persist(){
   render();
   clearTimeout(saveT);
   saveT = setTimeout(async()=>{
+    if(nameWait) return;
     logChanges();
     const d = pack();
     if(CAN_CACHE){ kvSet('data', d); if(gh) kvSet('pending', {dirty:[...dirty], deleted:[...deleted], dirtyIdx}); }
@@ -620,8 +639,8 @@ function persist(){
     if(fileOK) writeFile(); else statusIdle();
   }, gh ? 1500 : 500);
 }
-function save(){ states[storeId] = S; dirty.add(storeId); persist(); }
-function saveIndex(){ dirtyIdx = true; persist(); }
+function save(){ states[storeId] = S; dirty.add(storeId); askNameOnce(); persist(); }
+function saveIndex(){ dirtyIdx = true; askNameOnce(); persist(); }
 function snapshot(){undo.push(JSON.stringify(S)); if(undo.length>40) undo.shift();}
 
 /* ---------- GitHub som lagringsmappe ----------
@@ -1843,7 +1862,49 @@ $('#logBtn').onclick = ()=>{ renderLog(); $('#logDlg').showModal(); };
 $('#logClose').onclick = ()=>$('#logDlg').close();
 $('#logOnly').onchange = renderLog;
 $('#userName').value = userName;
-$('#userName').onchange = e=>{ userName = e.target.value.trim(); try{ localStorage.setItem('kp_user', userName); }catch(err){} };
+$('#userName').onchange = e=>setUser(e.target.value);
+/* ---------- Navn: spør første gang noe endres, husk på enheten ---------- */
+let nameWait = false, pendingStamps = [];
+function setUser(n){
+  userName = String(n||'').trim().slice(0,40);
+  try{ localStorage.setItem('kp_user', userName);
+    if(userName){ const prev = JSON.parse(localStorage.getItem('kp_names')||'[]').filter(x=>x!==userName); localStorage.setItem('kp_names', JSON.stringify([userName, ...prev].slice(0,6))); } }catch(e){}
+  if(userName){ pendingStamps.forEach(o=>o.by=userName); pendingStamps = [];
+    for(const e of log) if(e.who==='Ukjent' && Date.now()-e.t < 10*60e3) e.who = userName; }
+  $('#userName').value = userName; whoLabel();
+}
+function whoLabel(){ $('#whoBtn').textContent = userName ? '👤 '+userName : '👤 Hvem er du?'; }
+function nameSuggestions(){
+  const cnt = new Map(), bump = (n,w)=>{ n = String(n||'').trim(); if(!n || n==='Ukjent' || n==='(uten navn)') return; cnt.set(n,(cnt.get(n)||0)+w); };
+  let dev = []; try{ dev = JSON.parse(localStorage.getItem('kp_names')||'[]'); }catch(e){}
+  dev.forEach((n,i)=>bump(n, 1000-i*10));                               /* brukt på denne enheten før */
+  log.forEach(e=>bump(e.who, 1));                                        /* endringsloggen */
+  Object.values(states).forEach(st=>{ (st.campaigns||[]).forEach(c=>bump(c.resp, .5));
+    Object.values(st.plans||{}).forEach(p=>Object.values(p.done||{}).forEach(v=>v&&bump(v.by, 1))); });
+  return [...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+}
+function openNameDlg(fromEdit){
+  const sug = nameSuggestions();
+  $('#nmChips').innerHTML = sug.slice(0,8).map(n=>`<button type="button" class="${n===userName?'pri':'ghost'}" data-nm="${esc(n)}">${esc(n)}</button>`).join('');
+  $('#nmList').innerHTML = sug.map(n=>`<option value="${esc(n)}">`).join('');
+  $('#nmIn').value = userName; $('#nmSkip').textContent = fromEdit ? 'Hopp over' : 'Lukk';
+  nameWait = !!fromEdit;
+  $('#nameDlg').showModal();
+  if(!sug.length) setTimeout(()=>$('#nmIn').focus(), 50);
+}
+function closeNameDlg(){ $('#nameDlg').close(); if(nameWait){ nameWait = false; persist(); } }
+function askNameOnce(){
+  if(userName || nameWait || $('#nameDlg').open) return;
+  try{ if(sessionStorage.getItem('kp_noname')) return; }catch(e){}
+  if(!loaded) return;
+  openNameDlg(true);
+}
+$('#nmChips').addEventListener('click', e=>{ const b=e.target.closest('[data-nm]'); if(!b) return; setUser(b.dataset.nm); closeNameDlg(); });
+$('#nameForm').addEventListener('submit', e=>{ e.preventDefault(); const v=$('#nmIn').value.trim(); if(!v){ $('#nmIn').focus(); return; } setUser(v); closeNameDlg(); });
+$('#nmSkip').onclick = ()=>{ if(nameWait){ try{ sessionStorage.setItem('kp_noname','1'); }catch(e){} } closeNameDlg(); };
+$('#nameDlg').addEventListener('cancel', e=>{ e.preventDefault(); $('#nmSkip').click(); });
+$('#whoBtn').onclick = ()=>openNameDlg(false);
+whoLabel();
 
 
 $('#suggest').addEventListener('click', e=>{ const b=e.target.closest('[data-sg]'); if(!b) return; const c=S.campaigns.find(x=>x.id===selCamp), sg=$('#suggest')._sg?.[+b.dataset.sg]; if(!c||!sg) return;
@@ -2047,6 +2108,180 @@ function applyHelp(){ document.body.classList.toggle('helpon', helpOn); $('#help
   document.body.style.setProperty('--allhelp', (!S.spots.length || !S.campaigns.length) ? 'block' : 'none'); }
 $('#helpBtn').onclick = ()=>{ helpOn = !helpOn; try{localStorage.setItem('kp_help', helpOn?'1':'0');}catch(e){} applyHelp(); };
 
+/* ---------- Hjelpemodus: hjelpeboks over hver knapp og hvert område ----------
+   Første trykk på en knapp viser hva den gjør. Neste trykk utfører den.
+   På PC vises boksen også når musa holdes over. Hver forklaring vises én gang per enhet
+   (kan nullstilles), og hele hjelpen slås av og på med «Hjelp». */
+const HJ = [
+  /* --- topplinja --- */
+  ['#storeSel', 'Butikk', 'Velg hvilken butikk du jobber med. «+ Ny butikk …» nederst i lista lager en ny.'],
+  ['nav [data-view=uke]', 'I butikken', 'Det som står ute nå: kart og liste for valgt uke, handlingsplan, flytting og bilder. Laget for mobil i butikken.'],
+  ['nav [data-view=kampanjer]', 'Planlegg', 'Alle kampanjer gruppert etter startuke – «Mangler plass» øverst. Her legger du inn kampanjer når dere bestiller, og gir dem plasser.'],
+  ['nav [data-view=oversikt]', 'Oversikt', 'Hele året med én rad per plass. Se belegg og ledige perioder, og legg inn kampanjer rett i tidslinja.'],
+  ['nav [data-view=rapport]', 'Rapport', 'Hva er gjort i handlingsplanen, hvem krysset av og når, bilder fra uka – og «Hvordan gjorde vi det sist?». Kan skrives ut som PDF.'],
+  ['nav [data-view=plasser]', 'Plasser', 'Oppsett av butikken: tegning, grupper og plasser. Nederst: lagring, sikkerhetskopier og endringslogg.'],
+  ['#whoBtn', 'Hvem er du?', 'Navnet ditt vises i endringsloggen og ved avkrysninger. Enheten husker det. Trykk for å bytte, f.eks. på et delt nettbrett.'],
+  ['#syncBtn', 'Synk', 'Kobler appen til GitHub, så alt lagres og deles mellom PC og mobil. Herfra kopierer du også oppsettlenken til nye enheter.'],
+  ['#fsBtn', 'Fullskjerm', 'Bruker hele vinduet. Esc for å gå ut.'],
+  ['#prev, #next', 'Bla', 'Forrige og neste uke. I Oversikt blar du ett år om gangen.'],
+  ['#today', 'Denne uka', 'Hopper tilbake til inneværende uke.'],
+  ['#planBtn', 'Handlingsplan', 'Hva som må gjøres før neste uke, plass for plass: fjerne, fylle i hylla og bygge. Kryss av underveis – navn og tid lagres. «Arbeidsmodus» viser én oppgave om gangen.'],
+  ['#printBtn', 'Skriv ut', 'A4-ark med kart og kampanjeliste for uka. Velg «Lagre som PDF» i utskriftsvinduet for å sende det.'],
+  ['#newCamp', 'Ny kampanje', 'Lag en kampanje med navn, uker, type, ansvarlig og notat. Skriver du et navn dere har brukt før, kan du hente type, ansvarlig og plasser fra forrige gang.'],
+  ['#fileBar', 'Lagring', 'Viser om endringene er lagret. Ved dårlig dekning lagres alt på enheten og sendes automatisk når nettet er tilbake.'],
+  /* --- kart (felles) --- */
+  ['[data-zbox]', 'Forstørr område', 'Dra en firkant rundt området du vil se nærmere.'],
+  ['[data-zfit]', 'Hele kartet', 'Viser hele tegningen igjen.'],
+  ['[data-z]', 'Zoom', 'Zoom inn og ut. Du kan også bruke musehjul, dobbeltklikk eller to fingre.'],
+  ['label:has(#showNames)', 'Vis navn', 'Viser kampanjenavnet under hver plass på kartet.'],
+  /* --- I butikken --- */
+  ['#ukeWarn', 'Mangler plass', 'Kampanjer som går nå eller starter neste uke uten plass. Knappen tar deg til Planlegg.'],
+  ['#weekList li', 'Ukas kampanjer', 'Trykk for å fremheve plassene på kartet, trykk igjen for å fjerne markeringen.'],
+  ['#spotPanel figure', 'Siste bilde', 'Det nyeste bildet av kampanjen på plassen. Finnes det ikke ennå, vises bildet fra forrige lignende kampanje. Trykk for stort bilde.'],
+  ['#spotPanel [data-phadd]', 'Bilde', 'Ta bilde av ferdig oppsett eller velg fra albumet (flere på en gang). Bildene vises i rapporten og neste gang dere har lignende kampanje.'],
+  ['#spotPanel [data-move]', 'Flytt til …', 'Trykk deretter på plassen kampanjen skal flyttes til. Er den opptatt, kan du bytte eller erstatte.'],
+  ['#spotPanel [data-rm]', 'Fjern herfra', 'Tar kampanjen bort fra denne plassen. Kampanjen finnes fortsatt i Planlegg.'],
+  ['#assignHere', 'Sett inn kampanje', 'Velg en kampanje som skal stå på denne plassen.'],
+  ['#mapUke', 'Kartet', 'Fargede plasser har kampanje i valgt uke. Trykk på en plass for å se hva som står der, siste bilde, og for å flytte, sette inn eller fjerne.'],
+  ['#freeLine, #occBox', 'Ledig og belegg', 'Ledige plasser nå, plasser som blir stående tomme neste uke, og hvor stor andel som er i bruk per gruppe.'],
+  /* --- Planlegg --- */
+  ['#quick', 'Skriv inn kampanjer', 'Én per linje, f.eks. «Toro 40% uke 10-11» eller «Julebrus uke 51-02». Lim inn mange på en gang – også fra Excel (navn, type, fra uke, til uke).'],
+  ['#quickType', 'Type for nye', 'Setter samme kampanjetype på alt du legger inn nå.'],
+  ['#quickAdd', 'Legg til', 'Legger til kampanjene du har skrevet. Enter gjør det samme.'],
+  ['#campSearch', 'Søk', 'Filtrer lista på navn, type, ansvarlig eller notat.'],
+  ['#doneToggle', 'Vis ferdige', 'Tar med kampanjer som allerede er avsluttet.'],
+  ['#campUndo', 'Angre', 'Angrer siste endring.'],
+  ['#csvBtn', 'Eksporter til Excel', 'Laster ned alle kampanjer med plasser som en fil som åpnes i Excel.'],
+  ['#campList li.grp.miss', 'Mangler plass', 'Kampanjer som ennå ikke har fått plass. Gi dem plass før varene kommer.'],
+  ['#campList li.grp', 'Uke', 'Kampanjene er gruppert etter uka de starter.'],
+  ['#campList [data-map]', 'Vis på kart', 'Hopper ned til kartet (på mobil ligger det under lista).'],
+  ['#campList [data-e]', 'Endre', 'Endre navn, uker, type, ansvarlig og notat, eller lagre som kopi for en ny periode.'],
+  ['#campList [data-d]', 'Slett', 'Sletter kampanjen. Har den plasser, må du trykke en gang til. «Angre» tar den tilbake.'],
+  ['#campList li[data-c]', 'Kampanje', 'Trykk for å velge den, og trykk så på plassene i kartet for å gi den plass. Trykk på kampanjen igjen for å velge den bort.'],
+  ['#suggest', 'Forslag', 'Plasser som passer: plassene til en kampanje som slutter uka før, samme plasser som forrige gang, eller som forrige kampanje av samme type. Ett trykk legger dem til.'],
+  ['#grpPick, #grpAll', 'Velg alle ledige i gruppa', 'Gir kampanjen alle ledige plasser i valgt gruppe på en gang.'],
+  ['#grpNone', 'Fjern alle', 'Tar alle plassene bort fra valgt kampanje.'],
+  ['#prevBox [data-use]', 'Bruk samme plasser', 'Gir kampanjen de plassene fra forrige gang som er ledige i perioden.'],
+  ['#prevBox', 'Forrige gang', 'Lignende kampanjer tidligere – med plasser, ansvarlig og bilder av eksponeringen.'],
+  ['#mapKamp', 'Kartet i Planlegg', 'Uten valgt kampanje: viser hva som står ute nå – trykk på en plass i bruk for å åpne kampanjen, eller på en ledig for å lage ny. Med valgt kampanje: trykk for å legge til eller fjerne plasser. Grå er opptatt.'],
+  /* --- Rapport --- */
+  ['#repPrint', 'Skriv ut / PDF', 'Ukerapport med handlingsplan, hvem som krysset av, bilder og de siste ukene. Velg «Lagre som PDF» for å sende den.'],
+  ['#repOpen', 'Åpne handlingsplanen', 'Åpner handlingsplanen for uka, så du kan krysse av.'],
+  ['#repPlan', 'Handlingsplan for uka', 'Framdrift og hver oppgave med hvem som krysset av og når, og bilder fra plassen. Bla mellom uker med pilene.'],
+  ['#repHist', 'Siste 8 uker', 'Hvor mye av handlingsplanen som ble gjort hver uke. Rødt betyr at uka er over og ikke alt ble gjort.'],
+  ['#repWho', 'Hvem gjør hva', 'Oppgaver per ansvarlig denne uka, og hvem som har krysset av mest de siste ukene.'],
+  ['#repPhotos', 'Bilder fra uka', 'Alle bilder tatt i valgt uke, sortert per kampanje.'],
+  ['#repSearch', 'Hvordan gjorde vi det sist?', 'Skriv f.eks. «Toro 40%» for å se plasser, ansvarlig og bilder fra hver gang dere har hatt den.'],
+  /* --- Oversikt --- */
+  ['#gfGroup, #gfType', 'Filter', 'Vis bare én gruppe eller én kampanjetype.'],
+  ['#gantt', 'Tidslinje', 'Én rad per plass gjennom året. Trykk på en kampanje for å endre den, eller på en tom del av en rad for ny kampanje fra den uka. «Belegg» viser andel plasser i bruk.'],
+  /* --- Plasser --- */
+  ['#sName', 'Butikknavn', 'Navnet på butikken i butikkvelgeren og i utskrifter.'],
+  ['#chgImg', 'Bytt tegning', 'Last opp butikktegningen som bilde (PNG/JPG) eller PDF (første side). Plassene skaleres med.'],
+  ['#delStore', 'Slett butikk', 'Sletter butikken med alle plasser og kampanjer. Krever bekreftelse.'],
+  ['#groups', 'Grupper', 'Plassene hører til grupper (f.eks. Gondolende). Velg gruppa før du lager plasser. Endre navn og farge her.'],
+  ['#addGroup', '+ Gruppe', 'Lager en ny plassgruppe.'],
+  ['#drawBtn', 'Tegn ny', 'Dra på kartet for å lage en plass i valgt gruppe.'],
+  ['#undoBtn', 'Angre', 'Angrer siste endring av plassene.'],
+  ['label:has(#snapChk)', 'Snap', 'Gir lik størrelse og pen justering når du tegner og flytter.'],
+  ['#simBtn', 'Finn lignende', 'Tegn én plass tett rundt et typisk symbol, velg den og trykk her. Appen finner alle like steder på tegningen.'],
+  ['#gSplit', 'Del opp', 'Deler en stor boks i kolonner × rader med plasser.'],
+  ['#autoBtn', 'Finn plasser automatisk', 'Finner fargede felt på tegningen og foreslår dem som plasser.'],
+  ['#renumber', 'Nummerer', 'Nummererer valgt gruppe på nytt, ovenfra og ned, venstre mot høyre.'],
+  ['#equalize', 'Lik størrelse', 'Gir alle plassene i valgt gruppe samme størrelse.'],
+  ['#mapEdit', 'Tegningen', 'Trykk på en plass for å velge den, dra for å flytte, dra i det rosa hjørnet for å endre størrelse. Piltaster flytter, Delete sletter.'],
+  ['#swapFile', 'Lagring', 'Med synk på: synk-innstillinger. Uten synk: velg lagringsmappe i OneDrive/Teams.'],
+  ['#dlCopy', 'Last ned kopi', 'Laster ned hele datafila som sikkerhetskopi.'],
+  ['#bkBtn', 'Sikkerhetskopier', 'Appen tar en kopi hver dag (30 dager beholdes). Her kan du gjenopprette en tidligere versjon.'],
+  ['#logBtn', 'Endringslogg', 'Hvem endret hva og når.'],
+  ['#userName', 'Ditt navn', 'Navnet som brukes i endringsloggen og ved avkrysninger.'],
+  ['#resetSpots', 'Slett alle plasser', 'Sletter alle plassene i butikken. Krever bekreftelse.'],
+  /* --- handlingsplan og arbeidsmodus --- */
+  ['#planList input', 'Kryss av', 'Kryss av når oppgaven er gjort. Navn og tidspunkt lagres og vises i rapporten. Er noe bygget, får du spørsmål om å ta bilde.'],
+  ['#planWho', 'Vis oppgaver for', 'Vis bare oppgavene til én ansvarlig.'],
+  ['#planExtra, #planAdd', 'Egen oppgave', 'Legg til en oppgave som ikke handler om plassene, f.eks. «Rydde lager».'],
+  ['#planWork', 'Arbeidsmodus', 'Én oppgave om gangen med store knapper og kart. Laget for mobil i butikken.'],
+  ['#planPrint', 'Skriv ut', 'Skriver ut handlingsplanen som avkrysningsliste.'],
+  ['#planPrev, #planNext', 'Bla', 'Handlingsplanen for forrige eller neste uke.'],
+  ['#wkDone', 'Ferdig', 'Krysser av oppgaven og går til neste. Er noe bygget, får du spørsmål om å ta bilde.'],
+  ['#wkPhoto', 'Legg til bilde', 'Ta bilde eller velg fra albumet.'],
+  ['#wkLast', 'Forrige gang', 'Bilder fra forrige gang dere hadde lignende kampanje – slik så det ut da.'],
+  /* --- kampanjedialogen --- */
+  ['#fTpl', 'Bruk som mal', 'Lignende kampanjer fra før. Trykk for å hente type, ansvarlig, notat og plasser. Plassene sjekkes mot ukene du lagrer med.'],
+  ['#fPick, #fPickBtn', 'Velg fra lista', 'Sett en eksisterende kampanje på plassen i stedet for å lage en ny.'],
+  ['#fResp', 'Ansvarlig', 'Hvem som har ansvar for kampanjen. Vises i handlingsplanen og rapporten.'],
+  ['#fType', 'Type', 'F.eks. Kjede, Lokal eller Sesong. Brukes til filter og forslag.'],
+  ['#fCopy', 'Lagre som kopi', 'Lager en ny kampanje med samme plasser for perioden du har skrevet inn – fint for faste kampanjer.'],
+  ['#fDel', 'Slett', 'Sletter kampanjen.'],
+  /* --- synk og annet --- */
+  ['#ghCopy', 'Oppsettlenke', 'Lenke som kobler en ny PC eller mobil til samme data uten å skrive inn noe. Den inneholder nøkkelen – del den bare med dem som skal ha tilgang.'],
+  ['#ghImport', 'Hent inn datafil', 'Erstatter alt med innholdet i en Kampanjeplan_data.json og lagrer det.'],
+  ['#ghOff', 'Koble fra', 'Kobler denne enheten fra synken. Dataene i GitHub blir liggende.'],
+  ['#phDel', 'Slett bilde', 'Sletter bildet for alle.'],
+  ['#logOnly', 'Bare denne butikken', 'Skjuler endringer i andre butikker.'],
+];
+const HJ_PASS = '#helpBtn, .hjb, #planClose, #wkClose, #phClose, #bkClose, #logClose, #ghCancel, #nsCancel, #fCancel, #closePanel, #nmSkip, #askBtns button, [data-nm]';
+let hjSeen = new Set(); try{ hjSeen = new Set(JSON.parse(localStorage.getItem('kp_hjseen')||'[]')); }catch(e){}
+let hjBox = null, hjFor = null, hjHoverT = null;
+function hjFind(el){
+  if(!el || !el.closest || el.closest(HJ_PASS)) return null;
+  for(const [sel, title, text] of HJ){ let m = null; try{ m = el.closest(sel); }catch(e){} if(m) return {el:m, key:sel, title, text}; }
+  return null;
+}
+function hjMark(key){ hjSeen.add(key); try{ localStorage.setItem('kp_hjseen', JSON.stringify([...hjSeen])); }catch(e){} if(typeof hjStyle==='function') hjStyle(); }
+function hjHide(){ if(hjBox){ hjBox.remove(); hjBox = null; hjFor = null; } }
+function hjShow(h){
+  hjHide();
+  const host = h.el.closest('dialog[open]') || document.body;
+  const b = document.createElement('div'); b.className = 'hjb'; b.setAttribute('role','tooltip');
+  const big = /^(#map|#gantt|#rep|#prevBox|#campList li\[data-c\]|#weekList)/.test(h.key);
+  b.innerHTML = `<button type="button" class="hjx" aria-label="Lukk hjelpeboksen">✕</button><b>${esc(h.title)}</b><p>${esc(h.text)}</p><span class="hjfoot">${big?'Trykk igjen for å bruke det.':'Trykk på knappen igjen for å bruke den.'} · <a href="#" class="hjoff">Slå av hjelpen</a></span>`;
+  host.appendChild(b); hjBox = b; hjFor = h.el; hjMark(h.key);
+  const r = h.el.getBoundingClientRect(), bw = Math.min(330, innerWidth-16); b.style.width = bw+'px';
+  const bh = b.offsetHeight;
+  let left = Math.max(8, Math.min(innerWidth-bw-8, r.left + r.width/2 - bw/2));
+  let top = r.top - bh - 10, below = false;
+  if(top < 8){ top = Math.min(innerHeight-bh-8, r.bottom + 10); below = true; }
+  if(r.height > innerHeight*.5){ top = Math.max(8, Math.min(innerHeight-bh-8, r.top + 12)); below = true; }   /* store områder: inni */
+  b.style.left = left+'px'; b.style.top = top+'px';
+  b.style.setProperty('--ax', Math.max(14, Math.min(bw-14, r.left + r.width/2 - left))+'px');
+  b.classList.toggle('below', below);
+}
+/* første trykk = hjelp, neste trykk = handling */
+document.addEventListener('click', e=>{
+  if(!helpOn) return;
+  if(e.target.closest('.hjx')){ e.preventDefault(); e.stopPropagation(); hjHide(); return; }
+  if(e.target.closest('.hjoff')){ e.preventDefault(); e.stopPropagation(); hjHide(); helpOn = false; try{localStorage.setItem('kp_help','0');}catch(x){} applyHelp(); status('Hjelpen er slått av – slå den på igjen med «Hjelp» øverst.'); return; }
+  const h = hjFind(e.target);
+  if(!h){ hjHide(); return; }
+  if(hjFor === h.el){ hjHide(); return; }                      /* boksen vises allerede: utfør */
+  if(hjSeen.has(h.key)){ hjHide(); return; }                    /* forklart før på denne enheten */
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type!=='checkbox'){ hjShow(h); return; }  /* skrivefelt: ikke stopp */
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  hjShow(h);
+}, true);
+document.addEventListener('focusin', e=>{ if(!helpOn) return; const h = hjFind(e.target); if(h && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type!=='checkbox' && !hjSeen.has(h.key) && hjFor!==h.el) hjShow(h); });
+/* PC: hold musa over for å se hjelpen (stopper ikke klikket) */
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+  document.addEventListener('mouseover', e=>{
+    if(!helpOn) return; clearTimeout(hjHoverT);
+    const h = hjFind(e.target); if(!h || hjFor===h.el) return;
+    hjHoverT = setTimeout(()=>hjShow(h), 450);
+  });
+  document.addEventListener('mouseout', e=>{ clearTimeout(hjHoverT);
+    if(hjBox && hjFor && !hjFor.contains(e.relatedTarget) && !hjBox.contains(e.relatedTarget)) setTimeout(()=>{ if(hjBox && !hjBox.matches(':hover') && !(hjFor && hjFor.matches(':hover'))) hjHide(); }, 250); });
+}
+addEventListener('scroll', ()=>{ if(hjBox && !hjBox.matches(':hover')) hjHide(); }, true);
+addEventListener('resize', hjHide);
+document.addEventListener('close', hjHide, true);
+/* markér det som ikke er forklart ennå, mens hjelpen er på */
+const hjSt = document.createElement('style'); document.head.appendChild(hjSt);
+function hjStyle(){ const un = HJ.map(x=>x[0]).filter(k=>!hjSeen.has(k));
+  hjSt.textContent = un.length ? `body.helpon :is(${un.join(',')}):not(svg *){outline:2px dotted #c9a400;outline-offset:2px}` : ''; }
+hjStyle();
+function hjReset(){ hjSeen = new Set(); try{ localStorage.removeItem('kp_hjseen'); }catch(e){} hjStyle(); if(!helpOn){ helpOn = true; try{localStorage.setItem('kp_help','1');}catch(x){} applyHelp(); } status('Alle hjelpebokser vises på nytt.'); }
+document.addEventListener('click', e=>{ if(e.target.closest('[data-hjreset]')){ e.preventDefault(); hjReset(); } });
+
 /* ---------- Utskrift per uke ---------- */
 function rangeText(nums){
   const arr = nums.slice().sort((a,b)=>(parseFloat(a)||0)-(parseFloat(b)||0)||String(a).localeCompare(String(b))), out = [];
@@ -2070,7 +2305,7 @@ function printWeek(){
 $('#printBtn').onclick = printWeek;
 
 /* ---------- Avkrysning med hvem og når ---------- */
-function stamp(){ return {t:Date.now(), by:userName||''}; }
+function stamp(){ const o = {t:Date.now(), by:userName||''}; if(!userName) pendingStamps.push(o); return o; }
 const whenTxt = v => v && typeof v==='object' && v.t ? `${new Date(v.t).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${v.by?' · '+v.by:''}` : (v ? 'krysset av' : '');
 
 /* ---------- Lignende kampanjer tidligere («forrige gang») ---------- */
