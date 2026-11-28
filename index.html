@@ -1,262 +1,702 @@
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="no">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Styrkelogg">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Styrkelogg</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kampanjeplanlegger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#E8EDEF;--card:#F7F9FA;--ink:#13232C;--mut:#5B6D77;--ac:#1B5E7E;--acink:#fff;--hl:#B47A00;--line:#CBD5DA;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101C22;--card:#18272F;--ink:#E6EEF1;--mut:#8FA3AD;--ac:#4FB0D6;--acink:#08171D;--hl:#F0B429;--line:#2A3B44;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#101C22;--card:#18272F;--ink:#E6EEF1;--mut:#8FA3AD;--ac:#4FB0D6;--acink:#08171D;--hl:#F0B429;--line:#2A3B44;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:560px;margin:0 auto;padding:16px 14px 96px}
-h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;margin:0}
-h1{font-size:34px;letter-spacing:.2px;margin-bottom:12px}
-h2{font-size:24px;margin:18px 0 8px}
-h3{font-size:21px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-.mut{color:var(--mut);font-size:14px}
-.row{display:flex;gap:8px;align-items:center}
-.row.sp{justify-content:space-between}
-button,select,input{font:inherit;color:inherit}
-button{border:0;border-radius:8px;padding:10px 14px;background:var(--ac);color:var(--acink);font-weight:600;cursor:pointer}
-button.g{background:transparent;color:var(--ac);border:1px solid var(--line)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
-.sets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 4px 2px 10px;display:flex;align-items:center;gap:4px}
-.chip .num{font-size:22px}
-.chip button{padding:2px 8px;background:transparent;color:var(--mut);font-size:18px}
-.pr{color:var(--hl)}
-.big{font-size:40px;line-height:1}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;background:transparent;color:var(--mut);border-radius:0;padding:14px 4px;font-size:15px}
-nav button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
-svg{width:100%;height:auto;display:block}
-:root:root{--bg:#000;--card:#242424;--ink:#fff;--mut:#9b9b9b;--ac:#5AAEFF;--acink:#000;--hl:#F2C12E;--line:#333;color-scheme:dark}
-body{font-size:21px}
-h1{font-size:44px}h2{font-size:31px}h3{font-size:27px}
-.mut{font-size:18px}
-.card{border:0;border-radius:16px;padding:16px}
-.chip .num{font-size:29px}
-.big{font-size:52px}
-button{background:#1E78D2;color:#fff}
-nav button{font-size:20px}
-main{padding-bottom:140px}
-#tm{position:fixed;left:0;right:0;z-index:5}
-.tb{position:relative;background:var(--card);border-top:1px solid var(--line)}
-.tp{height:6px;transition:width .25s linear}
-.tt{font-size:38px;line-height:1.1}
-.fl{background:#D12FC1;color:#fff;animation:fl .6s steps(2) infinite}
-@keyframes fl{50%{background:#F2C12E;color:#000}}
-body.alarm{animation:bf .5s 6}
-@keyframes bf{50%{background:#4a1446}}
-@media (prefers-reduced-motion:reduce){.fl,body.alarm{animation:none}}
-main{padding-bottom:210px}
+/* VOICE: arbeidsverktøy for butikkdrift – rolig, presist, raskt å lese.
+   IDEA: kampanjetavla på bakrommet – plantegning med fargede lapper og ukeplan.
+   PICTURE: selve plantegningen med kampanjeplassene tent opp for valgt uke.
+   COLOUR and TYPE: hvit grunn, svart blekk, smaragd #00a86b for handlinger, rosa #ffd6e0 for valg; Schibsted Grotesk.
+   LAYOUT: ukelinje øverst, liste til venstre og kart til høyre; stables under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#111,#eaf3ee);--mut:light-dark(#5b6560,#9fb0a7);--line:light-dark(#e3e7e5,#1d3529);--soft:light-dark(#f4f6f5,#0b2118);--acc:#00a86b;--acc2:light-dark(#ffd6e0,#5a2735);--warn:#d4363b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);border-radius:10px;cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{border-color:var(--line)}
+button.danger{border-color:var(--warn);color:var(--warn)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{min-height:44px;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(3vw,14px);border-bottom:1.5px solid var(--ink)}
+h1{font-size:26px;line-height:1.05;margin:0;font-weight:800}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{border-color:var(--line)}
+nav button[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#status{margin-left:auto;font-size:13px;color:var(--mut)}
+.weekbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px max(3vw,14px);background:var(--soft);border-bottom:1px solid var(--line)}
+.weekbar .wk{font-size:32px;font-weight:800;line-height:1;min-width:6.5ch;text-align:center}
+.weekbar .dates{color:var(--mut);font-size:15px}
+.weekbar button{min-width:44px;padding:0 12px}
+.weekbar .sp{flex:1}
+main{padding:16px max(3vw,14px) 40px}
+.split{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.split>.side{order:2}}
+.side h2,.panel h2{font-size:20px;margin:0 0 8px;font-weight:800}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.list li:hover,.list li.on{border-color:var(--ink)}
+.list .tag{min-width:44px;height:32px;border-radius:6px;display:grid;place-items:center;font-weight:800;color:#111;font-size:14px;padding:0 6px;border:1px solid rgb(0 0 0/.15)}
+.list .t{font-weight:600;overflow-wrap:anywhere}
+.list .s{font-size:13px;color:var(--mut)}
+.free{margin-top:14px;font-size:14px;color:var(--mut)}
+.free b{color:var(--ink)}
+.mapbox{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.maptools{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-bottom:1px solid var(--line);background:var(--bg);align-items:center}
+.maptools .sp{flex:1}
+.maptools label{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px}
+.maptools input[type=checkbox]{width:20px;min-height:20px}
+.scroller{overflow:auto;max-height:78vh;background:#fff}
+.inner{width:calc(var(--z,1)*100%);min-width:calc(var(--z,1)*100%)}
+svg.map{display:block;width:100%;height:auto;touch-action:pan-x pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+svg.map.draw{touch-action:none;cursor:crosshair}
+svg.map .spot{cursor:pointer}
+svg.map.edit .spot{touch-action:none;cursor:move}
+.panel{border:1.5px solid var(--ink);border-radius:12px;padding:14px;margin-top:14px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.row>*{flex:1 1 120px}
+.row>button{flex:0 0 auto}
+.camp{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.camp:first-child{border-top:0}
+.muted{color:var(--mut);font-size:14px}
+.err{color:var(--warn);font-size:14px;font-weight:600;min-height:1em}
+dialog{border:1.5px solid var(--ink);border-radius:14px;padding:20px;max-width:min(520px,94vw);width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog h2{margin:0 0 12px;font-size:24px}
+dialog form{display:grid;gap:12px}
+.gantt{overflow:auto;border:1.5px solid var(--ink);border-radius:12px;max-height:78vh}
+.g-row{display:grid;width:max-content;min-width:100%;grid-template-columns:120px max-content;border-bottom:1px solid var(--line)}
+.g-row>.lab{position:sticky;left:0;background:var(--bg);z-index:2;padding:4px 8px;font-size:14px;font-weight:600;display:flex;gap:6px;align-items:center;border-right:1px solid var(--line);white-space:nowrap}
+.g-row>.lab i{width:12px;height:12px;border-radius:3px;flex:none}
+.g-track{position:relative;height:36px;cursor:copy}
+.g-head{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1.5px solid var(--ink)}
+.g-head .g-track{cursor:default;height:28px}
+.g-wk{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);font-size:11px;color:var(--mut);text-align:center;padding-top:6px}
+.g-now{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.g-bar{position:absolute;top:5px;height:26px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:1px solid var(--bg)}
+.groups{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:10px;padding:4px 6px}
+.chip.on{border-color:var(--ink);background:var(--acc2)}
+.chip input[type=color]{width:36px;min-height:36px;padding:2px}
+.chip input[type=text]{width:9em;min-height:36px}
+.welcome{border:1.5px solid var(--ink);border-radius:12px;padding:20px;background:var(--acc2);display:grid;gap:12px;margin-bottom:16px}
+.welcome h2{margin:0;font-size:28px;line-height:1.1}
+textarea{min-height:120px;font-size:13px;font-family:ui-monospace,monospace}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p .9s ease 2}@keyframes p{50%{opacity:.25}}}
 </style>
 </head>
 <body>
-<main id="app"></main>
-<label style="position:absolute;opacity:0;pointer-events:none" aria-hidden="true"><input type="checkbox" switch id="hp"></label>
-<nav>
-<button data-t="logg">Økt</button>
-<button data-t="prog">Program</button>
-<button data-t="frem">Fremgang</button>
-<button data-t="data">Data</button>
-</nav>
-<div id="tm"></div>
+<header>
+  <h1>Kampanjeplan</h1>
+  <select id="storeSel" aria-label="Butikk" style="width:auto;max-width:15em;font-weight:600"></select>
+  <nav aria-label="Visninger">
+    <button data-view="uke">Uke</button>
+    <button data-view="oversikt">Oversikt</button>
+    <button data-view="plasser">Plasser</button>
+  </nav>
+  <span id="status">Laster …</span>
+</header>
+<div class="weekbar" id="weekbar">
+  <button id="prev" aria-label="Forrige uke">‹</button>
+  <div class="wk" id="wkLabel">Uke –</div>
+  <button id="next" aria-label="Neste uke">›</button>
+  <span class="dates" id="wkDates"></span>
+  <button class="ghost" id="today">Denne uka</button>
+  <span class="sp"></span>
+  <button class="pri" id="newCamp">+ Ny kampanje</button>
+</div>
+
+<main>
+  <!-- UKE -->
+  <section id="v-uke" class="split">
+    <div class="side">
+      <h2 id="listTitle">Kampanjer</h2>
+      <ul class="list" id="weekList"></ul>
+      <p class="free" id="freeLine"></p>
+    </div>
+    <div>
+      <div class="mapbox">
+        <div class="maptools">
+          <button class="ghost" data-z="-1" aria-label="Zoom ut">−</button>
+          <button class="ghost" data-z="1" aria-label="Zoom inn">+</button>
+          <label><input type="checkbox" id="showNames" checked> Vis navn</label>
+          <span class="sp"></span>
+          <span class="muted">Trykk på en plass for detaljer</span>
+        </div>
+        <div class="scroller"><div class="inner"><svg class="map" id="mapUke" viewBox="0 0 1465 890"></svg></div></div>
+      </div>
+      <div class="panel" id="spotPanel" hidden></div>
+    </div>
+  </section>
+
+  <!-- OVERSIKT -->
+  <section id="v-oversikt" hidden>
+    <div class="row" style="margin-bottom:12px">
+      <p class="muted" style="margin:0">Hele året per plass. Trykk på en tom rad for å legge til en kampanje fra den uka, eller på en kampanje for å endre den.</p>
+    </div>
+    <div class="gantt" id="gantt"></div>
+  </section>
+
+  <!-- PLASSER -->
+  <section id="v-plasser" hidden>
+    <div class="welcome" id="welcome" hidden></div>
+    <input type="file" id="fileIn" accept="image/*,application/pdf,.pdf" hidden>
+    <div class="split">
+      <div class="side">
+        <div class="panel" style="margin:0 0 16px">
+          <h2>Butikk</h2>
+          <label>Navn<input id="sName" maxlength="60"></label>
+          <div class="row"><button id="chgImg">Bytt tegning</button><button class="danger" id="delStore">Slett butikk</button></div>
+          <p class="muted" id="imgMsg" style="margin:0">Bilde (PNG/JPG) eller PDF – første side brukes. Plassene skaleres med når du bytter tegning.</p>
+        </div>
+        <h2>Grupper</h2>
+        <p class="muted" style="margin:0 0 8px">Velg gruppa nye plasser skal få. Endre navn og farge her.</p>
+        <div class="groups" id="groups"></div>
+        <div class="row" style="margin-top:8px"><button class="ghost" id="addGroup">+ Gruppe</button></div>
+        <div class="panel" id="editPanel">
+          <p class="muted" style="margin:0">Trykk «Tegn ny» og dra på kartet for å lage en plass. Trykk på en plass for å velge, dra for å flytte, dra i hjørnet for å endre størrelse. Piltaster flytter, Delete sletter.</p>
+        </div>
+        <div class="panel">
+          <h2>Nummerering</h2>
+          <p class="muted" style="margin:0">Nummererer valgt gruppe på nytt i leserekkefølge (ovenfra og ned, venstre mot høyre).</p>
+          <button id="renumber">Nummerer valgt gruppe</button>
+        </div>
+        <div class="panel">
+          <h2>Sikkerhetskopi</h2>
+          <div class="row"><button class="ghost" id="copyJson">Kopier data</button><button class="ghost" id="showImport">Lim inn data</button></div>
+          <div id="importBox" hidden style="display:grid;gap:8px">
+            <textarea id="importText" placeholder="Lim inn kopierte data her"></textarea>
+            <button class="pri" id="doImport">Erstatt alt med dette</button>
+          </div>
+          <p class="err" id="jsonMsg"></p>
+          <button class="danger" id="resetSpots">Slett alle plasser</button>
+        </div>
+      </div>
+      <div>
+        <div class="mapbox">
+          <div class="maptools">
+            <button class="pri" id="drawBtn" aria-pressed="false">Tegn ny</button>
+            <button class="ghost" id="undoBtn">Angre</button>
+            <button class="ghost" data-z="-1" aria-label="Zoom ut">−</button>
+            <button class="ghost" data-z="1" aria-label="Zoom inn">+</button>
+            <span class="sp"></span>
+            <span class="muted" id="spotCount"></span>
+          </div>
+          <div class="scroller"><div class="inner"><svg class="map edit" id="mapEdit" viewBox="0 0 1465 890"></svg></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="storeDlg">
+  <form id="storeForm" method="dialog">
+    <h2>Ny butikk</h2>
+    <label>Navn på butikken<input id="nsName" required maxlength="60" placeholder="F.eks. Coop Extra Langnes"></label>
+    <label>Plantegning (bilde eller PDF)<input id="nsFile" type="file" accept="image/*,application/pdf,.pdf"></label>
+    <p class="muted" style="margin:0">Du kan også laste opp tegningen senere. Hver butikk har egne plasser og kampanjer.</p>
+    <p class="err" id="nsErr"></p>
+    <div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="nsCancel">Avbryt</button><button type="submit" class="pri">Opprett</button></div>
+  </form>
+</dialog>
+<dialog id="dlg">
+  <form id="campForm" method="dialog">
+    <h2 id="dlgTitle">Ny kampanje</h2>
+    <label>Kampanjeplass<select id="fSpot" required></select></label>
+    <label>Kampanje<input id="fName" required maxlength="80" placeholder="F.eks. Påskegodt"></label>
+    <div class="row">
+      <label>Fra uke<input id="fW1" type="number" min="1" max="53" required></label>
+      <label>År<input id="fY1" type="number" min="2020" max="2100" required></label>
+    </div>
+    <div class="row">
+      <label>Til og med uke<input id="fW2" type="number" min="1" max="53" required></label>
+      <label>År<input id="fY2" type="number" min="2020" max="2100" required></label>
+    </div>
+    <label>Notat<input id="fNote" maxlength="200" placeholder="Leverandør, varer, ansvarlig …"></label>
+    <p class="err" id="fErr"></p>
+    <div class="row">
+      <button type="button" class="danger" id="fDel" hidden>Slett</button>
+      <span style="flex:1"></span>
+      <button type="button" class="ghost" id="fCancel">Avbryt</button>
+      <button type="submit" class="pri">Lagre</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
-const P={
-"Push":["Benkpress|4×6–8","Skråbenk hantler|3×8–10","Skulderpress|3×8–10","Sidehev|3×12–15","Triceps pushdown|3×10–12"],
-"Pull":["Markløft|3×5","Pull-ups|4×6–8","Skråro|3×8–10","Face pull|3×12–15","Bicepscurl|3×10–12"],
-"Bein":["Knebøy|4×6–8","Rumensk markløft|3×8–10","Benpress|3×10–12","Utfall|3×10","Tåhev|4×12–15"],
-"Helkropp":["Knebøy|3×5","Benkpress|3×5","Skråro|3×8","Skulderpress|3×8","Planke|3×45 sek"]
+{
+let VW = 1465, VH = 890;
+const SEED = [["green",15,893,198,49,36],["green",14,801,199,49,36],["green",13,984,290,49,36],["green",9,602,291,53,38],["green",10,707,291,49,36],["green",12,894,291,49,36],["green",8,502,293,49,36],["green",11,801,293,49,36],["green",7,500,569,49,36],["green",6,605,570,49,36],["green",5,706,570,49,36],["green",4,803,570,49,36],["green",3,895,571,49,36],["green",1,986,665,49,36],["green",2,892,667,49,36],["blue",4,598,196,63,37],["blue",3,292,258,37,60],["blue",2,290,477,38,64],["blue",1,291,579,37,60],["lblue",6,147,99,31,73],["lblue",5,145,178,66,36],["lblue",4,103,255,31,61],["lblue",3,63,358,35,59],["lblue",2,62,479,36,57],["lblue",1,103,576,32,62],["orange",7,267,104,50,106],["orange",9,981,191,27,44],["orange",10,1008,191,27,44],["orange",11,1035,191,27,44],["orange",12,1062,191,27,44],["orange",13,1089,191,27,44],["orange",8,374,213,74,31],["orange",6,40,214,42,23],["orange",4,380,579,65,25],["orange",5,15,605,52,36],["orange",1,384,651,23,26],["orange",2,407,651,23,26],["orange",3,430,651,23,26],["peach",1,1420,245,35,63],["peach",2,1420,308,35,63],["peach",3,1420,371,35,63],["peach",4,1419,458,36,74],["peach",5,1245,562,103,37],["peach",6,987,543,41,61]];
+const DEFAULT_GROUPS = [
+  {id:'green',name:'Gondolende',color:'#b5e61d'},
+  {id:'blue',name:'Frysedisk-ende',color:'#0070c0'},
+  {id:'lblue',name:'Frys/kjøl',color:'#b4c7e7'},
+  {id:'orange',name:'Gulvplass',color:'#ffc000'},
+  {id:'peach',name:'Faghandel',color:'#f8cbad'}
+];
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+/* ---------- ISO-uker ---------- */
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear();const w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return {y,w};}
+function weeksIn(y){return isoWeek(new Date(y,11,28)).w;}
+function mondayOf(y,w){const j4=new Date(Date.UTC(y,0,4));const m=new Date(j4);m.setUTCDate(j4.getUTCDate()-((j4.getUTCDay()||7)-1)+(w-1)*7);return m;}
+const K = (y,w) => y*100+w;
+function step(y,w,n){w+=n;while(w<1){y--;w+=weeksIn(y);}while(w>weeksIn(y)){w-=weeksIn(y);y++;}return {y,w};}
+const fmt = d => d.toLocaleDateString('nb-NO',{day:'numeric',month:'short',timeZone:'UTC'});
+
+/* ---------- Tilstand og lagring ---------- */
+const DEFAULT_STORE = {id:'default', name:'Min butikk', img:'plan.png', w:1465, h:890};
+const emptyStore = () => ({groups: DEFAULT_GROUPS.map(g=>({...g})), spots: [], campaigns: [], setupDone:false});
+const LS = {get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}};
+let stores = [{...DEFAULT_STORE}], storeId = 'default', S = emptyStore();
+const now = isoWeek(new Date());
+let cur = {y: now.y, w: now.w};
+let view = 'uke', sel = null, selSpotView = null, curGroup = 'green', drawMode = false, zoom = innerWidth<600 ? 2 : 1;
+let undo = [], db = null, assets = null, refIdx = null, refStore = null, unsubStore = null;
+let saveT = null, flush = null, pending = false, idxPending = false, loaded = false, initTimer = null;
+
+function normalize(d){
+  return {groups: Array.isArray(d?.groups)&&d.groups.length ? d.groups : DEFAULT_GROUPS.map(g=>({...g})),
+    spots: Array.isArray(d?.spots) ? d.spots : [], campaigns: Array.isArray(d?.campaigns) ? d.campaigns : [], setupDone: !!d?.setupDone};
+}
+const docPath = id => id==='default' ? 'planner/state' : 'stores/'+id;
+const cs = () => stores.find(s=>s.id===storeId) || stores[0];
+function applyDims(){const s=cs(); VW=s.w||1465; VH=s.h||890;}
+function imgUrl(){
+  const s=cs();
+  if(s.img==='plan.png') return 'plan.png';
+  if(s.img==='asset' && s.asset) return '/_blob/'+encodeURIComponent(s.asset);
+  if(s.img==='local'){try{return localStorage.getItem('kp_img_'+s.id)||'';}catch(e){return '';}}
+  return '';
+}
+const hasImg = () => !!imgUrl();
+/* lokal hurtigbuffer (og gammel versjon) */
+{const old=LS.get('kampanjeplan'); if(old && !LS.get('kp_store_default')) LS.set('kp_store_default', old);
+ const i=LS.get('kp_index'); if(Array.isArray(i)&&i.length) stores=i;
+ const c=LS.get('kp_cur'); storeId = stores.some(s=>s.id===c) ? c : stores[0].id;
+ const d=LS.get('kp_store_'+storeId); if(d) S=normalize(d); applyDims();}
+
+function status(t){$('#status').textContent=t;}
+const LOCAL = 'Lagret i denne nettleseren';
+function save(){
+  LS.set('kp_store_'+storeId, S);
+  render();
+  if(!refStore){status(LOCAL);return;}
+  pending = true; status('Lagrer …');
+  const ref = refStore, data = JSON.parse(JSON.stringify(S));
+  flush = async()=>{try{await ref.set(data);status('Lagret');}catch(e){status('Kunne ikke lagre – sjekk tilgang');} pending=false;};
+  clearTimeout(saveT);
+  saveT = setTimeout(()=>{const f=flush; flush=null; if(f) f();},600);
+}
+function saveIndex(){
+  LS.set('kp_index', stores);
+  if(!refIdx) return;
+  idxPending = true;
+  refIdx.set({stores: JSON.parse(JSON.stringify(stores))}).then(()=>{idxPending=false;},()=>{idxPending=false;status('Kunne ikke lagre butikklista');});
+}
+function snapshot(){undo.push(JSON.stringify(S)); if(undo.length>40) undo.shift();}
+const docData = snap => {const ex = typeof snap?.exists==='function' ? snap.exists() : snap?.exists; return ex ? (typeof snap.data==='function' ? snap.data() : snap.data) : null;};
+
+function subscribeStore(){
+  if(unsubStore){try{unsubStore();}catch(e){} unsubStore=null;}
+  if(!db) return;
+  const id = storeId;
+  refStore = db.doc(docPath(id));
+  const u = refStore.onSnapshot(snap=>{
+    if(id!==storeId) return;
+    clearTimeout(initTimer);
+    const data = docData(snap);
+    if(data && !pending){S = normalize(data); LS.set('kp_store_'+id, S);}
+    if(!loaded){loaded=true; status(data?'Synkronisert':'Klar'); if(autoPlasser&&S.spots.length){autoPlasser=false;setView('uke');return;}}
+    render();
+  }, ()=>{clearTimeout(initTimer);loaded=true;status(LOCAL);refStore=null;render();});
+  unsubStore = typeof u==='function' ? u : null;
+}
+function switchStore(id){
+  if(flush){clearTimeout(saveT); const f=flush; flush=null; f();}
+  storeId = id; LS.set('kp_cur', id);
+  S = normalize(LS.get('kp_store_'+id)||{}); applyDims();
+  sel = null; selSpotView = null; undo = []; drawMode = false; pending = false;
+  renderGantt.done = false;
+  subscribeStore(); render();
+}
+
+setTimeout(async()=>{
+  initTimer = setTimeout(()=>{ if(!loaded){loaded=true;status(LOCAL);render();} },10000);
+  if(!window.claude){clearTimeout(initTimer);loaded=true;status(LOCAL);render();return;}
+  window.claude.use('assets').then(a=>{assets=a;render();}).catch(()=>{});
+  try{
+    db = await window.claude.use('db');
+    if(!db){clearTimeout(initTimer);loaded=true;status(LOCAL);render();return;}
+    refIdx = db.doc('planner/index');
+    refIdx.onSnapshot(snap=>{
+      const data = docData(snap);
+      if(!data || !Array.isArray(data.stores) || !data.stores.length || idxPending) return;
+      stores = data.stores; LS.set('kp_index', stores);
+      if(!stores.some(s=>s.id===storeId)){switchStore(stores[0].id);return;}
+      applyDims(); render();
+    }, ()=>{});
+    subscribeStore();
+  }catch(e){clearTimeout(initTimer);loaded=true;status(LOCAL);render();}
+},0);
+
+/* ---------- Tegning: bilde eller PDF ---------- */
+function loadScript(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('Kunne ikke laste PDF-leseren.'));document.head.appendChild(s);});}
+function loadImg(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Kunne ikke lese bildet. Prøv PNG eller JPG.'));i.src=URL.createObjectURL(file);});}
+async function pdfToCanvas(file){
+  const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if(!window.pdfjsLib) await loadScript(V+'pdf.min.js');
+  const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = V+'pdf.worker.min.js';
+  const pdf = await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const page = await pdf.getPage(1);
+  const v1 = page.getViewport({scale:1}), vp = page.getViewport({scale:2400/Math.max(v1.width,v1.height)});
+  const c = document.createElement('canvas'); c.width=Math.floor(vp.width); c.height=Math.floor(vp.height);
+  const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:x, viewport:vp}).promise;
+  return c;
+}
+async function toImage(file){
+  const isPdf = file.type==='application/pdf' || /\.pdf$/i.test(file.name);
+  const src = isPdf ? await pdfToCanvas(file) : await loadImg(file);
+  const iw = src.naturalWidth||src.width, ih = src.naturalHeight||src.height;
+  if(!iw||!ih) throw new Error('Tegningen ser ut til å være tom.');
+  const k = Math.min(1, 2400/Math.max(iw,ih));
+  const c = document.createElement('canvas'); c.width=Math.round(iw*k); c.height=Math.round(ih*k);
+  const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height);
+  let blob = await new Promise(r=>c.toBlob(r,'image/png'));
+  if(!blob || blob.size>4e6) blob = await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+  return {blob, w:c.width, h:c.height};
+}
+const blobToDataURL = b => new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b);});
+async function setDrawing(file){
+  const msg = t => {const m=$('#imgMsg'); if(m) m.textContent=t; status(t);};
+  msg('Leser tegningen …');
+  try{
+    const {blob,w,h} = await toImage(file);
+    const s = cs(), oldW = s.w, oldH = s.h, hadImg = hasImg();
+    if(assets){
+      msg('Laster opp …');
+      const up = await assets.upload(blob), prev = s.asset;
+      s.img = 'asset'; s.asset = up.id;
+      if(prev) assets.delete(prev).catch(()=>{});
+      try{localStorage.removeItem('kp_img_'+s.id);}catch(e){}
+    } else {
+      const url = await blobToDataURL(blob);
+      try{localStorage.setItem('kp_img_'+s.id, url);}catch(e){throw new Error('Tegningen er for stor til å lagres lokalt. Åpne siden fra claude.ai for å laste opp.');}
+      s.img = 'local'; delete s.asset;
+    }
+    s.w = w; s.h = h;
+    if(hadImg && S.spots.length && oldW && oldH){
+      snapshot(); const sx=w/oldW, sy=h/oldH;
+      S.spots.forEach(p=>{p.x=Math.round(p.x*sx);p.y=Math.round(p.y*sy);p.w=Math.round(p.w*sx);p.h=Math.round(p.h*sy);});
+    }
+    applyDims(); saveIndex(); save();
+    msg(assets ? 'Ny tegning lagret.' : 'Tegningen er bare lagret på denne enheten.');
+  }catch(e){ msg(e.message || 'Kunne ikke bruke tegningen.'); }
+}
+function bgImage(op){
+  const u = imgUrl(), F = VW/1465;
+  if(u) return `<image href="${esc(u)}" x="0" y="0" width="${VW}" height="${VH}" ${op?`opacity="${op}"`:''}/>`;
+  const msg = cs().img==='local' ? 'Tegningen ligger bare på enheten der den ble lastet opp' : 'Ingen tegning ennå – last opp under «Plasser»';
+  return `<rect width="${VW}" height="${VH}" fill="#f4f6f5"/><text x="${VW/2}" y="${VH/2}" text-anchor="middle" font-size="${28*F}" fill="#5b6560">${esc(msg)}</text>`;
+}
+
+/* ---------- Hjelpere ---------- */
+const grp = id => S.groups.find(g=>g.id===id) || {name:'?',color:'#ccc'};
+const spotById = id => S.spots.find(s=>s.id===id);
+const spotName = s => s ? `${grp(s.group).name} ${s.num}` : 'Slettet plass';
+const sortSpots = arr => arr.slice().sort((a,b)=> S.groups.findIndex(g=>g.id===a.group)-S.groups.findIndex(g=>g.id===b.group) || (parseFloat(a.num)||0)-(parseFloat(b.num)||0) || String(a.num).localeCompare(String(b.num)));
+const active = (c,y,w) => K(c.y1,c.w1) <= K(y,w) && K(y,w) <= K(c.y2,c.w2);
+const span = c => `uke ${c.w1}${c.y1!==c.y2?' '+c.y1:''}–${c.w2}${c.y1!==c.y2?' '+c.y2:''}`;
+function textColor(hex){const n=parseInt(hex.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>140?'#111':'#fff';}
+
+/* ---------- Visning ---------- */
+function setView(v){
+  view = v; sel = null;
+  for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.view===v?'page':'false');
+  for(const id of ['uke','oversikt','plasser']) $('#v-'+id).hidden = id!==v;
+  $('#weekbar').hidden = v==='plasser';
+  if(location.hash.slice(1)!==v) history.replaceState(null,'','#'+v);
+  render();
+}
+function render(){
+  const mon = mondayOf(cur.y,cur.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
+  $('#wkLabel').textContent = view==='oversikt' ? cur.y : `Uke ${cur.w}`;
+  $('#wkDates').textContent = view==='oversikt' ? 'Hele året' : `${fmt(mon)} – ${fmt(sun)} ${cur.y}`;
+  document.querySelectorAll('.inner').forEach(i=>i.style.setProperty('--z',zoom));
+  document.querySelectorAll('svg.map').forEach(m=>m.setAttribute('viewBox',`0 0 ${VW} ${VH}`));
+  $('#storeSel').innerHTML = stores.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + '<option value="__new">+ Ny butikk …</option>';
+  $('#storeSel').value = storeId;
+  document.title = `Kampanjeplan – ${cs().name}`;
+  if(view==='uke') renderWeek();
+  if(view==='oversikt') renderGantt();
+  if(view==='plasser') renderEdit();
+}
+
+function spotSvg(s, opts){
+  const g = grp(s.group), on = opts.on, selc = opts.sel;
+  const fill = on||opts.edit ? g.color : '#ffffff';
+  const F = VW/1465, fs = Math.max(12*F, Math.min(22*F, Math.min(s.w, s.h)*0.55));
+  let out = `<g class="spot${opts.pulse?' pulse':''}" data-id="${esc(s.id)}">`;
+  out += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="3" fill="${esc(fill)}" fill-opacity="${on||opts.edit?1:.85}" stroke="${selc?'#e0005a':on?'#111':esc(g.color)}" stroke-width="${(selc?5:3)*F}" ${!on&&!opts.edit?`stroke-dasharray="${6*F} ${4*F}"`:''}/>`;
+  out += `<text x="${s.x+s.w/2}" y="${s.y+s.h/2}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${on||opts.edit?textColor(g.color):'#555'}" style="pointer-events:none">${esc(s.num)}</text>`;
+  if(opts.label){
+    out += `<text x="${s.x+s.w/2}" y="${s.y+s.h+15*F}" text-anchor="middle" font-size="${14*F}" font-weight="700" fill="#111" stroke="#fff" stroke-width="${4*F}" paint-order="stroke" style="pointer-events:none">${esc(opts.label.length>22?opts.label.slice(0,21)+'…':opts.label)}</text>`;
+  }
+  if(selc && opts.edit) out += `<rect class="handle" data-id="${esc(s.id)}" x="${s.x+s.w-9*F}" y="${s.y+s.h-9*F}" width="${18*F}" height="${18*F}" fill="#e0005a" stroke="#fff" stroke-width="${2*F}" style="cursor:nwse-resize;touch-action:none"/>`;
+  return out + '</g>';
+}
+
+function renderWeek(){
+  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w));
+  const bySpot = new Map(); act.forEach(c=>{ if(!bySpot.has(c.spot)) bySpot.set(c.spot,[]); bySpot.get(c.spot).push(c); });
+  const names = $('#showNames').checked;
+  $('#mapUke').innerHTML = bgImage(.5) +
+    S.spots.map(s=>{const cs=bySpot.get(s.id);return spotSvg(s,{on:!!cs,sel:selSpotView===s.id,label:names&&cs?cs.map(c=>c.name).join(' / '):'',pulse:false});}).join('');
+  $('#listTitle').textContent = `${act.length} kampanje${act.length===1?'':'r'} i uke ${cur.w}`;
+  const rows = sortSpots(S.spots.filter(s=>bySpot.has(s.id))).flatMap(s=>bySpot.get(s.id).map(c=>({s,c})));
+  const orphan = act.filter(c=>!spotById(c.spot)).map(c=>({s:null,c}));
+  const all = rows.concat(orphan);
+  $('#weekList').innerHTML = all.length ? all.map(({s,c})=>{
+    const g = s?grp(s.group):{color:'#ddd'};
+    return `<li data-camp="${esc(c.id)}" data-spot="${esc(s?.id||'')}" class="${selSpotView&&s?.id===selSpotView?'on':''}" tabindex="0">
+      <span class="tag" style="background:${esc(g.color)};color:${textColor(g.color)}">${esc(s?s.num:'?')}</span>
+      <span><span class="t">${esc(c.name)}</span><br><span class="s">${esc(spotName(s))} · ${esc(span(c))}</span></span></li>`;}).join('')
+    : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.spots.length?'Ingen kampanjer denne uka.':'Ingen kampanjeplasser ennå – gå til «Plasser» for å definere dem.'}</span></li>`;
+  const free = S.spots.length - bySpot.size;
+  $('#freeLine').innerHTML = S.spots.length ? `<b>${free}</b> av ${S.spots.length} plasser er ledige denne uka.` : '';
+  renderSpotPanel();
+}
+
+function renderSpotPanel(){
+  const p = $('#spotPanel'), s = spotById(selSpotView);
+  if(!s){p.hidden=true;return;}
+  p.hidden = false;
+  const cs = S.campaigns.filter(c=>c.spot===s.id).sort((a,b)=>K(a.y1,a.w1)-K(b.y1,b.w1));
+  const upcoming = cs.filter(c=>K(c.y2,c.w2)>=K(cur.y,cur.w));
+  p.innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0">${esc(spotName(s))}</h2><button class="pri" id="addHere">+ Kampanje her</button><button class="ghost" id="closePanel">Lukk</button></div>
+    <div>${upcoming.length ? upcoming.map(c=>`<div class="camp"><div><b>${esc(c.name)}</b>${active(c,cur.y,cur.w)?' <span class="muted">· nå</span>':''}<br><span class="muted">${esc(span(c))}${c.note?' · '+esc(c.note):''}</span></div><button class="ghost" data-edit="${esc(c.id)}">Endre</button></div>`).join('') : '<p class="muted" style="margin:0">Ingen kommende kampanjer på denne plassen.</p>'}</div>`;
+}
+
+function renderGantt(){
+  const y = cur.y, n = weeksIn(y), cw = 30, nowK = K(now.y,now.w);
+  const wks = Array.from({length:n},(_,i)=>i+1);
+  const head = `<div class="g-row g-head"><div class="lab">Plass</div><div class="g-track" style="width:${n*cw}px">${wks.map(w=>`<div class="g-wk ${K(y,w)===nowK?'g-now':''}" style="left:${(w-1)*cw}px;width:${cw}px">${w}</div>`).join('')}</div></div>`;
+  const rows = sortSpots(S.spots).map(s=>{
+    const g = grp(s.group);
+    const bars = S.campaigns.filter(c=>c.spot===s.id && K(c.y1,c.w1)<=K(y,n) && K(c.y2,c.w2)>=K(y,1)).map(c=>{
+      const a = c.y1<y?1:c.w1, b = c.y2>y?n:c.w2;
+      return `<div class="g-bar" data-edit="${esc(c.id)}" title="${esc(c.name+' – '+span(c))}" style="left:${(a-1)*cw+1}px;width:${(b-a+1)*cw-2}px;background:${esc(g.color)};color:${textColor(g.color)}">${esc(c.name)}</div>`;}).join('');
+    const grid = wks.map(w=>`<div class="g-wk ${K(y,w)===nowK?'g-now':''}" style="left:${(w-1)*cw}px;width:${cw}px;padding:0"></div>`).join('');
+    return `<div class="g-row"><div class="lab"><i style="background:${esc(g.color)}"></i>${esc(spotName(s))}</div><div class="g-track" data-spot="${esc(s.id)}" style="width:${n*cw}px">${grid}${bars}</div></div>`;
+  }).join('');
+  $('#gantt').innerHTML = S.spots.length ? head+rows : '<p class="muted" style="padding:16px;margin:0">Ingen kampanjeplasser ennå – gå til «Plasser» for å definere dem.</p>';
+  const nowEl = $('#gantt .g-head .g-now'); if(nowEl && !renderGantt.done){renderGantt.done=true;$('#gantt').scrollLeft=Math.max(0,nowEl.offsetLeft-200);}
+}
+
+function renderEdit(){
+  const st = cs(), wl = $('#welcome');
+  if(document.activeElement!==$('#sName')) $('#sName').value = st.name;
+  $('#delStore').hidden = stores.length<2;
+  wl.hidden = !loaded || (hasImg() && (S.spots.length>0 || S.setupDone));
+  if(!wl.hidden){
+    wl.innerHTML = !hasImg()
+      ? `<h2>Last opp plantegningen for ${esc(st.name)}</h2><p style="margin:0">${st.img==='local'?'Tegningen ble lagret bare på en annen enhet. Last den opp her for å bruke den overalt.':'Bruk et bilde (PNG/JPG, gjerne skjermbilde) eller en PDF. Deretter tegner du kampanjeplassene oppå.'}</p><div class="row"><button class="pri" data-w="upload">Velg tegning</button></div>`
+      : `<h2>Definer kampanjeplassene</h2><p style="margin:0">${st.img==='plan.png'?'Start med de 44 plassene jeg fant på tegningen, eller tegn dem selv.':'Trykk «Tegn ny» og dra på kartet for hver kampanjeplass.'} Du kan flytte, endre størrelse og nummerere om når som helst.</p><div class="row">${st.img==='plan.png'?'<button class="pri" data-w="seed">Bruk plassene fra tegningen</button>':''}<button ${st.img==='plan.png'?'':'class="pri"'} data-w="draw">Tegn selv</button></div>`;
+  }
+  $('#groups').innerHTML = S.groups.map(g=>`<div class="chip ${g.id===curGroup?'on':''}" data-g="${esc(g.id)}">
+    <input type="color" value="${esc(g.color)}" data-gc="${esc(g.id)}" aria-label="Farge">
+    <input type="text" value="${esc(g.name)}" data-gn="${esc(g.id)}" aria-label="Gruppenavn">
+    <span class="muted">${S.spots.filter(s=>s.group===g.id).length}</span></div>`).join('');
+  $('#mapEdit').innerHTML = bgImage(0) + S.spots.map(s=>spotSvg(s,{edit:true,sel:sel===s.id})).join('') + `<rect id="ghost" fill="rgba(0,168,107,.3)" stroke="#00a86b" stroke-width="3" width="0" height="0"/>`;
+  $('#mapEdit').classList.toggle('draw', drawMode);
+  $('#drawBtn').setAttribute('aria-pressed', drawMode); $('#drawBtn').textContent = drawMode ? 'Tegner … (trykk for å stoppe)' : 'Tegn ny';
+  $('#spotCount').textContent = `${S.spots.length} plasser`;
+  const s = spotById(sel), ep = $('#editPanel');
+  if(!s){ep.innerHTML='<p class="muted" style="margin:0">Trykk «Tegn ny» og dra på kartet for å lage en plass. Trykk på en plass for å velge, dra for å flytte, dra i det rosa hjørnet for å endre størrelse. Piltaster flytter, Delete sletter.</p>';return;}
+  const n = S.campaigns.filter(c=>c.spot===s.id).length;
+  ep.innerHTML = `<h2>Valgt plass</h2>
+    <div class="row"><label>Nummer<input id="eNum" value="${esc(s.num)}" maxlength="8"></label>
+    <label>Gruppe<select id="eGroup">${S.groups.map(g=>`<option value="${esc(g.id)}" ${g.id===s.group?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></div>
+    <p class="muted" style="margin:0">${n} kampanje${n===1?'':'r'} knyttet til plassen.</p>
+    <div class="row"><button class="danger" id="eDel">Slett plass</button><button class="ghost" id="eDone">Ferdig</button></div>`;
+}
+
+/* ---------- Kampanjedialog ---------- */
+let editing = null;
+function openCamp(c, preset={}){
+  if(!S.spots.length){setView('plasser');return;}
+  editing = c ? c.id : null;
+  $('#dlgTitle').textContent = c ? 'Endre kampanje' : 'Ny kampanje';
+  $('#fSpot').innerHTML = sortSpots(S.spots).map(s=>`<option value="${esc(s.id)}">${esc(spotName(s))}</option>`).join('');
+  const d = c || {spot: preset.spot || selSpotView || sortSpots(S.spots)[0].id, name:'', note:'', y1:preset.y??cur.y, w1:preset.w??cur.w};
+  if(!c){const e=step(d.y1,d.w1,1); d.y2=e.y; d.w2=e.w;}
+  $('#fSpot').value = d.spot; $('#fName').value = d.name; $('#fNote').value = d.note||'';
+  $('#fW1').value=d.w1; $('#fY1').value=d.y1; $('#fW2').value=d.w2; $('#fY2').value=d.y2;
+  $('#fDel').hidden = !c; $('#fErr').textContent='';
+  $('#dlg').showModal(); if(!c) $('#fName').focus();
+}
+$('#campForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const v = {spot:$('#fSpot').value, name:$('#fName').value.trim(), note:$('#fNote').value.trim(), w1:+$('#fW1').value, y1:+$('#fY1').value, w2:+$('#fW2').value, y2:+$('#fY2').value};
+  const err = m => $('#fErr').textContent = m;
+  if(!v.name) return err('Gi kampanjen et navn.');
+  if(v.w1>weeksIn(v.y1)) return err(`${v.y1} har bare ${weeksIn(v.y1)} uker.`);
+  if(v.w2>weeksIn(v.y2)) return err(`${v.y2} har bare ${weeksIn(v.y2)} uker.`);
+  if(K(v.y2,v.w2)<K(v.y1,v.w1)) return err('Sluttuka kan ikke være før startuka.');
+  const clash = S.campaigns.find(c=>c.id!==editing && c.spot===v.spot && K(c.y1,c.w1)<=K(v.y2,v.w2) && K(v.y1,v.w1)<=K(c.y2,c.w2));
+  if(clash) return err(`Overlapper med «${clash.name}» (${span(clash)}) på samme plass.`);
+  snapshot();
+  if(editing) Object.assign(S.campaigns.find(c=>c.id===editing), v);
+  else S.campaigns.push({id:uid(), ...v});
+  $('#dlg').close(); save();
+});
+$('#fCancel').onclick = ()=>$('#dlg').close();
+$('#fDel').onclick = ()=>{ if($('#fDel').dataset.armed!=='1'){$('#fDel').dataset.armed='1';$('#fDel').textContent='Trykk igjen for å slette';return;}
+  snapshot(); S.campaigns = S.campaigns.filter(c=>c.id!==editing); $('#dlg').close(); save(); };
+$('#dlg').addEventListener('close',()=>{$('#fDel').dataset.armed='';$('#fDel').textContent='Slett';});
+
+/* ---------- Hendelser ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$('#prev').onclick = ()=>{cur = view==='oversikt'?{y:cur.y-1,w:Math.min(cur.w,weeksIn(cur.y-1))}:step(cur.y,cur.w,-1); renderGantt.done=false; render();};
+$('#next').onclick = ()=>{cur = view==='oversikt'?{y:cur.y+1,w:Math.min(cur.w,weeksIn(cur.y+1))}:step(cur.y,cur.w,1); renderGantt.done=false; render();};
+$('#today').onclick = ()=>{cur={...now}; renderGantt.done=false; render();};
+$('#newCamp').onclick = ()=>openCamp(null);
+$('#showNames').onchange = render;
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zoom=Math.max(1,Math.min(4,zoom*(b.dataset.z>0?1.4:1/1.4)));render();});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','oversikt','plasser'].includes(h)&&h!==view)setView(h);});
+
+$('#mapUke').addEventListener('click', e=>{const g=e.target.closest('.spot'); selSpotView = g ? (selSpotView===g.dataset.id?null:g.dataset.id) : null; renderWeek(); if(selSpotView) $('#spotPanel').scrollIntoView({block:'nearest',behavior:'smooth'});});
+$('#weekList').addEventListener('click', e=>{const li=e.target.closest('li[data-camp]'); if(!li) return; selSpotView=li.dataset.spot||null; renderWeek();
+  const el=document.querySelector(`#mapUke .spot[data-id="${CSS.escape(selSpotView||'')}"]`); if(el){el.classList.add('pulse'); el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});}});
+$('#weekList').addEventListener('keydown', e=>{if(e.key==='Enter'){const li=e.target.closest('li[data-camp]');if(li)openCamp(S.campaigns.find(c=>c.id===li.dataset.camp));}});
+$('#weekList').addEventListener('dblclick', e=>{const li=e.target.closest('li[data-camp]');if(li)openCamp(S.campaigns.find(c=>c.id===li.dataset.camp));});
+$('#spotPanel').addEventListener('click', e=>{
+  if(e.target.id==='addHere') openCamp(null,{spot:selSpotView});
+  if(e.target.id==='closePanel'){selSpotView=null;renderWeek();}
+  const ed=e.target.closest('[data-edit]'); if(ed) openCamp(S.campaigns.find(c=>c.id===ed.dataset.edit));
+});
+$('#gantt').addEventListener('click', e=>{
+  const bar=e.target.closest('[data-edit]'); if(bar) return openCamp(S.campaigns.find(c=>c.id===bar.dataset.edit));
+  const tr=e.target.closest('.g-track[data-spot]'); if(!tr) return;
+  const w=Math.min(weeksIn(cur.y),Math.max(1,Math.floor((e.clientX-tr.getBoundingClientRect().left)/30)+1));
+  openCamp(null,{spot:tr.dataset.spot,y:cur.y,w});
+});
+
+/* Oppsett */
+$('#welcome').addEventListener('click', e=>{const a=e.target.closest('[data-w]')?.dataset.w;
+  if(a==='seed'){snapshot(); S.spots = SEED.map(([g,n,x,y,w,h])=>({id:uid(),group:g,num:String(n),x,y,w,h})); S.setupDone=true; save();}
+  if(a==='draw'){S.setupDone=true; drawMode=true; save();}
+  if(a==='upload') $('#fileIn').click();
+});
+$('#chgImg').onclick = ()=>$('#fileIn').click();
+$('#fileIn').onchange = async e=>{const f=e.target.files[0]; e.target.value=''; if(f) await setDrawing(f);};
+$('#sName').onchange = e=>{const v=e.target.value.trim(); if(!v) return; cs().name=v; saveIndex(); render();};
+$('#storeSel').onchange = e=>{const v=e.target.value; if(v==='__new'){e.target.value=storeId; $('#nsName').value=''; $('#nsFile').value=''; $('#nsErr').textContent=''; $('#storeDlg').showModal(); return;} switchStore(v); if(!S.spots.length) setView('plasser');};
+$('#nsCancel').onclick = ()=>$('#storeDlg').close();
+$('#storeForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const name=$('#nsName').value.trim(); if(!name){$('#nsErr').textContent='Gi butikken et navn.';return;}
+  const f=$('#nsFile').files[0];
+  const st={id:'s'+uid(), name, img:'', w:1465, h:890};
+  stores.push(st); saveIndex(); $('#storeDlg').close();
+  switchStore(st.id); setView('plasser');
+  if(f) await setDrawing(f);
+});
+$('#delStore').onclick = async e=>{const b=e.target; if(stores.length<2) return;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent=`Trykk igjen – sletter ${cs().name} med alle plasser og kampanjer`;setTimeout(()=>{b.dataset.armed='';b.textContent='Slett butikk';},5000);return;}
+  b.dataset.armed=''; b.textContent='Slett butikk';
+  const st=cs(), ref=refStore;
+  if(flush){clearTimeout(saveT); flush=null; pending=false;}
+  stores = stores.filter(x=>x.id!==st.id); saveIndex();
+  try{localStorage.removeItem('kp_store_'+st.id); localStorage.removeItem('kp_img_'+st.id);}catch(err){}
+  try{ if(ref) await (ref.delete ? ref.delete() : ref.set(emptyStore())); }catch(err){}
+  try{ if(assets && st.asset) await assets.delete(st.asset); }catch(err){}
+  switchStore(stores[0].id);
 };
-let db={sessions:[],draft:null,custom:[]},tab="logg",sel="",armed=false,msg="",nt="",pk=false,q="",cloud=null,qp=Promise.resolve();
-try{const s=JSON.parse(localStorage.getItem("sl")||"null");if(s&&s.sessions)db=s}catch(e){}db.custom=db.custom||[];if(db.programs){for(const k in P)delete P[k];Object.assign(P,db.programs)}db.programs=P;db.ren=db.ren||{};db.sessions.forEach(s=>{if(s.name==="Tom økt")s.name="Friøkt"});if(db.draft&&db.draft.name==="Tom økt")db.draft.name="Friøkt";
-const save=()=>{try{localStorage.setItem("sl",JSON.stringify(db))}catch(e){}if(cloud){const j=JSON.stringify(db);qp=qp.then(()=>cloud.set({json:j,at:Date.now()})).catch(()=>{})}};
-function merge(o){const ids=new Set(db.sessions.map(s=>s.id));(o.sessions||[]).forEach(s=>{if(!ids.has(s.id))db.sessions.push(s)});db.sessions.sort((a,b)=>a.id-b.id);db.custom=[...new Set([...db.custom,...(o.custom||[])])];if(o.programs)for(const k in o.programs)if(!P[k])P[k]=o.programs[k]}
+$('#drawBtn').onclick = ()=>{drawMode=!drawMode; sel=null; renderEdit();};
+$('#undoBtn').onclick = ()=>{const p=undo.pop(); if(p){S=normalize(JSON.parse(p)); sel=null; save();}};
+$('#addGroup').onclick = ()=>{snapshot(); const id='g'+uid(); S.groups.push({id,name:'Ny gruppe',color:'#9b7bd6'}); curGroup=id; save();};
+$('#groups').addEventListener('click', e=>{const c=e.target.closest('.chip'); if(c&&e.target.tagName!=='INPUT'){curGroup=c.dataset.g;renderEdit();}});
+$('#groups').addEventListener('focusin', e=>{const c=e.target.closest('.chip'); if(c&&curGroup!==c.dataset.g){curGroup=c.dataset.g; document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));}});
+$('#groups').addEventListener('change', e=>{const t=e.target; const g=S.groups.find(x=>x.id===(t.dataset.gc||t.dataset.gn)); if(!g) return; snapshot(); if(t.dataset.gc) g.color=t.value; else g.name=t.value.trim()||g.name; save();});
+$('#renumber').onclick = ()=>{
+  const list = S.spots.filter(s=>s.group===curGroup); if(!list.length) return;
+  snapshot();
+  const rowH = Math.max(20, Math.min(...list.map(s=>s.h))*0.6);
+  list.sort((a,b)=> Math.abs((a.y+a.h/2)-(b.y+b.h/2))<rowH ? a.x-b.x : a.y-b.y).forEach((s,i)=>s.num=String(i+1));
+  save();
+};
+$('#resetSpots').onclick = e=>{const b=e.target; if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Trykk igjen – sletter alle plasser';setTimeout(()=>{b.dataset.armed='';b.textContent='Slett alle plasser';},4000);return;}
+  snapshot(); S.spots=[]; sel=null; b.dataset.armed=''; b.textContent='Slett alle plasser'; save();};
+$('#copyJson').onclick = async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('#jsonMsg').textContent='Kopiert. Lim inn i et notat for å ta vare på det.';}catch(e){$('#importBox').hidden=false;$('#importText').value=JSON.stringify(S);$('#importText').select();$('#jsonMsg').textContent='Marker og kopier teksten over.';}};
+$('#showImport').onclick = ()=>{$('#importBox').hidden=!$('#importBox').hidden;};
+$('#doImport').onclick = ()=>{try{const d=normalize(JSON.parse($('#importText').value)); if(!d.spots.length&&!d.campaigns.length) throw 0; snapshot(); S=d; S.setupDone=true; $('#jsonMsg').textContent='Importert.'; save();}catch(e){$('#jsonMsg').textContent='Fant ikke gyldige data i teksten.';}};
+$('#editPanel').addEventListener('change', e=>{const s=spotById(sel); if(!s) return; snapshot();
+  if(e.target.id==='eNum') s.num=e.target.value.trim()||s.num; if(e.target.id==='eGroup') s.group=e.target.value; save();});
+$('#editPanel').addEventListener('click', e=>{
+  if(e.target.id==='eDone'){sel=null;renderEdit();}
+  if(e.target.id==='eDel') delSel();
+});
+function delSel(){const s=spotById(sel); if(!s) return; const n=S.campaigns.filter(c=>c.spot===s.id).length;
+  const b=$('#eDel'); if(n && b && b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent=`Slett – og ${n} kampanje${n===1?'':'r'}`;return;}
+  snapshot(); S.spots=S.spots.filter(x=>x.id!==s.id); S.campaigns=S.campaigns.filter(c=>c.spot!==s.id); sel=null; save();}
 
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const e1=(w,r)=>w*(1+r/30);
-const fmt=d=>new Date(d).toLocaleDateString("nb-NO",{day:"numeric",month:"short"});
-const kg=n=>(Math.round(n*10)/10).toString().replace(".",",");
-function lastSets(ex){for(let i=db.sessions.length-1;i>=0;i--){const e=db.sessions[i].entries.find(x=>x.ex===ex);if(e&&e.sets.length)return e.sets}return null}
-function go(t){tab=t;armed=false;nt="";render();window.scrollTo(0,0)}
-function start(n){if(db.draft){go("logg");return}pk=!P[n];db.draft={t0:Date.now(),name:n,entries:(P[n]||[]).map(s=>{const a=s.split("|");return{ex:a[0],t:a[1],sets:[]}})};save();go("logg")}
-function addSet(i){const w=parseFloat($("#w"+i).value.replace(",",".")),r=parseInt($("#r"+i).value);
-if(isNaN(w)||!(r>0)){msg="Fyll inn vekt og reps";render();return}
-msg="";pre=null;db.draft.entries[i].sets.push({w,r});save();render();if(rs().auto)tStart()}
-function rmSet(i,j){db.draft.entries[i].sets.splice(j,1);save();render()}
-function addEx(n){if(!db.draft.entries.some(e=>e.ex===n))db.draft.entries.unshift({ex:n,t:"",sets:[]});pk=false;save();render()}
-function addCustom(n){if(!db.custom.includes(n))db.custom.push(n);addEx(n)}
-const CAT=["Knebøy","Benkpress","Markløft","Skulderpress","Militærpress","Pull-ups","Chins","Skråro","Roing med stang","Nedtrekk","Rumensk markløft","Benpress","Utfall","Bulgarsk splittknebøy","Hip thrust","Tåhev","Sidehev","Face pull","Bicepscurl","Triceps pushdown","Skråbenk hantler","Hantelpress","Dips","Kabelfly","Leg curl","Leg extension","Planke","Farmers walk","Kettlebell swing"];
-function ranked(){const c={};db.sessions.forEach(s=>s.entries.forEach(e=>c[e.ex]=(c[e.ex]||0)+1));return [...new Set([...CAT.map(x=>(db.ren||{})[x]||x),...db.custom,...Object.keys(c)])].map(n=>({n,c:c[n]||0})).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n,"nb"))}
-function finish(){const en=db.draft.entries.filter(e=>e.sets.length);
-if(!en.length){msg="Logg minst ett sett først";render();return}
-const dm=parseInt($("#dur").value),dur=(dm>0?dm:Math.min(240,Math.max(10,Math.round((Date.now()-(db.draft.t0||Date.now()))/60000))))*60;const ed=db.draft.editId,ix=ed?db.sessions.findIndex(x=>x.id===ed):-1;if(ix>=0){const o=db.sessions[ix],dv=$("#dt")&&$("#dt").value;db.sessions[ix]={id:o.id,date:dv?new Date(dv+"T12:00:00").toISOString():o.date,dur:dm>0?dm*60:o.dur,name:($("#nm")&&$("#nm").value.trim())||o.name,entries:en}}else db.sessions.push({id:Date.now(),date:new Date().toISOString(),dur,name:db.draft.name,entries:en});db.draft=null;msg="";save();sel="";go("frem")}
-function drop(){if(!armed){armed=true;render();return}const ed=db.draft.editId;db.draft=null;save();go(ed?"frem":"logg")}
-function pick(v){sel=v;render()}
-function chart(pts){
-if(pts.length<2)return '<p class="mut">Logg øvelsen i minst to økter for å se kurven.</p>';
-const W=320,H=150,p=26,v=pts.map(x=>x.v);let lo=Math.min(...v),hi=Math.max(...v);if(hi===lo){hi+=1;lo-=1}
-const X=i=>p+i*(W-2*p)/(pts.length-1),Y=y=>H-p-(y-lo)/(hi-lo)*(H-2*p);
-const l=pts.map((q,i)=>X(i)+","+Y(q.v)).join(" ");
-return '<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Estimert 1RM over tid"><polyline points="'+l+'" fill="none" stroke="var(--ac)" stroke-width="2.5"/>'+
-pts.map((q,i)=>'<circle cx="'+X(i)+'" cy="'+Y(q.v)+'" r="3.5" fill="var(--ac)"/>').join("")+
-'<text x="2" y="'+(Y(hi)+4)+'" font-size="14" fill="var(--mut)">'+Math.round(hi)+'</text><text x="2" y="'+(Y(lo)+4)+'" font-size="14" fill="var(--mut)">'+Math.round(lo)+'</text></svg>'}
-function vLogg(){
-if(!db.draft)return '<h1>Økt</h1><div class="card"><p>Ingen aktiv økt.</p><div class="row"><button onclick="go(\'prog\')">Velg program</button><button class="g" onclick="start(\'Friøkt\')">Friøkt</button></div></div>'+
-(db.sessions.length?'<p class="mut">Sist: '+esc(db.sessions[db.sessions.length-1].name)+", "+fmt(db.sessions[db.sessions.length-1].date)+"</p>":"");
-const d=db.draft;let h='<h1>'+esc(d.name)+"</h1>";if(d.editId)h+='<div class="card"><input id="nm" value="'+esc(d.name)+'" aria-label="Navn"><div style="height:8px"></div><input id="dt" type="date" value="'+day(d.date)+'" aria-label="Dato"></div>';h+="%%PK%%";
-d.entries.forEach((e,i)=>{
-const prev=lastSets(e.ex),cur=(pre&&pre.i===i&&pre)||e.sets[e.sets.length-1]||(prev&&prev[prev.length-1]);
-h+='<div class="card"><div class="row sp"><h3>'+esc(e.ex)+'</h3><span class="mut">'+esc(e.t)+'</span><button class="g" aria-label="Slett øvelse" onclick="rmEx('+i+')">Slett</button></div>'+
-(prev?'<div class="mut">Sist: '+prev.map(s=>kg(s.w)+"×"+s.r).join(", ")+"</div>":"")+
-'<div class="sets">'+e.sets.map((s,j)=>'<span class="chip"><button class="num" style="background:none;color:inherit;padding:2px 4px" aria-label="Rediger sett" onclick="edSet('+i+","+j+')">'+kg(s.w)+" × "+s.r+'</button><button aria-label="Fjern sett" onclick="rmSet('+i+","+j+')">×</button></span>').join("")+"</div>"+
-'<div class="row" style="align-items:flex-end"><div style="flex:1"><div class="mut" style="font-size:14px">kg</div><input id="w'+i+'" inputmode="decimal" placeholder="kg" aria-label="Vekt i kg" value="'+(cur?kg(cur.w):"")+'"></div><div style="flex:1"><div class="mut" style="font-size:14px">reps</div><input id="r'+i+'" inputmode="numeric" placeholder="reps" aria-label="Repetisjoner" value="'+(cur?cur.r:"")+'"></div><button onclick="addSet('+i+')">Legg til sett</button></div></div>'});
+/* Tegne / flytte / endre størrelse */
+const svg = $('#mapEdit');
+let drag = null;
+function pt(e){const m=svg.getScreenCTM().inverse();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return {x:Math.max(0,Math.min(VW,p.x)),y:Math.max(0,Math.min(VH,p.y))};}
+svg.addEventListener('pointerdown', e=>{
+  const p = pt(e), h = e.target.closest('.handle'), g = e.target.closest('.spot');
+  if(h){const s=spotById(h.dataset.id); snapshot(); drag={type:'size',s,p}; }
+  else if(g && !drawMode){const s=spotById(g.dataset.id); if(sel!==s.id){sel=s.id;curGroup=s.group;renderEdit();} snapshot(); drag={type:'move',s,p,ox:s.x,oy:s.y,moved:false};}
+  else if(drawMode){drag={type:'draw',p};}
+  else {if(sel){sel=null;renderEdit();} return;}
+  svg.setPointerCapture(e.pointerId); e.preventDefault();
+});
+svg.addEventListener('pointermove', e=>{
+  if(!drag) return; const p=pt(e);
+  if(drag.type==='draw'){const r=$('#ghost'); r.setAttribute('x',Math.min(p.x,drag.p.x)); r.setAttribute('y',Math.min(p.y,drag.p.y)); r.setAttribute('width',Math.abs(p.x-drag.p.x)); r.setAttribute('height',Math.abs(p.y-drag.p.y)); return;}
+  const s=drag.s;
+  if(drag.type==='move'){s.x=Math.round(Math.max(0,Math.min(VW-s.w,drag.ox+p.x-drag.p.x))); s.y=Math.round(Math.max(0,Math.min(VH-s.h,drag.oy+p.y-drag.p.y))); drag.moved=true;}
+  if(drag.type==='size'){const m=12*VW/1465; s.w=Math.round(Math.max(m,p.x-s.x)); s.h=Math.round(Math.max(m,p.y-s.y));}
+  renderEdit();
+});
+function endDrag(e){
+  if(!drag) return; const d=drag; drag=null;
+  if(d.type==='draw'){const p=pt(e); const x=Math.min(p.x,d.p.x),y=Math.min(p.y,d.p.y),w=Math.abs(p.x-d.p.x),h=Math.abs(p.y-d.p.y);
+    if(w<12*VW/1465||h<12*VW/1465){renderEdit();return;}
+    snapshot();
+    const nums=S.spots.filter(s=>s.group===curGroup).map(s=>parseInt(s.num)||0);
+    const s={id:uid(),group:curGroup,num:String((nums.length?Math.max(...nums):0)+1),x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h)};
+    S.spots.push(s); sel=s.id; S.setupDone=true; save(); return;}
+  if(d.type==='move'&&!d.moved){undo.pop(); return;}
+  save();
+}
+svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+document.addEventListener('keydown', e=>{
+  if(view!=='plasser'||!sel||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||$('#dlg').open) return;
+  const s=spotById(sel); if(!s) return; const st=Math.round((e.shiftKey?10:2)*Math.max(1,VW/1465));
+  const mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
+  if(mv){e.preventDefault(); s.x+=mv[0]; s.y+=mv[1]; clearTimeout(keyT); keyT=setTimeout(()=>save(),400); renderEdit();}
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault(); delSel();}
+  if(e.key==='Escape'){sel=null;renderEdit();}
+});
+let keyT=null, autoPlasser=false;
 
-const pkh=pk?'<div class="card"><div class="row"><input id="q" placeholder="Søk eller skriv egen øvelse" value="'+esc(q)+'" oninput="q=this.value;$(\'#pl\').innerHTML=plist()"><button class="g" onclick="pk=false;render()">Ferdig</button></div><div id="pl" style="max-height:280px;overflow:auto;margin-top:8px">'+plist()+'</div></div>':'<button class="g" onclick="pk=true;q=\'\';render()">+ Legg til øvelse</button>';h+='<div class="row" style="margin-top:12px"><label class="mut" for="dur">Varighet (min)</label><input id="dur" inputmode="numeric" style="width:90px" placeholder="'+(d.dur?Math.round(d.dur/60):"auto")+'"></div>';
-if(msg)h+='<p class="pr" role="alert">'+msg+"</p>";
-h+='<div class="row" style="margin-top:14px"><button onclick="finish()">'+(d.editId?"Lagre endringer":"Fullfør økt")+'</button><button class="g" onclick="drop()">'+(armed?"Trykk igjen for å forkaste":"Forkast")+"</button></div>";
-return h.replace("%%PK%%",()=>pkh)}
-function vProg(){let h="<h1>Program</h1>";
-for(const n in P){h+='<div class="card"><div class="row sp"><h3>'+n+'</h3><button onclick="start(\''+n+'\')">Start økt</button></div><ul class="mut" style="margin:8px 0 0;padding-left:18px">'+P[n].map(s=>{const a=s.split("|");return"<li>"+a[0]+" – "+a[1]+"</li>"}).join("")+"</ul></div>"}
-return h}
-function vFrem(){const S=db.sessions;let h="<h1>Fremgang</h1>";const vsx=vs&&S.find(x=>x.id===vs);if(vsx)return vDet(vsx);vs=null;
-if(!S.length)return h+'<div class="card"><p>Ingen fullførte økter ennå. Start en økt under Program, så dukker rekorder og kurver opp her.</p></div>';
-const wk=S.filter(s=>Date.now()-new Date(s.date)<7*864e5).length;
-h+='<div class="row"><div class="card" style="flex:1"><div class="num big">'+S.length+'</div><div class="mut">økter totalt</div></div><div class="card" style="flex:1"><div class="num big">'+wk+'</div><div class="mut">siste 7 dager</div></div></div>';
-const exs=[...new Set(S.flatMap(s=>s.entries.map(e=>e.ex)))];if(!exs.includes(sel))sel=exs[0];
-h+='<select aria-label="Velg øvelse" onchange="pick(this.value)">'+exs.map(x=>'<option'+(x===sel?" selected":"")+' value="'+esc(x)+'">'+esc(x)+"</option>").join("")+"</select>";
-const pts=[];let top=null,best=0;
-S.forEach(s=>{const e=s.entries.find(x=>x.ex===sel);if(!e)return;let b=0;e.sets.forEach(t=>{const v=e1(t.w,t.r);if(v>b)b=v;if(!top||t.w>top.w||(t.w===top.w&&t.r>top.r))top=t});if(b>best)best=b;pts.push({v:b})});
-h+='<div class="card" style="margin-top:10px"><div class="mut">Estimert 1RM per økt (kg)</div>'+chart(pts)+"</div>";
-if(top)h+='<div class="row"><div class="card" style="flex:1"><div class="num big pr">'+kg(top.w)+" × "+top.r+'</div><div class="mut">tyngste sett</div></div><div class="card" style="flex:1"><div class="num big pr">'+Math.round(best)+'</div><div class="mut">beste est. 1RM</div></div></div>';
-h+="<h2>Økter</h2>"+(nt?'<p role="status">'+esc(nt)+"</p>":"")+S.slice().reverse().map(s=>{const vol=s.entries.reduce((a,e)=>a+e.sets.reduce((b,t)=>b+t.w*t.r,0),0);return'<div class="card"><div class="row sp" role="button" tabindex="0" style="cursor:pointer" onclick="showS('+s.id+')"><div><b>'+esc(s.name)+'</b><div class="mut">'+fmt(s.date)+" · "+s.entries.length+' øvelser</div></div><div class="num" style="font-size:29px;color:var(--mut)">›</div></div><div class="row" style="margin-top:8px"><button class="g" onclick="edit('+s.id+')">Rediger</button><button class="g" onclick="delS('+s.id+')">'+(dz===s.id?"Trykk igjen for å slette":"Slett")+"</button></div></div>"}).join("");
-return h}
-function plist(){const t=q.trim().toLowerCase(),have=db.draft?db.draft.entries.map(e=>e.ex):[],r=ranked().filter(x=>x.n.toLowerCase().includes(t));
-let h=r.slice(0,40).map(x=>'<button class="g" style="width:100%;text-align:left;margin-bottom:4px"'+(have.includes(x.n)?" disabled":"")+' data-n="'+esc(x.n)+'" onclick="addEx(this.dataset.n)">'+esc(x.n)+(x.c?' <span class="mut">'+x.c+"×</span>":"")+"</button>").join("");
-if(t&&!r.some(x=>x.n.toLowerCase()===t))h='<button style="width:100%;margin-bottom:6px" data-n="'+esc(q.trim())+'" onclick="addCustom(this.dataset.n)">Legg til «'+esc(q.trim())+'» som egen øvelse</button>'+h;
-return h}
-async function dl(name,data){try{const d=await claude.use("downloads");if(!d){nt="Nedlasting er ikke tilgjengelig her";render();return}await d.save({filename:name,data});nt="Lagret "+name}catch(e){nt=e&&e.code==="declined"?"Avbrutt":"Kunne ikke lagre filen"}render()}
-const day=s=>new Date(s).toISOString().slice(0,10);
-function exJson(){dl("styrkelogg-"+day(Date.now())+".json",JSON.stringify({sessions:db.sessions,custom:db.custom},null,1))}
-function imJson(f){if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!Array.isArray(o.sessions))throw 0;merge(o);save();nt="Importerte "+o.sessions.length+" økter";render()}).catch(()=>{nt="Ugyldig fil";render()})}
-function exCsv(){const c=v=>'"'+String(v).replace(/"/g,'""')+'"';let o=["Dato","Økt","Øvelse","Sett","Reps","Vekt kg","Volum kg","Est. 1RM kg"].map(c).join(";");
-db.sessions.forEach(s=>s.entries.forEach(e=>e.sets.forEach((t,i)=>{o+="\r\n"+[day(s.date),s.name,e.ex,i+1,t.r,kg(t.w),kg(t.w*t.r),kg(e1(t.w,t.r))].map(c).join(";")})));
-dl("styrkelogg.csv","\uFEFF"+o)}
-function crc32(a){let c=-1;for(const x of a){c^=x;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1}return(c^-1)>>>0}
-function zip(nm,a){const n=[...nm].map(x=>x.charCodeAt(0)),o=[],w=v=>o.push(v&255,(v>>8)&255),w4=v=>{w(v&65535);w(v>>>16)},c=crc32(a),L=a.length;
-w4(0x04034b50);w(20);w(0);w(0);w(0);w(33);w4(c);w4(L);w4(L);w(n.length);w(0);o.push(...n,...a);const off=o.length;
-w4(0x02014b50);w(20);w(20);w(0);w(0);w(0);w(33);w4(c);w4(L);w4(L);w(n.length);w(0);w(0);w(0);w(0);w4(0);w4(0);o.push(...n);const sz=o.length-off;
-w4(0x06054b50);w(0);w(0);w(1);w(1);w4(sz);w4(off);w(0);return new Uint8Array(o)}
-function fit(s){const b=[],u=v=>b.push(v&255),h=v=>{u(v);u(v>>8)},w=v=>{h(v);h(v>>>16)},T=ms=>Math.round(ms/1000)-631065600,def=(l,m,f)=>{u(64|l);u(0);u(0);h(m);u(f.length);f.forEach(x=>{u(x[0]);u(x[1]);u(x[2])})};
-const dur=s.dur||2700,t1=T(new Date(s.date).getTime()),t0=t1-dur,all=s.entries.flatMap(e=>e.sets),st=Math.max(1,Math.floor(dur/all.length));
-def(0,0,[[0,1,0],[1,2,132],[4,4,134]]);u(0);u(4);h(255);w(t0);
-def(1,225,[[253,4,134],[0,4,134],[3,2,132],[4,2,132],[5,1,2],[6,4,134],[254,2,132]]);
-all.forEach((x,i)=>{const ts=t0+i*st,d=Math.min(40,st);u(1);w(ts+d);w(d*1000);h(x.r);h(Math.round(x.w*16));u(1);w(ts);h(i)});
-def(2,18,[[253,4,134],[2,4,134],[7,4,134],[8,4,134],[5,1,0],[6,1,0],[254,2,132]]);u(2);w(t1);w(t0);w(dur*1000);w(dur*1000);u(10);u(20);h(0);
-def(3,34,[[253,4,134],[0,4,134],[1,2,132],[2,1,0],[3,1,0],[4,1,0]]);u(3);w(t1);w(dur*1000);h(1);u(0);u(26);u(1);
-const n=b.length,A=[14,32,84,8,n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255,46,70,73,84,0,0,...b],K=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
-let c=0;A.forEach(x=>{let t=K[c&15];c=(c>>4)&4095;c=c^t^K[x&15];t=K[c&15];c=(c>>4)&4095;c=c^t^K[(x>>4)&15]});return new Uint8Array([...A,c&255,c>>8])}
-function exFit(){const s=db.sessions.find(x=>String(x.id)===$("#fs").value);if(!s)return;const d=day(s.date);dl("styrkeokt-"+d+".zip",zip("styrkeokt-"+d+".fit",fit(s)))}
-function vData(){const S=db.sessions.slice(-20).reverse();
-return '<h1>Data</h1><div class="card"><h3>Sikkerhetskopi</h3><p class="mut">'+(cloud?"Skylagring er på: loggen lagres automatisk på kontoen din i tillegg til nettleseren.":"Lagres i nettleseren. Skylagring slås på når du er innlogget på claude.ai.")+'</p><button onclick="exJson()">Last ned JSON</button><p class="mut">Importer JSON (slås sammen med eksisterende logg):</p><input type="file" accept=".json,application/json" onchange="imJson(this.files[0])"></div>'+
-'<div class="card"><h3>Regneark</h3><p class="mut">CSV åpnes i Excel, Numbers og Google Sheets.</p><button onclick="exCsv()">Last ned CSV</button></div>'+
-'<div class="card"><h3>intervals.icu</h3><p class="mut">FIT-fil med sett, reps, vekt og varighet, pakket i en zip som intervals.icu tar imot.</p>'+(S.length?'<select id="fs" aria-label="Velg økt">'+S.map(s=>'<option value="'+s.id+'">'+fmt(s.date)+" – "+esc(s.name)+"</option>").join("")+'</select><div style="height:8px"></div><button onclick="exFit()">Last ned for intervals.icu</button>':'<p class="mut">Fullfør en økt først.</p>')+'</div>'+(nt?'<p role="status">'+esc(nt)+"</p>":"")}
-let pre=null,dz=0;
-function jsonText(){return JSON.stringify({sessions:db.sessions,custom:db.custom,programs:db.programs,ren:db.ren},null,1)}
-function csvText(){const c=v=>'"'+String(v).replace(/"/g,'""')+'"';let o=["Dato","Økt","Øvelse","Sett","Reps","Vekt kg","Volum kg","Est. 1RM kg"].map(c).join(";");db.sessions.forEach(s=>s.entries.forEach(e=>e.sets.forEach((t,i)=>{o+="\r\n"+[day(s.date),s.name,e.ex,i+1,t.r,kg(t.w),kg(t.w*t.r),kg(e1(t.w,t.r))].map(c).join(";")})));return"\uFEFF"+o}
-async function dl(name,data){const ty=/\.csv$/.test(name)?"text/csv":/\.json$/.test(name)?"application/json":"application/octet-stream";const blob=new Blob([data],{type:ty});try{const f=new File([blob],name,{type:ty});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});nt="Delt "+name;render();return}}catch(e){if(e&&e.name==="AbortError"){nt="Avbrutt";render();return}}
-try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();nt="Prøvde å laste ned "+name+". Skjedde ingenting, bruk Kopier."}catch(e){nt="Fildeling støttes ikke her. Bruk Kopier."}render()}
-async function cp(t){try{await navigator.clipboard.writeText(t);nt="Kopiert"}catch(e){try{const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();document.execCommand("copy");x.remove();nt="Kopiert"}catch(e2){nt="Kunne ikke kopiere"}}render()}
-function exJson(){dl("styrkelogg-"+day(Date.now())+".json",jsonText())}
-function exCsv(){dl("styrkelogg.csv",csvText())}
-function fitFor(){const s=db.sessions.find(x=>String(x.id)===$("#fs").value);return s?{s,d:day(s.date)}:null}
-function exFit(){const f=fitFor();if(f)dl("styrkeokt-"+f.d+".fit",fit(f.s))}
-function cpFit(){const f=fitFor();if(f)cp(btoa(String.fromCharCode(...fit(f.s))))}
-function imFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.sessions))throw 0;merge(o);save();nt="Importerte "+o.sessions.length+" økter"}catch(e){nt="Ugyldig fil"}render()};r.onerror=()=>{nt="Kunne ikke lese fila";render()};r.readAsText(f)}
-function imTxt(){try{const o=JSON.parse($("#ij").value);if(!Array.isArray(o.sessions))throw 0;merge(o);save();nt="Importerte "+o.sessions.length+" økter"}catch(e){nt="Ugyldig JSON"}render()}
-function edSet(i,j){const s=db.draft.entries[i].sets.splice(j,1)[0];pre={i,w:s.w,r:s.r};save();render()}
-function rmEx(i){db.draft.entries.splice(i,1);pre=null;save();render()}
-function edit(id){if(db.draft){nt="Fullfør eller forkast pågående økt først";render();return}const s=db.sessions.find(x=>x.id===id);if(!s)return;db.draft={editId:id,date:s.date,dur:s.dur,name:s.name,entries:s.entries.map(e=>({ex:e.ex,t:e.t||"",sets:e.sets.map(t=>({w:t.w,r:t.r}))}))};pk=false;save();go("logg")}
-function delS(id){if(dz!==id){dz=id;render();return}db.sessions=db.sessions.filter(s=>s.id!==id);dz=0;nt="Slettet økt";save();render()}
-function vData(){const S=db.sessions.slice(-20).reverse();
-return '<h1>Data</h1><div class="card"><h3>Sikkerhetskopi (JSON)</h3><p class="mut">Loggen ligger kun i denne visningen. Ta jevnlig backup.</p><div class="row"><button onclick="exJson()">Del / lagre</button><button class="g" onclick="cp(jsonText())">Kopier</button></div><p class="mut">Gjenopprett: velg JSON-fil.</p><input type="file" accept=".json,application/json,text/plain" onchange="imFile(this.files[0])"><p class="mut">Eller lim inn JSON her:</p><textarea id="ij" rows="3" placeholder="Lim inn JSON" style="width:100%;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit"></textarea><div style="height:8px"></div><button onclick="imTxt()">Importer</button></div>'+
-'<div class="card"><h3>Pausetimer</h3><p class="mut">Pausetid stilles med − og + i timeren nederst (30 sek-steg) og huskes.</p><button class="g" onclick="tAuto()">Start automatisk etter sett: '+((db.rest||{}).auto!==false?"på":"av")+'</button><div style="height:8px"></div><button class="g" onclick="tExt()">Start snarvei «Pause» sammen med pausen: '+((db.rest||{}).ext?"på":"av")+'</button><div style="height:8px"></div><button onclick="runSc(rs().sec)">Test snarvei «Pause»</button><div style="height:8px"></div><a style="display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:10px 14px;color:var(--ac);font-weight:600;text-decoration:none" href="shortcuts://run-shortcut?name=Pause&input=text&text=90">Test med vanlig lenke (90 s)</a></div>'+
-'<div class="card"><h3>Endre navn på øvelse</h3><select id="rn0" aria-label="Øvelse">'+ranked().map(x=>'<option value="'+esc(x.n)+'">'+esc(x.n)+"</option>").join("")+'</select><div style="height:8px"></div><input id="rn1" placeholder="Nytt navn" aria-label="Nytt navn"><div style="height:8px"></div><button onclick="renEx()">Endre navn</button></div>'+
-'<div class="card"><h3>Regneark (CSV)</h3><div class="row"><button onclick="exCsv()">Del / lagre</button><button class="g" onclick="cp(csvText())">Kopier</button></div></div>'+
-'<div class="card"><h3>intervals.icu (.fit)</h3>'+(S.length?'<select id="fs" aria-label="Velg økt">'+S.map(s=>'<option value="'+s.id+'">'+fmt(s.date)+" – "+esc(s.name)+"</option>").join("")+'</select><div style="height:8px"></div><div class="row"><button onclick="exFit()">Del / lagre .fit</button><button class="g" onclick="cpFit()">Kopier base64</button></div>':'<p class="mut">Fullfør en økt først.</p>')+'</div>'+(nt?'<p role="status">'+esc(nt)+"</p>":"")}
-let pe=null,pr=null,pdz=null;
-function pNew(){pr={name:"Nytt program",rows:[["",""]]};pe="";pdz=null;render()}
-function pEdit(n){pr={name:n,rows:P[n].map(s=>{const a=s.split("|");return[a[0],a[1]||""]})};pe=n;pdz=null;render()}
-function pSync(){pr.name=$("#pn").value;pr.rows=pr.rows.map((r,i)=>[$("#pe"+i).value,$("#pt"+i).value])}
-function pAdd(){pSync();pr.rows.push(["",""]);render()}
-function pRm(i){pSync();pr.rows.splice(i,1);render()}
-function pCancel(){pe=null;pr=null;nt="";render()}
-function pSave(){pSync();const nm=pr.name.trim();if(!nm){nt="Gi programmet et navn";render();return}
-if(nm!==pe&&P[nm]){nt="Det finnes allerede et program med det navnet";render();return}
-const rows=pr.rows.filter(r=>r[0].trim()).map(r=>r[0].trim()+"|"+r[1].trim()),kn=new Set(ranked().map(x=>x.n));
-rows.forEach(r=>{const n=r.split("|")[0];if(!kn.has(n)){db.custom.push(n);kn.add(n)}});
-if(pe&&pe!==nm)delete P[pe];P[nm]=rows;pe=null;pr=null;nt="";save();render()}
-function pDel(){if(pdz!==pe){pdz=pe;render();return}delete P[pe];pe=null;pr=null;pdz=null;save();render()}
-function renEx(){const o=$("#rn0").value,n=$("#rn1").value.trim();if(!o||!n||o===n){nt="Velg øvelse og skriv nytt navn";render();return}
-const f=a=>a.forEach(e=>{if(e.ex===o)e.ex=n});db.sessions.forEach(s=>f(s.entries));if(db.draft)f(db.draft.entries);
-for(const k in P)P[k]=P[k].map(s=>{const a=s.split("|");return(a[0]===o?n:a[0])+"|"+(a[1]||"")});
-db.custom=[...new Set(db.custom.map(x=>x===o?n:x))];db.ren=db.ren||{};for(const k in db.ren)if(db.ren[k]===o)db.ren[k]=n;if(CAT.includes(o))db.ren[o]=n;
-nt="Byttet navn: "+o+" → "+n;save();render()}
-function vProg(){
-if(pr)return '<h1>Program</h1><div class="card"><input id="pn" aria-label="Navn på program" value="'+esc(pr.name)+'">'+pr.rows.map((r,i)=>'<div class="row" style="margin-top:8px"><input id="pe'+i+'" list="dx" placeholder="Øvelse" aria-label="Øvelse" value="'+esc(r[0])+'"><input id="pt'+i+'" placeholder="3×8" aria-label="Sett og reps" style="width:36%" value="'+esc(r[1])+'"><button class="g" aria-label="Fjern" onclick="pRm('+i+')">×</button></div>').join("")+'<datalist id="dx">'+ranked().map(x=>'<option value="'+esc(x.n)+'">').join("")+'</datalist><div class="row" style="margin-top:10px"><button class="g" onclick="pAdd()">+ Øvelse</button></div></div><div class="row"><button onclick="pSave()">Lagre</button><button class="g" onclick="pCancel()">Avbryt</button>'+(pe?'<button class="g" onclick="pDel()">'+(pdz===pe?"Trykk igjen for å slette":"Slett program")+'</button>':"")+'</div>'+(nt?'<p role="status">'+esc(nt)+"</p>":"");
-let h="<h1>Program</h1>";
-for(const n in P){h+='<div class="card"><div class="row sp"><h3>'+esc(n)+'</h3><div class="row"><button class="g" data-n="'+esc(n)+'" onclick="pEdit(this.dataset.n)">Rediger</button><button data-n="'+esc(n)+'" onclick="start(this.dataset.n)">Start</button></div></div><ul class="mut" style="margin:8px 0 0;padding-left:18px">'+P[n].map(s=>{const a=s.split("|");return"<li>"+esc(a[0])+(a[1]?" – "+esc(a[1]):"")+"</li>"}).join("")+"</ul></div>"}
-return h+'<button class="g" onclick="pNew()">+ Nytt program</button>'}
-let vs=null;
-function showS(id){vs=id;render()}
-function vDet(s){const vol=s.entries.reduce((a,e)=>a+e.sets.reduce((b,t)=>b+t.w*t.r,0),0);
-return '<button class="g" onclick="vs=null;render()">← Tilbake</button><h1 style="margin-top:12px">'+esc(s.name)+'</h1><div class="mut" style="margin-bottom:12px">'+fmt(s.date)+(s.dur?" · "+Math.round(s.dur/60)+" min":"")+'</div>'+
-s.entries.map(e=>'<div class="card"><h3>'+esc(e.ex)+'</h3><div class="sets">'+e.sets.map(t=>'<span class="chip" style="padding-right:10px"><span class="num">'+kg(t.w)+" × "+t.r+"</span></span>").join("")+"</div></div>").join("")+
-'<p class="mut">Totalt løftet: '+Math.round(vol).toLocaleString("nb-NO")+' kg</p><div class="row"><button onclick="edit('+s.id+')">Rediger</button></div>'}
-let tm={st:"idle",end:0,tot:0,iv:null,last:-1},ac=null,wl=null;
-function rs(){return db.rest||(db.rest={sec:90,auto:true})}
-function mmss(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
-function beep(f,d,t0){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+(t0||0);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}catch(e){}}
-function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}try{const h=$("#hp");if(h)h.click()}catch(e){}}
-function tAuto(){rs().auto=!rs().auto;save();render()}
-function tStart(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}try{ac&&ac.resume()}catch(e){}
-tm.tot=rs().sec;tm.end=Date.now()+tm.tot*1000;tm.st="run";tm.last=-1;clearInterval(tm.iv);tm.iv=setInterval(tick,250);
-try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{wl=l}).catch(()=>{})}catch(e){}tDraw();if(rs().ext)runSc(tm.tot)}
-function tick(){const r=(tm.end-Date.now())/1000;if(r<=0){tDone();return}const c=Math.ceil(r);if(c!==tm.last){tm.last=c;if(c<=3){beep(660,.12);buzz(40)}}tDraw()}
-function tDone(){clearInterval(tm.iv);tm.st="done";try{ac&&ac.resume()}catch(e){}beep(880,.25);beep(880,.25,.4);beep(1175,.5,.8);buzz([300,150,300,150,500]);
-try{wl&&wl.release()}catch(e){}wl=null;document.body.classList.add("alarm");setTimeout(()=>document.body.classList.remove("alarm"),3200);tDraw()}
-function tStop(){clearInterval(tm.iv);tm.st="idle";try{wl&&wl.release()}catch(e){}wl=null;tDraw()}
-function tAdd(d){if(tm.st==="run"){tm.end+=d*1000;tm.tot+=d}else{rs().sec=Math.max(30,Math.min(1800,rs().sec+d));save()}tDraw()}
-function tDraw(){const el=$("#tm");if(!el)return;const R=rs();let h;
-if(tm.st==="run"){const r=Math.max(0,(tm.end-Date.now())/1000),p=Math.min(100,r/tm.tot*100);
-h='<div class="tb"><div class="tp" style="width:'+p+'%;background:'+(r<=10?"var(--hl)":"var(--ac)")+'"></div><div class="row sp" style="padding:8px 14px"><div class="num tt">'+mmss(r)+'</div><div class="row"><button class="g" onclick="tAdd(30)">+30 s</button><button onclick="tStop()">Stopp</button></div></div></div>'}
-else if(tm.st==="done"){h='<div class="tb fl"><div class="row sp" style="padding:8px 14px"><div class="num tt">Pause ferdig</div><div class="row"><button class="g" onclick="tStart()">Ny</button><button onclick="tStop()">Lukk</button></div></div></div>'}
-else{h='<div class="tb"><div class="row sp" style="padding:8px 14px"><div class="row"><button class="g" aria-label="Kortere pause" onclick="tAdd(-30)">−</button><div class="num tt" style="min-width:96px;text-align:center">'+mmss(R.sec)+'</div><button class="g" aria-label="Lengre pause" onclick="tAdd(30)">+</button></div><button onclick="tStart()">Start pause</button></div></div>'}
-el.innerHTML=h;const n=$("nav");el.style.bottom=(n?n.offsetHeight:64)+"px"}
-window.addEventListener("resize",()=>tDraw());
-function tExt(){rs().ext=!rs().ext;save();render()}
-function runSc(sec){try{location.href="shortcuts://run-shortcut?name=Pause&input=text&text="+Math.round(sec)}catch(e){}}
-function render(){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
-const sy=window.scrollY;$("#app").innerHTML=tab==="logg"?vLogg():tab==="prog"?vProg():tab==="data"?vData():vFrem();window.scrollTo(0,sy)}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
-render();tDraw();
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const h0 = location.hash.slice(1);
+autoPlasser = !['uke','oversikt','plasser'].includes(h0) && !S.spots.length;
+setView(['uke','oversikt','plasser'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
+}
 </script>
 </body>
 </html>
