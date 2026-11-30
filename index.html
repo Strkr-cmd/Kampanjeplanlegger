@@ -1054,6 +1054,7 @@ async function pdfToCanvas(file){
   const c = document.createElement('canvas'); c.width=Math.floor(vp.width); c.height=Math.floor(vp.height);
   const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
   await page.render({canvasContext:x, viewport:vp}).promise;
+  try{ c.__texts = await pdfTexts(page, vp); }catch(e){ c.__texts = []; }
   return c;
 }
 async function toImage(file){
@@ -1066,18 +1067,18 @@ async function toImage(file){
   const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height);
   let blob = await new Promise(r=>c.toBlob(r,'image/png'));
   if(!blob || blob.size>2.5e6) blob = await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
-  return {blob, w:c.width, h:c.height};
+  return {blob, w:c.width, h:c.height, texts: src.__texts ? src.__texts.map(t=>({t:t.t, ox:Math.round(t.ox*k), oy:Math.round(t.oy*k), cx:Math.round((t.ox+t.dx*t.w/2)*k), cy:Math.round((t.oy+t.dy*t.w/2)*k), dx:+t.dx.toFixed(3), dy:+t.dy.toFixed(3), w:Math.round(t.w*k), h:Math.round(t.h*k)})) : null};
 }
 async function setDrawing(file){
   const msg = t => {const m=$('#imgMsg'); if(m) m.textContent=t; status(t);};
   msg('Leser tegningen …');
   try{
-    const {blob,w,h} = await toImage(file);
+    const {blob,w,h,texts} = await toImage(file);
     const s = cs(), oldW = s.w, oldH = s.h, hadImg = hasImg();
     images[s.id] = await new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(blob);});
     if(localUrls[s.id]) URL.revokeObjectURL(localUrls[s.id]); delete localUrls[s.id];
     s.img = 'local';
-    s.w = w; s.h = h;
+    s.w = w; s.h = h; if(texts) s.ptext = texts; else delete s.ptext;
     if(hadImg && S.spots.length && oldW && oldH){
       snapshot(); const sx=w/oldW, sy=h/oldH;
       [...S.spots, ...(S.hspots||[])].forEach(p=>{p.x=Math.round(p.x*sx);p.y=Math.round(p.y*sy);p.w=Math.round(p.w*sx);p.h=Math.round(p.h*sy);});
@@ -2994,6 +2995,29 @@ function reolSections(){
     }); });
   return out.map(q => ({...q, w:q.x2-q.x, h:q.y2-q.y}));
 }
+const niceTxt = t => t===t.toUpperCase() && t.replace(/[^A-ZÆØÅ]/g,'').length>3 ? t.charAt(0)+t.slice(1).toLowerCase() : t;
+/* fyll inn kategorier fra PDF-tekst ved siden av reolen: teksten starter i lengden der kategorien starter */
+function reolAutofill(){
+  const pt = cs().ptext; reol.auto = Array.isArray(pt) ? 0 : null; if(!pt || !pt.length) return;
+  const mods = reolMods(); if(!mods[0]?.length) return;
+  const V = reol.vert, lo = reol.lo, hi = reol.hi, names = [[],[]], ends = mods[0].flatMap(m => V ? [m.y, m.y+m.h] : [m.x, m.x+m.w]);
+  const a0 = Math.min(...ends), a1 = Math.max(...ends), reach = (hi-lo)*.6;
+  let n = 0;
+  for(const t of pt){
+    const raw = t.t.replace(/\s/g,''), let_ = (raw.match(/[a-zæøåA-ZÆØÅ]/g)||[]).length;
+    if(let_<3 || let_<raw.length*.6) continue;
+    const across = V ? t.cx : t.cy, r = Math.max(reach, t.h*3);
+    let si = -1; if(across<lo && across>lo-r) si = 0; else if(across>hi && across<hi+r) si = reol.two ? 1 : 0;
+    if(si<0) continue;
+    const k = Math.min(t.h, t.w/2), al = V ? t.oy+t.dy*k : t.ox+t.dx*k;
+    if(al<a0-t.h || al>a1+t.h) continue;
+    let i = mods[si].findIndex(m => V ? al>=m.y && al<m.y+m.h : al>=m.x && al<m.x+m.w);
+    if(i<0) i = mods[si].reduce((b,m,j) => { const c = V ? m.y+m.h/2 : m.x+m.w/2, d = Math.abs(c-al); return d<b.d ? {d,j} : b; }, {d:1e9,j:-1}).j;
+    if(i<0) continue;
+    names[si][i] = names[si][i] ? names[si][i]+' '+niceTxt(t.t) : niceTxt(t.t); n++;
+  }
+  reol.names = names; reol.auto = n;
+}
 const reolOld = () => { const r = reol.rect; return S.spots.filter(z => { const ix = Math.max(0, Math.min(z.x+z.w, r.x+r.w)-Math.max(z.x, r.x)), iy = Math.max(0, Math.min(z.y+z.h, r.y+r.h)-Math.max(z.y, r.y)); return ix*iy > z.w*z.h*.5; }); };
 
 function reolPreview(){
@@ -3030,7 +3054,7 @@ function renderReolBox(){
     <div class="row rtools"><label>Lengder <input type="number" id="reolN" min="1" max="40" value="${n||''}" style="width:64px"></label>
       <label><input type="checkbox" id="reolTwo" ${reol.two?'checked':''}> To sider</label>
       <button type="button" class="ghost mini" id="reolFlip">Bytt retning</button></div>
-    <p class="muted" style="margin:4px 0">Skriv kategorien der den <b>starter</b>. Den gjelder til neste kategori.</p>
+    <p class="muted" style="margin:4px 0">${reol.auto>0 ? `Fylte inn ${reol.auto} kategori${reol.auto>1?'er':''} fra teksten i PDF-en – sjekk og rett. ` : reol.auto===0 ? 'Fant ingen kategoritekst i PDF-en ved denne reolen. ' : ''}Skriv kategorien der den <b>starter</b>. Den gjelder til neste kategori.${reol.auto==null ? ' <i>Tips: last opp tegningen som PDF (Bytt tegning → Tilpass), så fylles kategoriene ut automatisk hvis PDF-en har tekst.</i>' : ''}</p>
     <div class="rcols">${mods.map((_,si)=>col(si)).join('')}</div>
     <datalist id="reolNames">${known.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
     ${old.length?`<label style="margin-top:6px"><input type="checkbox" id="reolRepl" ${reol.repl!==false?'checked':''}> Erstatt ${old.length} eksisterende sone${old.length>1?'r':''} i området</label>`:''}
@@ -3064,6 +3088,7 @@ async function reolUp(e){
   try{ const R = await analyzeReol(b); reol = {...R, names:[[],[]], flip:false}; }
   catch(err){ const v = b.h>=b.w; reol = {vert:v, two:true, rect:b, cuts:[], lo:v?b.x:b.y, hi:v?b.x+b.w:b.y+b.h, mid:null, names:[[],[]], flip:false}; status('Kunne ikke lese tegningen – angi antall lengder.'); }
   if(!reol.mid) reol.mid = (reol.lo+reol.hi)/2;
+  reolAutofill();
   render();
   requestAnimationFrame(()=>{ const r = $('#reolPrev rect'); if(r) r.scrollIntoView({block:'start', behavior:'smooth'}); });
 }
@@ -3076,8 +3101,8 @@ $('#reolBox').addEventListener('input', e => {
 });
 $('#reolBox').addEventListener('change', e => {
   const t = e.target;
-  if(t.id==='reolN'){ const n = Math.max(1, Math.min(40, +t.value||0)); if(n){ reol.n = n; reol.names = [[],[]]; } render(); }
-  if(t.id==='reolTwo'){ reol.two = t.checked; if(!reol.mid) reol.mid = (reol.lo+reol.hi)/2; render(); }
+  if(t.id==='reolN'){ const n = Math.max(1, Math.min(40, +t.value||0)); if(n){ reol.n = n; reol.names = [[],[]]; reolAutofill(); } render(); }
+  if(t.id==='reolTwo'){ reol.two = t.checked; if(!reol.mid) reol.mid = (reol.lo+reol.hi)/2; reolAutofill(); render(); }
   if(t.id==='reolRepl'){ reol.repl = t.checked; }
 });
 $('#reolBox').addEventListener('click', e => {
@@ -3096,6 +3121,12 @@ $('#reolBox').addEventListener('click', e => {
 
 /* ---------- Ny tegning tilpasset den gamle (PDF/bilde) ---------- */
 const imgBaks = [];
+/* tekst i PDF-en (kategorinavn o.l.) i viewport-piksler: start, retning, bredde, høyde */
+async function pdfTexts(page, vp){
+  const tc = await page.getTextContent(), T = vp.transform, mul = (a,b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+  return tc.items.filter(it => it.str && it.str.trim()).map(it => { const m = mul(T, it.transform), L = Math.hypot(m[0],m[1])||1, h = Math.hypot(m[2],m[3])||1, ux = m[2]/h, uy = m[3]/h;
+    return {t:it.str.trim(), ox:m[4]+ux*h*.35, oy:m[5]+uy*h*.35, dx:m[0]/L, dy:m[1]/L, w:Math.max(1, it.width*vp.scale), h}; });
+}
 let aln = null;   /* {src, isPdf, page, sN, N (canvas), NW, NH, old (Image), W0, H0, cx, cy, k, rot, vb} */
 
 function grayOf(src, w, h){
@@ -3185,13 +3216,14 @@ async function alignDrawing(file){
   msg('Leser tegningen …');
   try{
     const isPdf = file.type==='application/pdf' || /\.pdf$/i.test(file.name);
-    let page = null, sN = 1, src, NW, NH, N;
+    let page = null, sN = 1, src, NW, NH, N, texts = null;
     if(isPdf){
       let lib; try{ lib = await pdfLib(); }catch(e){ throw new Error('PDF-leseren kunne ikke starte her.'); }
       const pdf = await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()), isEvalSupported:false}).promise;
       page = await pdf.getPage(1); const v1 = page.getViewport({scale:1}); sN = 2400/Math.max(v1.width, v1.height);
       const vp = page.getViewport({scale:sN}); N = document.createElement('canvas'); N.width = Math.floor(vp.width); N.height = Math.floor(vp.height);
       const x = N.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,N.width,N.height); await page.render({canvasContext:x, viewport:vp}).promise;
+      try{ texts = await pdfTexts(page, vp); }catch(e){ texts = []; }
     } else {
       src = await loadImg(file); const iw = src.naturalWidth, ih = src.naturalHeight; sN = Math.min(1, 2400/Math.max(iw,ih));
       N = document.createElement('canvas'); N.width = Math.round(iw*sN); N.height = Math.round(ih*sN);
@@ -3200,7 +3232,7 @@ async function alignDrawing(file){
     NW = N.width; NH = N.height;
     const old = await loadUrl(imgUrl());
     const Nurl = URL.createObjectURL(await new Promise(r=>N.toBlob(r,'image/jpeg',.9)));
-    aln = {isPdf, page, src, sN, N, NW, NH, Nurl, old, oldUrl:imgUrl(), W0:old.naturalWidth, H0:old.naturalHeight, k:Math.min(NW/old.naturalWidth, NH/old.naturalHeight)*.8, rot:0, cx:NW/2, cy:NH/2, op:.9};
+    aln = {isPdf, texts, page, src, sN, N, NW, NH, Nurl, old, oldUrl:imgUrl(), W0:old.naturalWidth, H0:old.naturalHeight, k:Math.min(NW/old.naturalWidth, NH/old.naturalHeight)*.8, rot:0, cx:NW/2, cy:NH/2, op:.9};
     alnFit(true); $('#alnDlg').showModal(); renderAln();
     $('#alnState').textContent = 'Leter etter den gamle tegningen i den nye …';
     const v = await autoAlign(); alnFit(false); renderAln();
@@ -3230,7 +3262,13 @@ async function applyAlign(){
   let blob = await new Promise(r=>o.toBlob(r,'image/png'));
   if(!blob || blob.size>2e6) blob = await new Promise(r=>o.toBlob(r,'image/jpeg',.88));
   const s = cs(), oldW = VW, oldH = VH;
-  imgBaks.push({id:s.id, data:images[s.id], img:s.img, w:s.w, h:s.h});
+  imgBaks.push({id:s.id, data:images[s.id], img:s.img, w:s.w, h:s.h, ptext:s.ptext});
+  const th = -rot*Math.PI/2, co = Math.cos(th), si = Math.sin(th);
+  const toO = (x,y) => { const px=(x-b.x)*q-cw/2, py=(y-b.y)*q-ch/2; return [px*co-py*si+o.width/2, px*si+py*co+o.height/2]; };
+  if(aln.texts){ s.ptext = aln.texts.map(t => { const [ox,oy] = toO(t.ox,t.oy), [cx,cy] = toO(t.ox+t.dx*t.w/2, t.oy+t.dy*t.w/2);
+      return {t:t.t, ox:Math.round(ox), oy:Math.round(oy), cx:Math.round(cx), cy:Math.round(cy), dx:+(t.dx*co-t.dy*si).toFixed(3), dy:+(t.dx*si+t.dy*co).toFixed(3), w:Math.round(t.w*q), h:Math.round(t.h*q)}; })
+      .filter(t => t.cx>-20 && t.cy>-20 && t.cx<o.width+20 && t.cy<o.height+20); }
+  else delete s.ptext;
   undo.push(JSON.stringify({...unsw(S), __imgBak: imgBaks.length-1})); if(undo.length>40) undo.shift();
   images[s.id] = await new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(blob);});
   if(localUrls[s.id]) URL.revokeObjectURL(localUrls[s.id]); delete localUrls[s.id];
@@ -3245,7 +3283,7 @@ function restoreImg(i){
   const b = imgBaks[i]; if(!b) return; const s = stores.find(x=>x.id===b.id) || cs();
   if(b.data) images[s.id] = b.data; else delete images[s.id];
   if(localUrls[s.id]) URL.revokeObjectURL(localUrls[s.id]); delete localUrls[s.id];
-  s.img = b.img; s.w = b.w; s.h = b.h; applyDims(); dirtyIdx = true;
+  s.img = b.img; s.w = b.w; s.h = b.h; if(b.ptext) s.ptext = b.ptext; else delete s.ptext; applyDims(); dirtyIdx = true;
 }
 function closeAln(){ if(aln?.Nurl) URL.revokeObjectURL(aln.Nurl); aln = null; if($('#alnDlg').open) $('#alnDlg').close(); }
 
