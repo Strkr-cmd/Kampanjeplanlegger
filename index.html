@@ -134,7 +134,7 @@ ul.plain li{display:flex;gap:10px;justify-content:space-between;align-items:cent
 .k-Bytt{background:#1c7ed6}.k-Rydd{background:#868e96}.k-Bygg{background:#2f9e44}.kind.k-Plakater{background:#b8860b}.k-Egen{background:#c9a400;color:#111}
 .help{display:none;border:1.5px solid #c9a400;background:light-dark(#fff8d6,#2a2506);color:var(--ink);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:15px}
 .help h3{margin:0 0 6px;font-size:17px}.help ul,.help ol{margin:0;padding-left:20px;display:grid;gap:4px}.help p{margin:8px 0 0}
-body.helpon .help[data-for=all], body.helpon .help[data-for=tips], body.helpon[data-view=rapport] .help[data-for=rapport], body.helpon[data-view=uke] .help[data-for=uke], body.helpon[data-view=kampanjer] .help[data-for=kampanjer], body.helpon[data-view=oversikt] .help[data-for=oversikt], body.helpon[data-view=plasser] .help[data-for=plasser]{display:block}
+body.helpon .help[data-for=all], body.helpon .help[data-for=tips], body.helpon[data-view=rapport] .help[data-for=rapport], body.helpon[data-view=hylle] .help[data-for=hylle], body.helpon[data-view=uke] .help[data-for=uke], body.helpon[data-view=kampanjer] .help[data-for=kampanjer], body.helpon[data-view=oversikt] .help[data-for=oversikt], body.helpon[data-view=plasser] .help[data-for=plasser]{display:block}
 body.helpon .help[data-for=all]{display:var(--allhelp,block)}
 #helpBtn[aria-pressed=true]{background:#c9a400;border-color:#c9a400;color:#111}
 #printArea{display:none}
@@ -204,6 +204,21 @@ body[data-view=uke] #spotPanel #addHere, body[data-view=uke] #spotPanel [data-ed
 .pwbar .pwk{font-size:22px;min-width:5ch;text-align:center}
 #campList li.grp[data-wk]{cursor:pointer}
 #campList li.grp.cur{color:var(--acc)}
+#hyZones{display:grid;gap:4px;max-height:55vh;overflow:auto}
+.hyz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border:1px solid var(--line);border-radius:10px}
+.hyz.on{border-color:var(--ink);background:var(--soft)}
+.hyz .hyn{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px;font-weight:600;flex:1 1 10em}
+.hyz .hyn input{width:22px;min-height:22px}
+.hyz .hyc{display:flex;align-items:center;gap:4px;font-size:13px}
+.hyz .hyc input{width:4.5em;min-height:38px;padding:4px 6px}
+ul.hyp{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ul.hyp li{border-top:1px solid var(--line);padding:6px 0}
+ul.hyp li label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px}
+ul.hyp li input{width:24px;min-height:24px;flex:none;margin-top:2px}
+ul.hyp li.done span{color:var(--mut)}
+.layer{display:inline-flex;gap:4px}
+body.hylag .gshare, body.hylag #welcome, body.hylag #autoBtn{display:none!important}
+.camp-hy{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;white-space:nowrap}
 #campList li.new{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .list .ty{font-size:12px;font-weight:600;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
 button.mini{min-height:36px;padding:0 10px;font-size:14px}
@@ -226,6 +241,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <nav aria-label="Visninger">
     <button data-view="uke">I butikken</button>
     <button data-view="kampanjer">Planlegg</button>
+    <button data-view="hylle">Hylle</button>
     <button data-view="oversikt">Oversikt</button>
     <button data-view="rapport">Rapport</button>
     <button data-view="plasser">Plasser</button>
@@ -249,6 +265,14 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 </div>
 
 <div id="fileBar" hidden style="padding:12px max(3vw,14px);background:#ffd6e0;color:#111;font-size:15px;border-bottom:1.5px solid #111"></div>
+<dialog id="hyDlg">
+  <form method="dialog" onsubmit="return false">
+    <h2 id="hyDlgTitle">I hylla</h2>
+    <p class="muted" style="margin:0">Velg hyllene kampanjen skal merkes i, og hvor mange slips og plakater som trengs.</p>
+    <div id="hyZones"></div>
+    <div class="row"><button type="button" class="ghost" id="hyClear">Ta ut av hylla</button><span style="flex:1"></span><button type="button" class="ghost" id="hyCancel">Avbryt</button><button type="button" class="pri" id="hySave">Lagre</button></div>
+  </form>
+</dialog>
 <dialog id="nameDlg">
   <form id="nameForm" method="dialog">
     <h2>Hvem er du?</h2>
@@ -313,6 +337,15 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
       <li>Lista er gruppert etter startuke. Øverst står de som <b>mangler plass</b>.</li>
       <li>Trykk på en kampanje og så på plassene i kartet. Trykk på kampanjen igjen for å velge den bort.</li>
       <li><b>Forrige gang</b> under kartet viser lignende kampanjer med plasser og bilder. «Bruk samme plasser» henter de som er ledige.</li>
+    </ul>
+  </div>
+  <div class="help" data-for="hylle">
+    <h3>Hylle</h3>
+    <ul>
+      <li>Kampanjer som bare står i hylla og merkes med <b>slips og plakater</b>. Kampanjeplassene vises ikke her.</li>
+      <li>Tegn hyllesonene (reolene) én gang under <b>Plasser → Hylle</b>.</li>
+      <li>Legg kampanjer i hylla fra <b>Planlegg</b> med <b>🏷 Hylle</b>: velg hyller og antall slips og plakater. En kampanje kan også ha kampanjeplass samtidig.</li>
+      <li><b>Hylleplanen</b> viser hva som skal tas ned og henges opp før neste uke. Hyllekampanjer forlenges ikke – slipsene fjernes når kampanjen slutter.</li>
     </ul>
   </div>
   <div class="help" data-for="oversikt">
@@ -392,6 +425,28 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     </div>
   </section>
 
+  <!-- HYLLE -->
+  <section id="v-hylle" class="split" hidden>
+    <div class="side">
+      <h2 id="hyTitle">I hylla</h2>
+      <ul class="list" id="hyList"></ul>
+      <div class="panel" id="hyPlan"></div>
+    </div>
+    <div>
+      <div class="mapbox">
+        <div class="maptools">
+          <button class="ghost" data-zbox>Forstørr område</button>
+          <button class="ghost" data-zfit>Hele kartet</button>
+          <button class="ghost" data-z="-1" aria-label="Zoom ut">−</button>
+          <button class="ghost" data-z="1" aria-label="Zoom inn">+</button>
+          <span class="sp"></span><span class="muted" id="hyInfo"></span>
+        </div>
+        <div class="scroller"><div class="inner"><svg class="map" id="mapHylle" viewBox="0 0 1465 890"></svg></div></div>
+      </div>
+      <div class="panel" id="hyPanel" hidden></div>
+    </div>
+  </section>
+
   <!-- RAPPORT -->
   <section id="v-rapport" class="rep" hidden>
     <div id="repPlan" class="panel"></div>
@@ -399,6 +454,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
       <div id="repHist" class="panel"></div>
       <div id="repWho" class="panel"></div>
     </div>
+    <div id="repHylle" class="panel"></div>
     <div id="repPhotos" class="panel"></div>
     <div class="panel">
       <h2>Hvordan gjorde vi det sist?</h2>
@@ -457,6 +513,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
       <div>
         <div class="mapbox">
           <div class="maptools">
+            <span class="layer" role="group" aria-label="Lag"><button type="button" class="mini" data-layer="0">Kampanjeplasser</button><button type="button" class="mini" data-layer="1">Hylle</button></span>
             <button class="pri" id="drawBtn" aria-pressed="false">Tegn ny</button>
             <button class="ghost" id="undoBtn">Angre</button>
             <label title="Lik størrelse og justering mot andre plasser"><input type="checkbox" id="snapChk"> Snap</label>
@@ -584,7 +641,8 @@ let sandboxHit = false, sandboxMsg = '';
 
 function normalize(d){
   return {groups: Array.isArray(d?.groups)&&d.groups.length ? d.groups : DEFAULT_GROUPS.map(g=>({...g})),
-    spots: Array.isArray(d?.spots) ? d.spots : [], campaigns: colorize((Array.isArray(d?.campaigns) ? d.campaigns : []).map(c=>{ const {spot, ...r} = c; return {...r, type:c.type||'', note:c.note||'', spots: Array.isArray(c.spots) ? c.spots : (spot ? [spot] : [])}; })), setupDone: !!d?.setupDone, photos: Array.isArray(d?.photos) ? d.photos : [], plans: d?.plans && typeof d.plans==='object' ? d.plans : {}};
+    spots: Array.isArray(d?.spots) ? d.spots : [], campaigns: colorize((Array.isArray(d?.campaigns) ? d.campaigns : []).map(c=>{ const {spot, ...r} = c; return {...r, type:c.type||'', note:c.note||'', spots: Array.isArray(c.spots) ? c.spots : (spot ? [spot] : []), shelf: Array.isArray(c.shelf) ? c.shelf : []}; })), setupDone: !!d?.setupDone, photos: Array.isArray(d?.photos) ? d.photos : [], plans: d?.plans && typeof d.plans==='object' ? d.plans : {},
+    hspots: Array.isArray(d?.hspots) ? d.hspots : [], hgroups: Array.isArray(d?.hgroups) && d.hgroups.length ? d.hgroups : [{id:'hg1', name:'Reol', color:'#6b5bd2'}], hplans: d?.hplans && typeof d.hplans==='object' ? d.hplans : {}};
 }
 function colorize(list){ for(const c of list.slice().sort((a,b)=>K(a.y1,a.w1)-K(b.y1,b.w1))) if(!c.color) c.color = pickColor(c, list); return list;
 }
@@ -612,7 +670,8 @@ const hasImg = () => !!imgUrl();
 /* pakk/pakk ut hele datasettet */
 function pack(){
   states[storeId] = S;
-  return {app:'kampanjeplan', v:2, savedAt:new Date().toISOString(), stores, states, images, log};
+  const st = S.__sw ? {...states, [storeId]: unsw(S)} : states;
+  return {app:'kampanjeplan', v:2, savedAt:new Date().toISOString(), stores, states:st, images, log};
 }
 function unpack(d){
   stores = Array.isArray(d?.stores)&&d.stores.length ? d.stores : [{...DEFAULT_STORE}];
@@ -623,7 +682,7 @@ function unpack(d){
   if(!stores.some(s=>s.id===storeId)) storeId = stores[0].id;
   S = normalize(states[storeId]||{}); states[storeId] = S;
   log = Array.isArray(d?.log) ? d.log : [];
-  for(const k in logBase) delete logBase[k]; logBase[storeId] = JSON.stringify(S);
+  for(const k in logBase) delete logBase[k]; logBase[storeId] = JSON.stringify(unsw(S));
   applyDims();
 }
 
@@ -656,7 +715,7 @@ function persist(){
 }
 function save(){ states[storeId] = S; dirty.add(storeId); askNameOnce(); persist(); }
 function saveIndex(){ dirtyIdx = true; askNameOnce(); persist(); }
-function snapshot(){undo.push(JSON.stringify(S)); if(undo.length>40) undo.shift();}
+function snapshot(){undo.push(JSON.stringify(unsw(S))); if(undo.length>40) undo.shift();}
 
 /* ---------- GitHub som lagringsmappe ----------
    Samme filer som i OneDrive-mappa (Data/Kampanjeplan_data.json, Data/Bilder, Data/Sikkerhetskopi),
@@ -878,7 +937,7 @@ function switchStore(id){
   states[storeId] = S;
   storeId = id; try{localStorage.setItem('kp_cur', id);}catch(e){}
   S = normalize(states[id]||{}); states[id] = S; applyDims();
-  if(!logBase[id]) logBase[id] = JSON.stringify(S);
+  if(!logBase[id]) logBase[id] = JSON.stringify(unsw(S));
   sel = null; selSpotView = null; undo = []; drawMode = false;
   renderGantt.done = false; render();
 }
@@ -889,7 +948,7 @@ setTimeout(async()=>{
   let cached = null, h = null;
   try{ await idb(); }catch(e){ CAN_CACHE = false; }
   if(CAN_CACHE){ cached = await kvGet('data'); h = await kvGet('dir'); }
-  if(cached) unpack(cached); else { states[storeId]=S; applyDims(); logBase[storeId]=JSON.stringify(S); }
+  if(cached) unpack(cached); else { states[storeId]=S; applyDims(); logBase[storeId]=JSON.stringify(unsw(S)); }
   if(gh){
     if(CAN_CACHE){ const p = await kvGet('pending'); syncBase = (await kvGet('base')) || {}; if(p){ (p.dirty||[]).forEach(x=>dirty.add(x)); (p.deleted||[]).forEach(x=>deleted.add(x)); dirtyIdx = !!p.dirtyIdx; } }
     dir = ghDirHandle('', 'Synk'); status('Kobler til …');
@@ -1186,15 +1245,17 @@ function setView(v){ setTimeout(relabelAll, 0);
   if(typeof moveMode!=='undefined' && moveMode) stopMove();
   view = v; sel = null;
   for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.view===v?'page':'false');
-  for(const id of ['uke','kampanjer','oversikt','rapport','plasser']) $('#v-'+id).hidden = id!==v;
+  for(const id of ['uke','kampanjer','hylle','oversikt','rapport','plasser']) $('#v-'+id).hidden = id!==v;
   $('#weekbar').hidden = v==='plasser' || v==='kampanjer';
-  $('#newCamp').hidden = v==='uke' || v==='rapport';
+  $('#newCamp').hidden = v==='uke' || v==='rapport' || v==='hylle';
+  $('#planBtn').hidden = $('#printBtn').hidden = v==='hylle';
   $('#planBtn').classList.toggle('pri', v==='uke'); $('#planBtn').classList.toggle('ghost', v!=='uke');
   if(full) setTimeout(()=>fit(true),0);
   try{ if(location.hash.slice(1)!==v) history.replaceState(null,'','#'+v); }catch(e){}
   render();
 }
 function render(){
+  ensureLayer();
   if(typeof applyHelp==='function') applyHelp();
   fileBar();
   const mon = mondayOf(cur.y,cur.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
@@ -1209,6 +1270,7 @@ function render(){
   if(view==='oversikt') renderGantt();
   if(view==='plasser') renderEdit();
   if(view==='kampanjer') renderCamps();
+  if(view==='hylle') renderHylle();
   if(view==='rapport') renderReport();
   if(full) fit(false);
 }
@@ -1307,7 +1369,7 @@ function relabelAll(){ clearTimeout(_relblT); _relblT = setTimeout(()=>document.
 addEventListener('resize', relabelAll);
 
 function renderWeek(){
-  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w)).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
+  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w) && (c.spots.length || !shelfOf(c).length)).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
   const bySpot = new Map(); act.forEach(c=>c.spots.forEach(id=>{ if(!bySpot.has(id)) bySpot.set(id,[]); bySpot.get(id).push(c); }));
   const names = $('#showNames').checked;
   $('#mapUke').innerHTML = bgImage(.5) +
@@ -1413,6 +1475,7 @@ function splitSel(){
   status(`Delte opp i ${cells.length} plasser.`);
 }
 function renderEdit(){
+  document.querySelectorAll('[data-layer]').forEach(b=>{ const on = (b.dataset.layer==='1')===hLayer; b.classList.toggle('pri', on); b.classList.toggle('ghost', !on); });
   const st = cs(), wl = $('#welcome');
   $('#fileInfo').textContent = fileOK ? `Lagres automatisk i ${where()}.` : 'Ingen lagringsmappe tilkoblet – se meldingen øverst.';
   if(document.activeElement!==$('#sName')) $('#sName').value = st.name;
@@ -1438,11 +1501,11 @@ function renderEdit(){
   if(sel!==simFor){ simText=''; simFor=sel; gridOn=false;
     if(s){ const land = s.w>=s.h; grid = {cols: land?5:2, rows: land?2:5, start: /^\d+$/.test(s.num)?+s.num:1, order:'row'}; } }
   drawGridPreview();
-  const key = s ? [s.id,s.num,s.group,capOf(s.id),S.campaigns.filter(c=>c.spots.includes(s.id)).length,S.groups.map(g=>g.id+g.name+grpShare(g)).join()].join('|') : 'none';
+  const key = s ? [s.id,s.num,s.group,capOf(s.id),usedBy(s.id).length,S.groups.map(g=>g.id+g.name+grpShare(g)).join()].join('|') : 'none';
   if(ep.dataset.key===key) return;
   ep.dataset.key = key;
   if(!s){ep.innerHTML='<p class="muted" style="margin:0">Trykk «Tegn ny» og dra på kartet for å lage en plass. Trykk på en plass for å velge, dra for å flytte, dra i det rosa hjørnet for å endre størrelse. Piltaster flytter, Delete sletter. På mobil: én finger tegner og flytter plasser, to fingre flytter og zoomer tegningen.</p>';return;}
-  const n = S.campaigns.filter(c=>c.spots.includes(s.id)).length;
+  const n = usedBy(s.id).length;
   ep.innerHTML = `<h2>Valgt plass</h2>
     <div class="row"><label>Nummer<input id="eNum" value="${esc(s.num)}" maxlength="8"></label>
     <label>Gruppe<select id="eGroup">${S.groups.map(g=>`<option value="${esc(g.id)}" ${g.id===s.group?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></div>
@@ -1538,15 +1601,15 @@ function renderCamps(){
   if(q) list = list.filter(c=>(c.name+' '+c.type+' '+c.note).toLowerCase().includes(q));
   $('#doneToggle').textContent = showDone ? 'Skjul ferdige' : `Vis ferdige (${nDone})`;
   renderExpBox(); renderRepl();
-  const groups = [], miss = list.filter(c=>!c.spots.some(id=>spotById(id)) && K(c.y2,c.w2)>=k);
+  const groups = [], miss = list.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length && K(c.y2,c.w2)>=k);
   if(miss.length) groups.push({h:`Mangler plass (${miss.length})`, cls:'miss', items:miss});
   for(const c of list){ if(miss.includes(c)) continue; const h = `Uke ${c.w1}${c.y1!==now.y?' '+c.y1:''}`; let g = groups[groups.length-1];
     if(!g || g.h!==h || g.cls) groups.push(g = {h, cls:'', items:[], wk:`${c.y1}-${c.w1}`}); g.items.push(c); }
   const item = c=>{ const st=status3(c);
     return `<li data-c="${esc(c.id)}" class="${c.id===selCamp?'on':''}${lastAdded.has(c.id)?' new':''}" tabindex="0">
       <span class="tag" style="background:${campColor(c)};color:#fff">${c.spots.length}</span>
-      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}<br><span class="s">${esc(span(c))}${extTxt(c)} · ${st==='nå'?'<b>pågår</b>':st}${c.note?' · '+esc(c.note):''}</span></span>
-      <span class="acts">${c.id===selCamp?'<button class="ghost mini mapjump" data-map>Vis på kart ↓</button>':''}<button class="ghost mini" data-e="${esc(c.id)}" aria-label="Endre ${esc(c.name)}">Endre</button><button class="mini del${armedDel===c.id?' armed':''}" data-d="${esc(c.id)}" aria-label="Slett ${esc(c.name)}">${armedDel===c.id?`Har ${c.spots.length} plass${c.spots.length===1?'':'er'} – slett likevel?`:'Slett'}</button></span></li>`; };
+      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}<br><span class="s">${esc(span(c))}${extTxt(c)}${shelfOf(c).length?` · <span class="camp-hy">🏷 ${shelfOf(c).length} hylle${shelfOf(c).length===1?'':'r'}</span>`:''} · ${st==='nå'?'<b>pågår</b>':st}${c.note?' · '+esc(c.note):''}</span></span>
+      <span class="acts">${c.id===selCamp?'<button class="ghost mini mapjump" data-map>Vis på kart ↓</button>':''}<button class="ghost mini" data-hy="${esc(c.id)}" aria-label="Hylle for ${esc(c.name)}">🏷 Hylle</button><button class="ghost mini" data-e="${esc(c.id)}" aria-label="Endre ${esc(c.name)}">Endre</button><button class="mini del${armedDel===c.id?' armed':''}" data-d="${esc(c.id)}" aria-label="Slett ${esc(c.name)}">${armedDel===c.id?`Har ${c.spots.length} plass${c.spots.length===1?'':'er'} – slett likevel?`:'Slett'}</button></span></li>`; };
   $('#campList').innerHTML = list.length ? groups.map(g=>`<li class="grp ${g.cls}${g.wk&&!selCamp&&g.wk===planWk.y+'-'+planWk.w?' cur':''}"${g.wk?` data-wk="${g.wk}" title="Vis uka på kartet"`:''}>${esc(g.h)}${g.wk?' <span class="muted" style="font-weight:400;font-size:13px">· vis på kartet</span>':''}</li>` + g.items.map(item).join('')).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.campaigns.length?'Ingen treff.':'Ingen kampanjer ennå. Skriv f.eks. «Potetgull uke 50-51» over og trykk Enter.'}</span></li>`;
   renderAssign();
@@ -1967,7 +2030,7 @@ window.addEventListener('online', ghRetry);
 
 let log = [], userName = ''; try{ userName = localStorage.getItem('kp_user')||''; }catch(e){}
 const logBase = {};
-function resetLogBase(){ logBase[storeId] = JSON.stringify(S); }
+function resetLogBase(){ logBase[storeId] = JSON.stringify(unsw(S)); }
 function logAdd(text){ log.push({id:uid(), t:Date.now(), who:userName||'Ukjent', store:cs().name, text}); if(log.length>1000) log.splice(0, log.length-1000); }
 function nameIn(id, a, b){ const s = a.spots.find(x=>x.id===id) || b.spots.find(x=>x.id===id); if(!s) return '?'; const g = a.groups.find(x=>x.id===s.group) || b.groups.find(x=>x.id===s.group); return `${g?g.name:''} ${s.num}`.trim(); }
 function diffLog(o, n){
@@ -1978,6 +2041,8 @@ function diffLog(o, n){
   for(const c of n.campaigns){ const p = om.get(c.id);
     if(!p){ out.push(`La til kampanje «${c.name}» (${span(c)})${c.spots.length?': '+names(c.spots):''}`); continue; }
     if(p.name!==c.name) out.push(`Endret navn «${p.name}» → «${c.name}»`);
+    if(JSON.stringify(p.shelf||[])!==JSON.stringify(c.shelf||[])){ const zn = x => { const z = (n.hspots||[]).find(q=>q.id===x.z); const g = z && (n.hgroups||[]).find(q=>q.id===z.group); return z ? `${g?g.name:'Hylle'} ${z.num} (${markTxt(x)})` : ''; };
+      out.push((c.shelf||[]).length ? `«${c.name}» i hylla: ${(c.shelf||[]).map(zn).filter(Boolean).join(', ')}` : `«${c.name}» tatt ut av hylla`); }
     if(c.ext && c.ext.ans==='fortsetter' && JSON.stringify(c.ext)!==JSON.stringify(p.ext||null)){ const nx = n.campaigns.find(x=>x.id===c.ext.next); out.push(`«${c.name}» videreført som «${nx?nx.name:'?'}»${nx?` (${span(nx)})`:''}`); }
     else if(c.ext && JSON.stringify(c.ext)!==JSON.stringify(p.ext||null)) out.push(c.ext.ans==='ja' ? `«${c.name}» forlenget til uke ${c.w2}${c.y2!==p.y2?' '+c.y2:''} (planlagt til uke ${(c.orig||p).w2})` : `«${c.name}» avsluttes som planlagt (uke ${c.w2})`);
     else if(span(p)!==span(c)) out.push(`«${c.name}»: ${span(p)} → ${span(c)}`);
@@ -1995,8 +2060,8 @@ function diffLog(o, n){
   return out;
 }
 function logChanges(){
-  const base = logBase[storeId]; const now = JSON.stringify(S);
-  if(base && base!==now){ try{ diffLog(JSON.parse(base), S).forEach(logAdd); }catch(e){} }
+  const base = logBase[storeId]; const now = JSON.stringify(unsw(S));
+  if(base && base!==now){ try{ diffLog(JSON.parse(base), unsw(S)).forEach(logAdd); }catch(e){} }
   logBase[storeId] = now;
 }
 function renderLog(){
@@ -2143,7 +2208,7 @@ $('#fsBtn').onclick = async()=>{
 };
 document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && full) setFull(false); else fit(true); });
 window.addEventListener('resize', ()=>{ if(full) fit(true); });
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','kampanjer','oversikt','rapport','plasser'].includes(h)&&h!==view)setView(h);});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser'].includes(h)&&h!==view)setView(h);});
 
 $('#mapUke').addEventListener('click', e=>{const g=e.target.closest('.spot'); if(moveMode){ if(g) moveTo(g.dataset.id); return; } selSpotView = g ? (selSpotView===g.dataset.id?null:g.dataset.id) : null; renderWeek(); if(selSpotView) $('#spotPanel').scrollIntoView({block:'nearest',behavior:'smooth'});});
 $('#weekList').addEventListener('click', e=>{const li=e.target.closest('li[data-camp]'); if(!li) return; hiCamp = hiCamp===li.dataset.camp ? null : li.dataset.camp; selSpotView=null; renderWeek();
@@ -2231,6 +2296,7 @@ let armedDel = null, armT = null;
 $('#campUndo').onclick = ()=>{ const p=undo.pop(); if(p){ S=normalize(JSON.parse(p)); save(); $('#quickMsg').textContent='Angret.'; } };
 $('#campList').addEventListener('click', e=>{ const dl=e.target.closest('[data-d]'); if(dl){ e.stopPropagation(); return delCamp(dl.dataset.d); } const ed=e.target.closest('[data-e]'); if(ed) return openCamp(S.campaigns.find(c=>c.id===ed.dataset.e));
   if(e.target.closest('[data-map]')) return showSelOnMap(true);
+  { const hb = e.target.closest('[data-hy]'); if(hb){ const c = S.campaigns.find(x=>x.id===hb.dataset.hy); if(c) openShelf(c); return; } }
   const li=e.target.closest('li[data-c]'); if(!li) return; pickCamp(selCamp===li.dataset.c ? null : li.dataset.c); });
 $('#campList').addEventListener('dblclick', e=>{ const li=e.target.closest('li[data-c]'); if(li) openCamp(S.campaigns.find(c=>c.id===li.dataset.c)); });
 $('#campList').addEventListener('keydown', e=>{ const li=e.target.closest('li[data-c]'); if(li && e.key==='Enter'){ pickCamp(selCamp===li.dataset.c ? null : li.dataset.c); } });
@@ -2266,6 +2332,7 @@ const HJ = [
   ['#storeSel', 'Butikk', 'Velg hvilken butikk du jobber med. «+ Ny butikk …» nederst i lista lager en ny.'],
   ['nav [data-view=uke]', 'I butikken', 'Det som står ute nå: kart og liste for valgt uke, handlingsplan, flytting og bilder. Laget for mobil i butikken.'],
   ['nav [data-view=kampanjer]', 'Planlegg', 'Alle kampanjer gruppert etter startuke – «Mangler plass» øverst. Her legger du inn kampanjer når dere bestiller, og gir dem plasser.'],
+  ['nav [data-view=hylle]', 'Hylle', 'Kampanjer som står i hylla og merkes med slips og plakater – med eget kart over hyllene og egen hylleplan. Kampanjeplassene vises ikke her.'],
   ['nav [data-view=oversikt]', 'Oversikt', 'Hele året med én rad per plass. Se belegg og ledige perioder, og legg inn kampanjer rett i tidslinja.'],
   ['nav [data-view=rapport]', 'Rapport', 'Hva er gjort i handlingsplanen, hvem krysset av og når, bilder fra uka – og «Hvordan gjorde vi det sist?». Kan skrives ut som PDF.'],
   ['nav [data-view=plasser]', 'Plasser', 'Oppsett av butikken: tegning, grupper og plasser. Nederst: lagring, sikkerhetskopier og endringslogg.'],
@@ -2312,6 +2379,7 @@ const HJ = [
   ['#campList li.grp.miss', 'Mangler plass', 'Kampanjer som ennå ikke har fått plass. Gi dem plass før varene kommer.'],
   ['#campList li.grp', 'Uke', 'Kampanjene er gruppert etter uka de starter.'],
   ['#campList [data-map]', 'Vis på kart', 'Hopper ned til kartet (på mobil ligger det under lista).'],
+  ['#campList [data-hy]', 'Hylle', 'Legg kampanjen i hylla: velg hyllene og antall slips og plakater. Kampanjen kan også ha kampanjeplass samtidig.'],
   ['#campList [data-e]', 'Endre', 'Endre navn, uker, type, ansvarlig og notat, eller lagre som kopi for en ny periode.'],
   ['#campList [data-d]', 'Slett', 'Sletter kampanjen. Har den plasser, må du trykke en gang til. «Angre» tar den tilbake.'],
   ['#campList li[data-c]', 'Kampanje', 'Trykk for å velge den, og trykk så på plassene i kartet for å gi den plass. Trykk på kampanjen igjen for å velge den bort.'],
@@ -2333,6 +2401,11 @@ const HJ = [
   ['#gfGroup, #gfType', 'Filter', 'Vis bare én gruppe eller én kampanjetype.'],
   ['#gantt', 'Tidslinje', 'Én rad per plass gjennom året. Trykk på en kampanje for å endre den, eller på en tom del av en rad for ny kampanje fra den uka. «Belegg» viser andel plasser i bruk.'],
   /* --- Plasser --- */
+  ['[data-layer]', 'Kampanjeplasser eller hylle', 'Velg hva du tegner: kampanjeplasser eller hyllesoner (reoler). Hyllesonene vises bare i Hylle-fanen.'],
+  ['#hyPlan', 'Hylleplan', 'Hva som må gjøres i hyllene før neste uke: fjerne slips og plakater for kampanjer som slutter, og henge opp for nye. Kryss av underveis – navn og tid lagres.'],
+  ['#mapHylle', 'Hyllene', 'Hyllesonene farget for kampanjene i valgt uke. Trykk på en hylle for å se hva som skal stå der.'],
+  ['#hyList li', 'Kampanjer i hylla', 'Trykk for å fremheve hyllene på kartet.'],
+  ['#hyZones', 'Hyller og merking', 'Huk av hyllene og skriv antall slips og plakater for hver.'],
   ['#sName', 'Butikknavn', 'Navnet på butikken i butikkvelgeren og i utskrifter.'],
   ['#chgImg', 'Bytt tegning', 'Last opp butikktegningen som bilde (PNG/JPG) eller PDF (første side). Plassene skaleres med.'],
   ['#delStore', 'Slett butikk', 'Sletter butikken med alle plasser og kampanjer. Krever bekreftelse.'],
@@ -2509,7 +2582,7 @@ function remindPhoto(r){
 function renderUkeWarn(){
   const box = $('#ukeWarn'); if(!box) return;
   const t = transition(cur.y,cur.w);
-  const nowNo = S.campaigns.filter(c=>active(c,cur.y,cur.w) && !c.spots.some(id=>spotById(id)));
+  const nowNo = S.campaigns.filter(c=>active(c,cur.y,cur.w) && !c.spots.some(id=>spotById(id)) && !shelfOf(c).length);
   const parts = [];
   if(nowNo.length) parts.push(`<b>Uten plass nå:</b> ${nowNo.map(c=>esc(c.name)).join(', ')}`);
   if(t.noSpot.length) parts.push(`<b>Starter uke ${t.nx.w} uten plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`);
@@ -2701,6 +2774,104 @@ document.addEventListener('click', e=>{
   if(g){ const [y,w] = g.dataset.wk.split('-').map(Number); planWk = {y, w}; selCamp = null; $('#assignMsg').textContent = ''; renderCamps(); showSelOnMap(innerWidth<900); }
 });
 
+/* ---------- Hylle: kampanjer som står i hylla (slips og plakater) ----------
+   Hyllesonene er et eget lag på tegningen (S.hspots / S.hgroups). Når Plasser viser Hylle-laget,
+   eller Hylle-fanen er åpen, byttes lagene i minnet, så alle tegneverktøyene virker uendret.
+   pack(), loggen og angre bruker alltid ubyttet utgave. */
+let hLayer = false;
+function swapS(){ const a = S.spots, b = S.groups; S.spots = S.hspots||[]; S.hspots = a; S.groups = S.hgroups&&S.hgroups.length ? S.hgroups : HDEF(); S.hgroups = b; if(S.__sw) delete S.__sw; else S.__sw = true; }
+function unsw(o){ if(!o || !o.__sw) return o; const {__sw, ...r} = o; return {...r, spots:o.hspots, hspots:o.spots, groups:o.hgroups, hgroups:o.groups}; }
+const HDEF = () => [{id:'hg'+uid(), name:'Reol', color:'#6b5bd2'}];
+function ensureLayer(){
+  const want = view==='hylle' || (view==='plasser' && hLayer);
+  if(!!S.__sw !== want){ swapS(); sel = null; if(!S.groups.some(g=>g.id===curGroup)) curGroup = S.groups[0]?.id; }
+  document.body.classList.toggle('hylag', view==='plasser' && hLayer);
+}
+const HZ = () => S.__sw ? S.spots : (S.hspots||[]);
+const HG = () => S.__sw ? S.groups : (S.hgroups||[]);
+const zoneById = id => HZ().find(z=>z.id===id);
+const zName = z => z ? `${(HG().find(g=>g.id===z.group)||{name:'Hylle'}).name} ${z.num}` : 'Slettet hylle';
+const shelfOf = c => (c.shelf||[]).filter(x=>zoneById(x.z));
+const shelfOnly = c => !c.spots.some(id=>(S.__sw ? (S.hspots||[]) : S.spots).some(s=>s.id===id)) && shelfOf(c).length>0;
+const markTxt = x => [x.slips?`${x.slips} slips`:'', x.plakat?`${x.plakat} plakat${x.plakat>1?'er':''}`:''].filter(Boolean).join(' + ') || 'merking';
+function sortZones(list){ return list.slice().sort((a,b)=>(HG().findIndex(g=>g.id===a.group)-HG().findIndex(g=>g.id===b.group)) || String(a.num).localeCompare(String(b.num),'nb',{numeric:true})); }
+const usedBy = id => S.campaigns.filter(c=>c.spots.includes(id) || (c.shelf||[]).some(x=>x.z===id));
+
+/* --- dialog: legg kampanjen til hylle --- */
+let hyCamp = null, hyDraft = [];
+function openShelf(c){
+  hyCamp = c; hyDraft = (c.shelf||[]).map(x=>({...x}));
+  $('#hyDlgTitle').textContent = `«${c.name}» i hylla`;
+  renderShelfDlg(); $('#hyDlg').showModal();
+}
+function renderShelfDlg(){
+  const zs = sortZones(HZ());
+  if(!zs.length){ $('#hyZones').innerHTML = `<p class="muted" style="margin:0">Ingen hyllesoner ennå. Tegn dem under <b>Plasser → Hylle</b>.</p>`; return; }
+  $('#hyZones').innerHTML = zs.map(z=>{ const d = hyDraft.find(x=>x.z===z.id);
+    return `<div class="hyz${d?' on':''}" data-z="${esc(z.id)}"><label class="hyn"><input type="checkbox" data-hz="${esc(z.id)}" ${d?'checked':''}> ${esc(zName(z))}</label>
+      ${d?`<label class="hyc">Slips<input type="number" min="0" max="999" inputmode="numeric" data-hs="${esc(z.id)}" value="${d.slips||0}"></label><label class="hyc">Plakater<input type="number" min="0" max="99" inputmode="numeric" data-hp="${esc(z.id)}" value="${d.plakat||0}"></label>`:''}</div>`; }).join('');
+}
+$('#hyZones').addEventListener('change', e=>{ const t = e.target;
+  if(t.dataset.hz){ if(t.checked){ const last = hyDraft[hyDraft.length-1]; hyDraft.push({z:t.dataset.hz, slips: last?last.slips:1, plakat: last?last.plakat:0}); } else hyDraft = hyDraft.filter(x=>x.z!==t.dataset.hz); renderShelfDlg(); }
+});
+$('#hyZones').addEventListener('input', e=>{ const t = e.target, id = t.dataset.hs||t.dataset.hp; if(!id) return; const d = hyDraft.find(x=>x.z===id); if(!d) return;
+  const v = Math.max(0, Math.min(999, parseInt(t.value)||0)); if(t.dataset.hs) d.slips = v; else d.plakat = v; });
+$('#hySave').onclick = ()=>{ const c = hyCamp; if(!c) return; snapshot(); c.shelf = hyDraft.filter(x=>(x.slips||0)+(x.plakat||0)>0 || true).map(x=>({z:x.z, slips:x.slips||0, plakat:x.plakat||0})); $('#hyDlg').close(); save();
+  status(c.shelf.length ? `«${c.name}» står i ${c.shelf.length} hylle${c.shelf.length===1?'':'r'}.` : `«${c.name}» er tatt ut av hylla.`); };
+$('#hyCancel').onclick = ()=>$('#hyDlg').close();
+$('#hyClear').onclick = ()=>{ hyDraft = []; renderShelfDlg(); };
+
+/* --- hylleplanen: hva må gjøres før neste uke --- */
+function shelfPlan(y,w){
+  const nx = step(y,w,1), rows = [];
+  const at = (yy,ww) => { const m = new Map(); S.campaigns.filter(c=>active(c,yy,ww)).forEach(c=>shelfOf(c).forEach(x=>{ if(!m.has(x.z)) m.set(x.z,[]); m.get(x.z).push({c, x}); })); return m; };
+  const A = at(y,w), B = at(nx.y,nx.w);
+  for(const z of sortZones(HZ())){
+    const a = A.get(z.id)||[], b = B.get(z.id)||[], aI = new Set(a.map(o=>o.c.id)), bI = new Set(b.map(o=>o.c.id));
+    const down = a.filter(o=>!bI.has(o.c.id)), up = b.filter(o=>!aI.has(o.c.id));
+    if(!down.length && !up.length) continue;
+    rows.push({z, down, up, key:`${z.id}|${down.map(o=>o.c.id).join(',')}|${up.map(o=>o.c.id).join(',')}`});
+  }
+  return {nx, rows};
+}
+function hpState(y,w){ S.hplans = S.hplans || {}; const k = planKey(y,w); return S.hplans[k] || (S.hplans[k] = {done:{}}); }
+function hpStats(y,w){ const {rows} = shelfPlan(y,w), ps = (S.hplans||{})[planKey(y,w)] || {done:{}}; return {total:rows.length, done:rows.filter(r=>ps.done[r.key]).length}; }
+
+/* --- Hylle-fanen --- */
+let hySel = null, hyHi = null;
+function renderHylle(){
+  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w) && shelfOf(c).length).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
+  const byZ = new Map(); act.forEach(c=>shelfOf(c).forEach(x=>{ if(!byZ.has(x.z)) byZ.set(x.z,[]); byZ.get(x.z).push(c); }));
+  $('#hyTitle').textContent = `I hylla uke ${cur.w} (${act.length})`;
+  $('#hyList').innerHTML = act.length ? act.map(c=>`<li data-c="${esc(c.id)}" class="${hyHi===c.id?'on':''}"><span class="tag" style="background:${campColor(c)};color:${textColor(campColor(c))}">${shelfOf(c).length}</span><span><span class="t">${esc(c.name)}</span><br><span class="s">${esc(span(c))} · ${shelfOf(c).map(x=>esc(zName(zoneById(x.z)))+' ('+esc(markTxt(x))+')').join(', ')}${c.spots.length?' · også på kampanjeplass':''}</span></span></li>`).join('')
+    : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${HZ().length?'Ingen kampanjer i hylla denne uka. Legg dem til fra «Planlegg» med 🏷 Hylle.':'Tegn hyllesonene først under Plasser → Hylle.'}</span></li>`;
+  $('#mapHylle').innerHTML = bgImage(.5) + HZ().map(z=>{ const l = byZ.get(z.id)||[]; return spotSvg(z,{on:!!l.length, fill:l[0]?campColor(l[0]):'', fills:l.map(campColor), sel:hySel===z.id, label:'', pulse:hyHi&&l.some(c=>c.id===hyHi)}); }).join('');
+  drawLabels($('#mapHylle'), act.flatMap(c=>campClusters({...c, spots:shelfOf(c).map(x=>x.z)}).map(box=>({text:c.name, box, color:campColor(c)}))));
+  $('#hyInfo').textContent = `${byZ.size} av ${HZ().length} hyllesoner merket`;
+  renderHyPanel(); renderHyPlan();
+}
+function renderHyPanel(){
+  const p = $('#hyPanel'), z = zoneById(hySel); if(!z){ p.hidden = true; return; }
+  const list = S.campaigns.filter(c=>active(c,cur.y,cur.w)).map(c=>({c, x:shelfOf(c).find(x=>x.z===z.id)})).filter(o=>o.x);
+  p.hidden = false;
+  p.innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0;flex:1 1 auto">${esc(zName(z))}</h2><button type="button" class="ghost mini" data-hyclose>Lukk</button></div>
+    ${list.length ? list.map(({c,x})=>`<div class="camp"><span><b>${esc(c.name)}</b><br><span class="muted">${esc(span(c))} · ${esc(markTxt(x))}</span></span><button type="button" class="ghost mini" data-hyedit="${esc(c.id)}">Endre</button></div>`).join('') : '<p class="muted" style="margin:0">Ingen kampanjer i denne hylla i uke '+cur.w+'.</p>'}`;
+}
+function renderHyPlan(){
+  const {nx, rows} = shelfPlan(cur.y,cur.w), ps = hpState(cur.y,cur.w), done = rows.filter(r=>ps.done[r.key]).length;
+  const line = (o, verb) => `${verb} ${esc(markTxt(o.x))} for ${esc(o.c.name)}`;
+  $('#hyPlan').innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0;flex:1 1 auto">Hylleplan uke ${cur.w} → ${nx.w}</h2><b>${done} / ${rows.length}</b></div>
+    ${rows.length ? `<ul class="hyp">${rows.map(r=>{ const d = ps.done[r.key]; return `<li class="${d?'done':''}"><label><input type="checkbox" data-hk="${esc(r.key)}" ${d?'checked':''}><span><b>${esc(zName(r.z))}</b><br>${[r.down.map(o=>line(o,'Fjern')).join(' · '), r.up.map(o=>line(o,'Heng opp')).join(' · ')].filter(Boolean).join(' → ')}${d&&typeof d==='object'&&d.t?`<br><span class="muted" style="font-size:13px">✓ ${esc(whenTxt(d))}</span>`:''}</span></label></li>`; }).join('')}</ul>`
+      : '<p class="muted" style="margin:0">Ingen slips eller plakater skal byttes før neste uke.</p>'}`;
+}
+$('#hyPlan').addEventListener('change', e=>{ const k = e.target.dataset.hk; if(!k) return; const ps = hpState(cur.y,cur.w); if(e.target.checked) ps.done[k] = stamp(); else delete ps.done[k]; save(); });
+$('#hyList').addEventListener('click', e=>{ const li = e.target.closest('li[data-c]'); if(!li) return; hyHi = hyHi===li.dataset.c ? null : li.dataset.c; renderHylle(); });
+$('#mapHylle').addEventListener('click', e=>{ const g = e.target.closest('.spot'); if(!g) return; hySel = hySel===g.dataset.id ? null : g.dataset.id; renderHylle(); });
+$('#hyPanel').addEventListener('click', e=>{ if(e.target.closest('[data-hyclose]')){ hySel = null; renderHylle(); return; }
+  const b = e.target.closest('[data-hyedit]'); if(b){ const c = S.campaigns.find(x=>x.id===b.dataset.hyedit); if(c) openShelf(c); } });
+/* Plasser: velg lag */
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-layer]'); if(!b) return; hLayer = b.dataset.layer==='1'; sel = null; render(); });
+
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
   const total = t.rows.length + ps.extra.length, done = t.rows.filter(r=>ps.done[r.key]).length + ps.extra.filter(x=>x.done).length;
@@ -2731,6 +2902,10 @@ function renderReport(){
   const ph = (S.photos||[]).filter(p=>{ const d = new Date(p.date); return d>=mon && d<end; }), byC = new Map();
   ph.forEach(p=>byC.set(p.camp,(byC.get(p.camp)||[]).concat(p)));
   $('#repPhotos').innerHTML = `<h2>Bilder tatt i uke ${cur.w}</h2>${byC.size?[...byC].map(([cid,list])=>{ const c=S.campaigns.find(x=>x.id===cid); return `<div class="prevc"><b>${esc(c?c.name:'Slettet kampanje')}</b> <span class="muted">${list.length} bilde${list.length===1?'':'r'}</span>${thumbs(list)}</div>`; }).join(''):'<p class="muted" style="margin:0">Ingen bilder denne uka. Ta bilde fra handlingsplanen, arbeidsmodus eller ved å trykke på en plass i «I butikken».</p>'}`;
+  { const {nx, rows} = shelfPlan(cur.y,cur.w), ps = (S.hplans||{})[planKey(cur.y,cur.w)] || {done:{}}, d = rows.filter(r=>ps.done[r.key]).length, pc = rows.length ? Math.round(100*d/rows.length) : 0;
+    $('#repHylle').hidden = !HZ().length;
+    $('#repHylle').innerHTML = `<h2>Hylleplan uke ${cur.w} → ${nx.w}</h2>${rows.length ? `<div class="row" style="align-items:center"><div class="bar" style="flex:1 1 auto"><i style="width:${pc}%"></i></div><b>${d} av ${rows.length} gjort</b></div>
+      <table><tbody>${rows.map(r=>{ const v = ps.done[r.key]; return `<tr><td class="${v?'ok':'no'}">${v?'✓':'○'}</td><td><b>${esc(zName(r.z))}</b></td><td>${[r.down.map(o=>'Fjern '+esc(markTxt(o.x))+' for '+esc(o.c.name)).join(' · '), r.up.map(o=>'Heng opp '+esc(markTxt(o.x))+' for '+esc(o.c.name)).join(' · ')].filter(Boolean).join(' → ')}</td><td class="muted">${v?esc(whenTxt(v)):'ikke gjort'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="muted" style="margin:0">Ingen slips eller plakater skal byttes.</p>'}`; }
   renderFound();
 }
 function renderFound(){
@@ -2775,7 +2950,7 @@ function transition(y, w){
   });
   const starting = S.campaigns.filter(c=>K(c.y1,c.w1)===K(nx.y,nx.w));
   const ending = S.campaigns.filter(c=>K(c.y2,c.w2)===K(y,w));
-  return {nx, rows, noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id))), starting, ending};
+  return {nx, rows, noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length), starting, ending};
 }
 const planKey = (y,w) => `${y}-${w}`;
 function planState(y,w){ S.plans = S.plans || {}; const k=planKey(y,w); return S.plans[k] || (S.plans[k] = {done:{}, extra:[]}); }
@@ -2925,9 +3100,9 @@ $('#editPanel').addEventListener('click', e=>{
   if(e.target.id==='gShow'){ gridOn=!gridOn; e.target.textContent = gridOn?'Skjul rutelinjer':'Vis rutelinjer'; drawGridPreview(); }
   if(e.target.id==='gSplit') splitSel();
 });
-function delSel(){const s=spotById(sel); if(!s) return; const n=S.campaigns.filter(c=>c.spots.includes(s.id)).length;
+function delSel(){const s=spotById(sel); if(!s) return; const n=usedBy(s.id).length;
   const b=$('#eDel'); if(n && b && b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent=`Slett – og ${n} kampanje${n===1?'':'r'}`;return;}
-  snapshot(); S.spots=S.spots.filter(x=>x.id!==s.id); S.campaigns.forEach(c=>{c.spots=c.spots.filter(id=>id!==s.id);}); sel=null; save();}
+  snapshot(); S.spots=S.spots.filter(x=>x.id!==s.id); S.campaigns.forEach(c=>{c.spots=c.spots.filter(id=>id!==s.id); if(c.shelf) c.shelf=c.shelf.filter(x=>x.z!==s.id);}); sel=null; save();}
 
 /* Tegne / flytte / endre størrelse */
 const svg = $('#mapEdit');
@@ -3005,8 +3180,8 @@ document.addEventListener('keydown', e=>{
 let keyT=null, autoPlasser=false;
 
 const h0 = location.hash.slice(1);
-autoPlasser = !['uke','kampanjer','oversikt','rapport','plasser'].includes(h0) && !S.spots.length;
-setView(['uke','kampanjer','oversikt','rapport','plasser'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
+autoPlasser = !['uke','kampanjer','hylle','oversikt','rapport','plasser'].includes(h0) && !S.spots.length;
+setView(['uke','kampanjer','hylle','oversikt','rapport','plasser'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
 }
 </script>
 </body>
