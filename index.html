@@ -94,6 +94,14 @@ svg.map.edit .spot{touch-action:none;cursor:move}
 .err{color:var(--warn);font-size:14px;font-weight:600;min-height:1em}
 dialog{border:1.5px solid var(--ink);border-radius:14px;padding:20px;max-width:min(520px,94vw);width:100%;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgb(0 0 0/.45)}
+#alnDlg{max-width:100vw;width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:8px;border:0;border-radius:0}
+#alnDlg[open]{display:flex;flex-direction:column;gap:6px}
+#alnDlg h2{margin:0;font-size:20px}
+#alnDlg .aw{flex:1;min-height:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+#alnMap{width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#alnDlg .ar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#alnDlg .ar button{min-height:40px;padding:0 12px}
+#alnDlg .ar label{display:flex;align-items:center;gap:6px;font-size:14px}
 dialog h2{margin:0 0 12px;font-size:24px}
 dialog form{display:grid;gap:12px}
 .gantt{overflow:auto;border:1.5px solid var(--ink);border-radius:12px;max-height:78vh}
@@ -572,6 +580,21 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 <dialog id="photoDlg"><form method="dialog" style="display:grid;gap:10px"><img id="phImg" alt="" style="width:100%;border-radius:10px"><p id="phCap" class="muted" style="margin:0"></p><div class="row"><button type="button" class="danger" id="phDel">Slett bilde</button><span style="flex:1"></span><button type="button" class="ghost" id="phClose">Lukk</button></div></form></dialog>
 <dialog id="bkDlg"><form method="dialog" style="display:grid;gap:10px"><h2 style="margin:0">Sikkerhetskopier</h2><p class="muted" style="margin:0">Lages automatisk én gang per dag i Data/Sikkerhetskopi. De 30 siste beholdes.</p><ul id="bkList" class="plain"></ul><div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="bkClose">Lukk</button></div></form></dialog>
 <dialog id="logDlg"><form method="dialog" style="display:grid;gap:10px"><h2 style="margin:0">Endringslogg</h2><label style="flex-direction:row;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="logOnly" checked style="width:20px;min-height:20px"> Bare denne butikken</label><ul id="logList" class="plain loglist"></ul><div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="logClose">Lukk</button></div></form></dialog>
+<dialog id="alnDlg">
+  <h2>Tilpass ny tegning</h2>
+  <p class="muted" id="alnState" style="margin:0">…</p>
+  <div class="aw"><svg id="alnMap" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="ar"><span class="muted" id="alnInfo"></span><span style="flex:1"></span>
+    <label>Rød <input type="range" id="alnOp" min="0" max="1" step=".05" value=".9" style="width:90px"></label></div>
+  <div class="ar">
+    <button type="button" class="ghost" data-al="zo" aria-label="Mindre">−</button><button type="button" class="ghost" data-al="zi" aria-label="Større">+</button>
+    <button type="button" class="ghost" data-al="l" aria-label="Venstre">←</button><button type="button" class="ghost" data-al="u" aria-label="Opp">↑</button><button type="button" class="ghost" data-al="d" aria-label="Ned">↓</button><button type="button" class="ghost" data-al="r" aria-label="Høyre">→</button>
+    <button type="button" class="ghost" data-al="rot">↻ 90°</button>
+    <button type="button" class="ghost" data-al="fit">Zoom inn</button><button type="button" class="ghost" data-al="full">Hele</button>
+    <button type="button" class="ghost" data-al="auto">Finn igjen</button>
+  </div>
+  <div class="ar"><button type="button" class="pri" data-al="ok" style="flex:1">Bruk tegningen</button><button type="button" class="ghost" data-al="cancel">Avbryt</button></div>
+</dialog>
 <dialog id="askDlg"><form method="dialog" style="display:grid;gap:12px"><h2 id="askTitle" style="margin:0">Plassen er opptatt</h2><p id="askMsg" style="margin:0"></p><div class="row" id="askBtns"></div></form></dialog>
 <dialog id="storeDlg">
   <form id="storeForm" method="dialog">
@@ -1055,7 +1078,7 @@ async function setDrawing(file){
     s.w = w; s.h = h;
     if(hadImg && S.spots.length && oldW && oldH){
       snapshot(); const sx=w/oldW, sy=h/oldH;
-      S.spots.forEach(p=>{p.x=Math.round(p.x*sx);p.y=Math.round(p.y*sy);p.w=Math.round(p.w*sx);p.h=Math.round(p.h*sy);});
+      [...S.spots, ...(S.hspots||[])].forEach(p=>{p.x=Math.round(p.x*sx);p.y=Math.round(p.y*sy);p.w=Math.round(p.w*sx);p.h=Math.round(p.h*sy);});
     }
     applyDims(); dirtyIdx = true; save();
     msg(fileOK ? 'Ny tegning lagret.' : 'Tegningen vises, men lagres først når lagringsmappa er koblet til.');
@@ -2310,7 +2333,7 @@ function delCamp(id){
   $('#quickMsg').innerHTML = `<span style="color:var(--acc)">Slettet «${esc(c.name)}». Trykk Angre for å få den tilbake.</span>`; save();
 }
 let armedDel = null, armT = null;
-$('#campUndo').onclick = ()=>{ const p=undo.pop(); if(p){ S=normalize(JSON.parse(p)); save(); $('#quickMsg').textContent='Angret.'; } };
+$('#campUndo').onclick = ()=>{ const p=undo.pop(); if(p){ const o=JSON.parse(p); if(o.__imgBak!=null) restoreImg(o.__imgBak); S=normalize(o); save(); $('#quickMsg').textContent='Angret.'; } };
 $('#campList').addEventListener('click', e=>{ const dl=e.target.closest('[data-d]'); if(dl){ e.stopPropagation(); return delCamp(dl.dataset.d); } const ed=e.target.closest('[data-e]'); if(ed) return openCamp(S.campaigns.find(c=>c.id===ed.dataset.e));
   if(e.target.closest('[data-map]')) return showSelOnMap(true);
   { const hb = e.target.closest('[data-hy]'); if(hb){ const c = S.campaigns.find(x=>x.id===hb.dataset.hy); if(c) openShelf(c); return; } }
@@ -2434,7 +2457,8 @@ const HJ = [
   ['#spotPanel [data-cap]', 'Plass til flere', 'Endre hvor mange kampanjer som kan dele plassen (maks 4).'],
   ['#addGroup', '+ Gruppe', 'Lager en ny plassgruppe.'],
   ['#drawBtn', 'Tegn ny', 'Dra på kartet for å lage en plass i valgt gruppe.'],
-  ['#undoBtn', 'Angre', 'Angrer siste endring av plassene.'],
+  ['#undoBtn', 'Angre', 'Angrer siste endring av plassene – også bytte av tegning.'],
+  ['#alnMap', 'Tilpass tegning', 'Den røde tegningen er den gamle. Dra for å flytte, to fingre (eller musehjul) for å zoome. Når rødt ligger oppå svart: «Bruk tegningen».'],
   ['label:has(#snapChk)', 'Snap', 'Gir lik størrelse og pen justering når du tegner og flytter.'],
   ['#simBtn', 'Finn lignende', 'Tegn én plass tett rundt et typisk symbol, velg den og trykk her. Appen finner alle like steder på tegningen.'],
   ['#gSplit', 'Del opp', 'Deler en stor boks i kolonner × rader med plasser.'],
@@ -3065,6 +3089,200 @@ $('#reolBox').addEventListener('click', e => {
   }
 });
 
+/* ---------- Ny tegning tilpasset den gamle (PDF/bilde) ---------- */
+const imgBaks = [];
+let aln = null;   /* {src, isPdf, page, sN, N (canvas), NW, NH, old (Image), W0, H0, cx, cy, k, rot, vb} */
+
+function grayOf(src, w, h){
+  w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', {willReadFrequently:true}); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.drawImage(src, 0, 0, w, h);
+  const p = x.getImageData(0,0,w,h).data, g = new Float32Array(w*h);
+  for(let i=0;i<w*h;i++) g[i] = 1 - (.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])/255;
+  return {g, w, h};
+}
+function rot90(m, r){   /* roter et gråtonekart r×90° med klokka */
+  let {g, w, h} = m;
+  for(let t=0; t<((r%4)+4)%4; t++){ const o = new Float32Array(w*h); for(let y=0;y<h;y++) for(let x=0;x<w;x++) o[x*h + (h-1-y)] = g[y*w+x]; g = o; [w,h] = [h,w]; }
+  return {g, w, h};
+}
+function nccScan(N, T, x0, x1, y0, y1){
+  const W = N.w, n = T.w*T.h; let mt = 0; for(let i=0;i<n;i++) mt += T.g[i];
+  mt /= n; const tz = new Float32Array(n); let st = 0;
+  for(let i=0;i<n;i++){ tz[i] = T.g[i]-mt; st += tz[i]*tz[i]; }
+  st = Math.sqrt(st) || 1e-9;
+  const I = new Float64Array((W+1)*(N.h+1)), I2 = new Float64Array((W+1)*(N.h+1));
+  for(let y=0;y<N.h;y++){ let a=0, b=0; for(let x=0;x<W;x++){ const v=N.g[y*W+x]; a+=v; b+=v*v; I[(y+1)*(W+1)+x+1] = I[y*(W+1)+x+1]+a; I2[(y+1)*(W+1)+x+1] = I2[y*(W+1)+x+1]+b; } }
+  const box = (A,x,y) => A[(y+T.h)*(W+1)+x+T.w] - A[y*(W+1)+x+T.w] - A[(y+T.h)*(W+1)+x] + A[y*(W+1)+x];
+  let best = {v:-2, x:0, y:0};
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W-T.w, x1); y1 = Math.min(N.h-T.h, y1);
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+    const s = box(I,x,y), s2 = box(I2,x,y), sd = Math.sqrt(Math.max(1e-9, s2 - s*s/n));
+    let d = 0;
+    for(let ty=0;ty<T.h;ty++){ const ro = (y+ty)*W + x, to = ty*T.w; for(let tx=0;tx<T.w;tx++) d += tz[to+tx]*N.g[ro+tx]; }
+    const v = d/(st*sd); if(v > best.v) best = {v, x, y};
+  }
+  return best;
+}
+/* finn den gamle tegningen i den nye: grovsøk over skala og rotasjon, deretter finere nivåer */
+async function autoAlign(){
+  const {N, NW, NH, old, W0, H0} = aln, tick = () => new Promise(r=>setTimeout(r));
+  const cand = [];
+  const L1 = 28, a1 = L1/Math.max(W0,H0), T1 = [0,1,2,3].map(r => rot90(grayOf(old, W0*a1, H0*a1), r));
+  const kmax = Math.max(Math.min(NW/W0, NH/H0), Math.min(NW/H0, NH/W0));
+  for(let k = kmax; k >= kmax*.1; k /= 1.1){
+    const Ns = grayOf(N, NW*a1/k, NH*a1/k);
+    for(let r=0;r<4;r++){ const T = T1[r]; if(T.w > Ns.w || T.h > Ns.h) continue;
+      const b = nccScan(Ns, T, 0, Ns.w, 0, Ns.h); cand.push({...b, k, r, a:a1}); }
+    await tick();
+  }
+  cand.sort((p,q)=>q.v-p.v);
+  let top = cand.slice(0, 6);
+  for(const [L, fs] of [[72, [.96,.98,1,1.02,1.04]], [180, [.99,.995,1,1.005,1.01]], [360, [.997,.9985,1,1.0015,1.003]], [700, [.9985,.99925,1,1.00075,1.0015]]]){
+    const a = L/Math.max(W0,H0), base = grayOf(old, W0*a, H0*a), out = [];
+    for(const c of top){
+      const T = rot90(base, c.r);
+      for(const f of fs){
+        const k = c.k*f, Ns = grayOf(N, NW*a/k, NH*a/k), cx = c.x/c.a*a, cy = c.y/c.a*a, m = Math.ceil(a/c.a*1.5)+2;
+        if(T.w > Ns.w || T.h > Ns.h) continue;
+        const b = nccScan(Ns, T, Math.round(cx-m), Math.round(cx+m), Math.round(cy-m), Math.round(cy+m)); out.push({...b, k, r:c.r, a});
+      }
+      await tick();
+    }
+    out.sort((p,q)=>q.v-p.v); top = out.slice(0, L===72 ? 2 : 1);
+  }
+  const b = top[0]; if(!b) return 0;
+  const bw = (b.r%2 ? H0 : W0)*b.k, bh = (b.r%2 ? W0 : H0)*b.k;
+  Object.assign(aln, {k:b.k, rot:b.r, cx:b.x/b.a*b.k + bw/2, cy:b.y/b.a*b.k + bh/2});
+  return b.v;
+}
+
+const alnBox = () => { const bw = (aln.rot%2 ? aln.H0 : aln.W0)*aln.k, bh = (aln.rot%2 ? aln.W0 : aln.H0)*aln.k; return {x:aln.cx-bw/2, y:aln.cy-bh/2, w:bw, h:bh}; };
+function alnFit(full){ const b = full ? {x:0, y:0, w:aln.NW, h:aln.NH} : alnBox(), m = full ? 0 : Math.max(b.w,b.h)*.12; aln.vb = [b.x-m, b.y-m, b.w+2*m, b.h+2*m]; }
+function renderAln(){
+  const svgA = $('#alnMap'); if(!aln || !svgA) return;
+  svgA.setAttribute('viewBox', aln.vb.join(' '));
+  const F = VW/1465, sp = [...(S.__sw ? S.hspots : S.spots)||[], ...(S.__sw ? S.spots : S.hspots)||[]];
+  const sc = aln.W0/VW;   /* plankoordinater → piksler i gammel tegning */
+  svgA.innerHTML = `<defs><filter id="alnRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/></filter></defs>
+    <image href="${aln.Nurl}" x="0" y="0" width="${aln.NW}" height="${aln.NH}"/>
+    <g transform="translate(${aln.cx} ${aln.cy}) rotate(${aln.rot*90}) scale(${aln.k}) translate(${-aln.W0/2} ${-aln.H0/2})" style="mix-blend-mode:multiply" id="alnOld">
+      <image href="${aln.oldUrl}" width="${aln.W0}" height="${aln.H0}" filter="url(#alnRed)" opacity="${aln.op}"/>
+      ${sp.map(s=>`<rect x="${s.x*sc}" y="${s.y*sc}" width="${s.w*sc}" height="${s.h*sc}" fill="none" stroke="#e0005a" stroke-width="${2*sc*F}" opacity=".8"/>`).join('')}
+      <rect width="${aln.W0}" height="${aln.H0}" fill="none" stroke="#e0005a" stroke-width="${4/aln.k*aln.vb[2]/1000}" stroke-dasharray="${12/aln.k*aln.vb[2]/1000}"/>
+    </g>`;
+  $('#alnInfo').textContent = `Størrelse ${Math.round(aln.k*1000)/10} % · rotert ${aln.rot*90}°`;
+}
+
+async function alignDrawing(file){
+  const msg = t => {const m=$('#imgMsg'); if(m) m.textContent=t; status(t);};
+  msg('Leser tegningen …');
+  try{
+    const isPdf = file.type==='application/pdf' || /\.pdf$/i.test(file.name);
+    let page = null, sN = 1, src, NW, NH, N;
+    if(isPdf){
+      let lib; try{ lib = await pdfLib(); }catch(e){ throw new Error('PDF-leseren kunne ikke starte her.'); }
+      const pdf = await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()), isEvalSupported:false}).promise;
+      page = await pdf.getPage(1); const v1 = page.getViewport({scale:1}); sN = 2400/Math.max(v1.width, v1.height);
+      const vp = page.getViewport({scale:sN}); N = document.createElement('canvas'); N.width = Math.floor(vp.width); N.height = Math.floor(vp.height);
+      const x = N.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,N.width,N.height); await page.render({canvasContext:x, viewport:vp}).promise;
+    } else {
+      src = await loadImg(file); const iw = src.naturalWidth, ih = src.naturalHeight; sN = Math.min(1, 2400/Math.max(iw,ih));
+      N = document.createElement('canvas'); N.width = Math.round(iw*sN); N.height = Math.round(ih*sN);
+      const x = N.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,N.width,N.height); x.drawImage(src,0,0,N.width,N.height);
+    }
+    NW = N.width; NH = N.height;
+    const old = await loadUrl(imgUrl());
+    const Nurl = URL.createObjectURL(await new Promise(r=>N.toBlob(r,'image/jpeg',.9)));
+    aln = {isPdf, page, src, sN, N, NW, NH, Nurl, old, oldUrl:imgUrl(), W0:old.naturalWidth, H0:old.naturalHeight, k:Math.min(NW/old.naturalWidth, NH/old.naturalHeight)*.8, rot:0, cx:NW/2, cy:NH/2, op:.9};
+    alnFit(true); $('#alnDlg').showModal(); renderAln();
+    $('#alnState').textContent = 'Leter etter den gamle tegningen i den nye …';
+    const v = await autoAlign(); alnFit(false); renderAln();
+    $('#alnState').textContent = v > .5 ? 'Funnet. Sjekk at de røde strekene ligger oppå de svarte, og juster om nødvendig.' : 'Fant ikke sikker plassering. Flytt og zoom den røde tegningen på plass.';
+    msg('');
+  }catch(e){ msg(e.message || 'Kunne ikke bruke tegningen.'); }
+}
+
+async function applyAlign(){
+  const b = alnBox(), T = 2400, rot = aln.rot;
+  /* utsnitt i høy oppløsning */
+  const q = T/Math.max(b.w, b.h);       /* utsnitt-piksler per N-piksel */
+  const cw = Math.max(1, Math.round(b.w*q)), ch = Math.max(1, Math.round(b.h*q));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch);
+  if(aln.isPdf){
+    const vp = aln.page.getViewport({scale:aln.sN*q});
+    await aln.page.render({canvasContext:x, viewport:vp, transform:[1,0,0,1,-b.x*q,-b.y*q]}).promise;
+  } else {
+    const s = aln.src, f = 1/aln.sN;  /* N-piksel → originalpiksel */
+    x.imageSmoothingQuality = 'high'; x.drawImage(s, b.x*f, b.y*f, b.w*f, b.h*f, 0, 0, cw, ch);
+  }
+  /* roter tilbake til samme retning som den gamle tegningen */
+  const o = document.createElement('canvas'); o.width = rot%2 ? ch : cw; o.height = rot%2 ? cw : ch;
+  const ox = o.getContext('2d'); ox.fillStyle='#fff'; ox.fillRect(0,0,o.width,o.height);
+  ox.translate(o.width/2, o.height/2); ox.rotate(-rot*Math.PI/2); ox.drawImage(c, -cw/2, -ch/2);
+  let blob = await new Promise(r=>o.toBlob(r,'image/png'));
+  if(!blob || blob.size>2e6) blob = await new Promise(r=>o.toBlob(r,'image/jpeg',.88));
+  const s = cs(), oldW = VW, oldH = VH;
+  imgBaks.push({id:s.id, data:images[s.id], img:s.img, w:s.w, h:s.h});
+  undo.push(JSON.stringify({...unsw(S), __imgBak: imgBaks.length-1})); if(undo.length>40) undo.shift();
+  images[s.id] = await new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(blob);});
+  if(localUrls[s.id]) URL.revokeObjectURL(localUrls[s.id]); delete localUrls[s.id];
+  s.img = 'local'; s.w = o.width; s.h = o.height;
+  const sx = o.width/oldW, sy = o.height/oldH, sc = p => { p.x=Math.round(p.x*sx); p.y=Math.round(p.y*sy); p.w=Math.round(p.w*sx); p.h=Math.round(p.h*sy); };
+  (S.spots||[]).forEach(sc); (S.hspots||[]).forEach(sc);
+  applyDims(); dirtyIdx = true; closeAln(); save(); render();
+  const m = $('#imgMsg'); if(m) m.textContent = 'Ny tegning tilpasset. Trykk «Angre» hvis den ikke ble riktig.';
+  status('Ny tegning tilpasset – «Angre» går tilbake');
+}
+function restoreImg(i){
+  const b = imgBaks[i]; if(!b) return; const s = stores.find(x=>x.id===b.id) || cs();
+  if(b.data) images[s.id] = b.data; else delete images[s.id];
+  if(localUrls[s.id]) URL.revokeObjectURL(localUrls[s.id]); delete localUrls[s.id];
+  s.img = b.img; s.w = b.w; s.h = b.h; applyDims(); dirtyIdx = true;
+}
+function closeAln(){ if(aln?.Nurl) URL.revokeObjectURL(aln.Nurl); aln = null; if($('#alnDlg').open) $('#alnDlg').close(); }
+
+/* flytt med én finger / mus, zoom med to fingre / hjul */
+{
+  const m = $('#alnMap'), ptrs = new Map(); let g = null;
+  const P = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.getScreenCTM().inverse()); return {x:p.x, y:p.y}; };
+  const start = () => { const v = [...ptrs.values()];
+    if(v.length===1) g = {t:1, p:v[0], cx:aln.cx, cy:aln.cy};
+    else if(v.length===2){ const c = {x:(v[0].x+v[1].x)/2, y:(v[0].y+v[1].y)/2}; g = {t:2, c, d:Math.hypot(v[0].x-v[1].x, v[0].y-v[1].y)||1, k:aln.k, cx:aln.cx, cy:aln.cy}; } };
+  m.addEventListener('pointerdown', e => { if(!aln) return; e.preventDefault(); m.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, P(e)); start(); });
+  m.addEventListener('pointermove', e => { if(!aln || !ptrs.has(e.pointerId) || !g) return; ptrs.set(e.pointerId, P(e)); const v = [...ptrs.values()];
+    if(g.t===1 && v.length===1){ aln.cx = g.cx + v[0].x-g.p.x; aln.cy = g.cy + v[0].y-g.p.y; }
+    if(g.t===2 && v.length===2){ const c = {x:(v[0].x+v[1].x)/2, y:(v[0].y+v[1].y)/2}, f = Math.hypot(v[0].x-v[1].x, v[0].y-v[1].y)/g.d;
+      aln.k = g.k*f; aln.cx = g.c.x + (g.cx-g.c.x)*f + (c.x-g.c.x); aln.cy = g.c.y + (g.cy-g.c.y)*f + (c.y-g.c.y); }
+    renderAln(); });
+  const end = e => { ptrs.delete(e.pointerId); g = null; if(ptrs.size) start(); };
+  m.addEventListener('pointerup', end); m.addEventListener('pointercancel', end);
+  m.addEventListener('wheel', e => { if(!aln) return; e.preventDefault(); const p = P(e), f = Math.exp(-e.deltaY*.0015);
+    aln.k *= f; aln.cx = p.x + (aln.cx-p.x)*f; aln.cy = p.y + (aln.cy-p.y)*f; renderAln(); }, {passive:false});
+}
+$('#alnDlg').addEventListener('click', async e => {
+  const t = e.target.closest('[data-al]'); if(!t || !aln) return; const a = t.dataset.al, st = aln.vb[2]/200;
+  if(a==='zi') aln.k *= 1.005; if(a==='zo') aln.k /= 1.005;
+  if(a==='l') aln.cx -= st; if(a==='r') aln.cx += st; if(a==='u') aln.cy -= st; if(a==='d') aln.cy += st;
+  if(a==='rot') aln.rot = (aln.rot+1)%4;
+  if(a==='full') alnFit(true); if(a==='fit') alnFit(false);
+  if(a==='auto'){ $('#alnState').textContent = 'Leter …'; const v = await autoAlign(); alnFit(false); $('#alnState').textContent = v>.5 ? 'Funnet.' : 'Fant ikke sikker plassering – juster for hånd.'; }
+  if(a==='ok'){ t.disabled = true; $('#alnState').textContent = 'Lager ny tegning …'; try{ await applyAlign(); }catch(err){ $('#alnState').textContent = 'Klarte ikke å lage tegningen: '+(err.message||err); t.disabled = false; } return; }
+  if(a==='cancel'){ closeAln(); return; }
+  renderAln();
+});
+$('#alnOp').addEventListener('input', e => { if(aln){ aln.op = +e.target.value; renderAln(); } });
+$('#alnDlg').addEventListener('cancel', () => { aln = null; });
+
+function newDrawing(f){
+  const n = (S.spots||[]).length + (S.hspots||[]).length;
+  if(!hasImg() || !n) return setDrawing(f);
+  ask('Ny tegning', `Du har ${n} plasser og soner på den gamle tegningen. Skal den nye tegningen tilpasses den gamle, så plassene havner riktig?`,
+    [{label:'Tilpass til gammel tegning', cls:'pri', fn:()=>alignDrawing(f)}, {label:'Bytt uten tilpasning', fn:()=>setDrawing(f)}, {label:'Avbryt'}]);
+}
+
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
   const total = t.rows.length + ps.extra.length, done = t.rows.filter(r=>ps.done[r.key]).length + ps.extra.filter(x=>x.done).length;
@@ -3234,7 +3452,7 @@ $('#welcome').addEventListener('click', e=>{const a=e.target.closest('[data-w]')
   if(a==='upload') $('#fileIn').click();
 });
 $('#chgImg').onclick = ()=>$('#fileIn').click();
-$('#fileIn').onchange = async e=>{const f=e.target.files[0]; e.target.value=''; if(f) await setDrawing(f);};
+$('#fileIn').onchange = async e=>{const f=e.target.files[0]; e.target.value=''; if(f) await newDrawing(f);};
 $('#sName').onchange = e=>{const v=e.target.value.trim(); if(!v) return; cs().name=v; saveIndex(); render();};
 $('#storeSel').onchange = e=>{const v=e.target.value; if(v==='__new'){e.target.value=storeId; $('#nsName').value=''; $('#nsFile').value=''; $('#nsErr').textContent=''; $('#storeDlg').showModal(); return;} switchStore(v); if(!S.spots.length) setView('plasser');};
 $('#nsCancel').onclick = ()=>$('#storeDlg').close();
@@ -3257,7 +3475,7 @@ $('#delStore').onclick = async e=>{const b=e.target; if(stores.length<2) return;
   switchStore(stores[0].id);
 };
 $('#drawBtn').onclick = ()=>{drawMode=!drawMode; sel=null; renderEdit();};
-$('#undoBtn').onclick = ()=>{const p=undo.pop(); if(p){S=normalize(JSON.parse(p)); sel=null; save();}};
+$('#undoBtn').onclick = ()=>{const p=undo.pop(); if(p){const o=JSON.parse(p); if(o.__imgBak!=null){ restoreImg(o.__imgBak); status('Tegningen er satt tilbake'); const m=$('#imgMsg'); if(m) m.textContent='Gammel tegning er satt tilbake.'; } S=normalize(o); sel=null; save(); render();}};
 $('#addGroup').onclick = ()=>{snapshot(); const id='g'+uid(); S.groups.push({id,name:'Ny gruppe',color:'#9b7bd6'}); curGroup=id; save();};
 $('#groups').addEventListener('click', e=>{const c=e.target.closest('.chip'); if(c&&e.target.tagName!=='INPUT'){curGroup=c.dataset.g;renderEdit();}});
 $('#groups').addEventListener('focusin', e=>{const c=e.target.closest('.chip'); if(c&&curGroup!==c.dataset.g){curGroup=c.dataset.g; document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));}});
