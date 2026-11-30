@@ -200,6 +200,10 @@ body[data-view=uke] #spotPanel #addHere, body[data-view=uke] #spotPanel [data-ed
 #replBar{border:1.5px solid var(--acc);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:color-mix(in srgb,var(--acc) 10%,var(--bg))}
 .gshare{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut);white-space:nowrap}
 .gshare input{width:18px;min-height:18px}
+.pwbar button[data-pw="-1"],.pwbar button[data-pw="1"]{min-width:44px;padding:0 12px;font-size:20px}
+.pwbar .pwk{font-size:22px;min-width:5ch;text-align:center}
+#campList li.grp[data-wk]{cursor:pointer}
+#campList li.grp.cur{color:var(--acc)}
 #campList li.new{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .list .ty{font-size:12px;font-weight:600;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
 button.mini{min-height:36px;padding:0 10px;font-size:14px}
@@ -1537,13 +1541,13 @@ function renderCamps(){
   const groups = [], miss = list.filter(c=>!c.spots.some(id=>spotById(id)) && K(c.y2,c.w2)>=k);
   if(miss.length) groups.push({h:`Mangler plass (${miss.length})`, cls:'miss', items:miss});
   for(const c of list){ if(miss.includes(c)) continue; const h = `Uke ${c.w1}${c.y1!==now.y?' '+c.y1:''}`; let g = groups[groups.length-1];
-    if(!g || g.h!==h || g.cls) groups.push(g = {h, cls:'', items:[]}); g.items.push(c); }
+    if(!g || g.h!==h || g.cls) groups.push(g = {h, cls:'', items:[], wk:`${c.y1}-${c.w1}`}); g.items.push(c); }
   const item = c=>{ const st=status3(c);
     return `<li data-c="${esc(c.id)}" class="${c.id===selCamp?'on':''}${lastAdded.has(c.id)?' new':''}" tabindex="0">
       <span class="tag" style="background:${campColor(c)};color:#fff">${c.spots.length}</span>
       <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}<br><span class="s">${esc(span(c))}${extTxt(c)} · ${st==='nå'?'<b>pågår</b>':st}${c.note?' · '+esc(c.note):''}</span></span>
       <span class="acts">${c.id===selCamp?'<button class="ghost mini mapjump" data-map>Vis på kart ↓</button>':''}<button class="ghost mini" data-e="${esc(c.id)}" aria-label="Endre ${esc(c.name)}">Endre</button><button class="mini del${armedDel===c.id?' armed':''}" data-d="${esc(c.id)}" aria-label="Slett ${esc(c.name)}">${armedDel===c.id?`Har ${c.spots.length} plass${c.spots.length===1?'':'er'} – slett likevel?`:'Slett'}</button></span></li>`; };
-  $('#campList').innerHTML = list.length ? groups.map(g=>`<li class="grp ${g.cls}">${esc(g.h)}</li>` + g.items.map(item).join('')).join('')
+  $('#campList').innerHTML = list.length ? groups.map(g=>`<li class="grp ${g.cls}${g.wk&&!selCamp&&g.wk===planWk.y+'-'+planWk.w?' cur':''}"${g.wk?` data-wk="${g.wk}" title="Vis uka på kartet"`:''}>${esc(g.h)}${g.wk?' <span class="muted" style="font-weight:400;font-size:13px">· vis på kartet</span>':''}</li>` + g.items.map(item).join('')).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.campaigns.length?'Ingen treff.':'Ingen kampanjer ennå. Skriv f.eks. «Potetgull uke 50-51» over og trykk Enter.'}</span></li>`;
   renderAssign();
 }
@@ -1552,10 +1556,13 @@ function renderAssign(){
   $('#mapKamp').setAttribute('viewBox',`0 0 ${VW} ${VH}`);
   renderSuggest(c);
   if(!c){
-    const used = S.spots.filter(s=>nowOn(s.id)).length;
-    head.innerHTML = `<p style="margin:0"><b>Uke ${now.w}: ${used} av ${S.spots.length} plasser i bruk.</b> <span class="muted">Velg en kampanje i lista for å tildele plasser – eller trykk på en plass for å åpne kampanjen som står der.</span></p>`;
-    $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{ const l = campsAt(s.id, now.y, now.w); return l.length ? spotSvg(s,{on:true, fill:campColor(l[0]), fills:l.map(campColor), label:''}) : spotSvg(s,{}); }).join('');
-    drawLabels($('#mapKamp'), campLabelItems(S.campaigns.filter(o=>active(o, now.y, now.w))));
+    const pw = planWk, used = S.spots.filter(s=>campsAt(s.id, pw.y, pw.w).length).length, isNow = K(pw.y,pw.w)===K(now.y,now.w);
+    const mon = mondayOf(pw.y,pw.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
+    const nAct = S.campaigns.filter(o=>active(o, pw.y, pw.w)).length;
+    head.innerHTML = `<div class="row pwbar" style="align-items:center;gap:6px"><button type="button" class="ghost" data-pw="-1" aria-label="Forrige uke">‹</button><b class="pwk">Uke ${pw.w}${pw.y!==now.y?' '+pw.y:''}</b><button type="button" class="ghost" data-pw="1" aria-label="Neste uke">›</button><span class="muted">${fmt(mon)} – ${fmt(sun)}</span>${isNow?'':'<button type="button" class="ghost mini" data-pw="0">Denne uka</button>'}</div>
+      <p style="margin:6px 0 0"><b>${nAct} kampanje${nAct===1?'':'r'} på ${used} av ${S.spots.length} plasser.</b> <span class="muted">Trykk på en plass for å åpne kampanjen som står der, eller på en ledig plass for ny kampanje fra uke ${pw.w}. Velg en kampanje i lista for å tildele plasser.</span></p>`;
+    $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{ const l = campsAt(s.id, pw.y, pw.w); return l.length ? spotSvg(s,{on:true, fill:campColor(l[0]), fills:l.map(campColor), label:''}) : spotSvg(s,{}); }).join('');
+    drawLabels($('#mapKamp'), campLabelItems(S.campaigns.filter(o=>active(o, pw.y, pw.w))));
     $('#assignTools').hidden = false; $('#assignTools').classList.add('nosel'); $('#prevBox').hidden = true; return;
   }
   $('#assignTools').classList.remove('nosel');
@@ -2229,10 +2236,10 @@ $('#campList').addEventListener('dblclick', e=>{ const li=e.target.closest('li[d
 $('#campList').addEventListener('keydown', e=>{ const li=e.target.closest('li[data-c]'); if(li && e.key==='Enter'){ pickCamp(selCamp===li.dataset.c ? null : li.dataset.c); } });
 $('#mapKamp').addEventListener('click', e=>{ const g=e.target.closest('.spot'); if(!g) return;
   if(!selCamp){                                                       /* ingen valgt: åpne plassen */
-    const l = campsAt(g.dataset.id, now.y, now.w);
+    const l = campsAt(g.dataset.id, planWk.y, planWk.w);
     if(l.length===1) return pickCamp(l[0].id, true);
     if(l.length>1) return ask(`${spotName(spotById(g.dataset.id))} er delt`, 'Hvilken kampanje vil du åpne?', l.map(c=>({label:c.name, fn:()=>pickCamp(c.id, true)})).concat([{label:'Avbryt'}]));
-    return openCamp(null, {spot:g.dataset.id});
+    return openCamp(null, {spot:g.dataset.id, y:planWk.y, w:planWk.w});
   }
   toggleSpot(g.dataset.id); });
 $('#assignMsg').addEventListener('click', e=>{ const b=e.target.closest('[data-goto]'); if(b) pickCamp(b.dataset.goto, true); });
@@ -2300,6 +2307,8 @@ const HJ = [
   ['#expBox [data-extno]', 'Nei, avslutt', 'Kampanjen slutter som planlagt, og spørsmålet kommer ikke igjen.'],
   ['#expBox', 'Utløper snart', 'Kampanjer med plass som har siste uke denne eller neste uke. Velg om de skal forlenges. Svaret lagres for alle, og opprinnelig sluttuke huskes.'],
   ['#replBar', 'Velg ny plass', 'Kampanjen mistet en plass da en annen ble forlenget. Trykk på en ledig plass i kartet, eller velg plass senere – da står den under «Mangler plass».'],
+  ['#assignHead [data-pw]', 'Velg uke', 'Bla mellom uker for å se hvordan butikken ser ut, f.eks. uke 50. Kartet viser alle kampanjene som står ute den uka.'],
+  ['#campList li.grp[data-wk]', 'Vis uka på kartet', 'Trykk på ukeoverskriften for å se hele uka på kartet.'],
   ['#campList li.grp.miss', 'Mangler plass', 'Kampanjer som ennå ikke har fått plass. Gi dem plass før varene kommer.'],
   ['#campList li.grp', 'Uke', 'Kampanjene er gruppert etter uka de starter.'],
   ['#campList [data-map]', 'Vis på kart', 'Hopper ned til kartet (på mobil ligger det under lista).'],
@@ -2681,6 +2690,16 @@ function continueAs(c, name, y2, w2){
   ask(`Videreføre som «${name}» til uke ${w2}?`, `<ul style="margin:6px 0;padding-left:18px">${lines}</ul>«${esc(name)}» beholder alle plassene, og ${esc(names)} mister ${hits.size===1&&[...hits.values()][0].ids.length===1?'den':'dem'}.`,
     [{label:`Videreføre og velg ny plass til ${names} nå`, cls:'pri', fn:()=>apply(false)}, {label:'Videreføre – velg plass senere', fn:()=>apply(true)}, {label:'Avbryt'}]);
 }
+
+
+/* ---------- Planlegg: hvilken uke kartet viser når ingen kampanje er valgt ---------- */
+let planWk = {y:now.y, w:now.w};
+document.addEventListener('click', e=>{
+  const b = e.target.closest('#assignHead [data-pw]');
+  if(b){ const d = +b.dataset.pw; planWk = d ? step(planWk.y, planWk.w, d) : {y:now.y, w:now.w}; renderCamps(); return; }
+  const g = e.target.closest('#campList li.grp[data-wk]');
+  if(g){ const [y,w] = g.dataset.wk.split('-').map(Number); planWk = {y, w}; selCamp = null; $('#assignMsg').textContent = ''; renderCamps(); showSelOnMap(innerWidth<900); }
+});
 
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
