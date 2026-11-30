@@ -68,6 +68,19 @@ body.space .scroller svg.map{cursor:grab}
 .inner{width:calc(var(--z,1)*100%);min-width:calc(var(--z,1)*100%)}
 svg.map{display:block;width:100%;height:auto;touch-action:pan-x pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 svg.map.draw{cursor:crosshair}
+svg.map.reolarm, svg.map.reolarm .spot{cursor:crosshair}
+body:not(.hylag) #reolBtn{display:none}
+#reolBox{position:sticky;bottom:0;z-index:30;background:#fff;border:2px solid #6b5bd2;border-radius:10px;padding:10px;margin-top:8px;max-height:52vh;overflow:auto;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+#reolBox .rhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+#reolBox .rtools{gap:10px;align-items:center;margin-top:6px}
+#reolBox .rtools label{display:flex;align-items:center;gap:6px}
+#reolBox input[type=checkbox]{width:20px;min-height:20px;margin:0}
+#reolBox > label{display:flex;align-items:center;gap:8px}
+#reolBox .rcols{display:flex;gap:12px}
+#reolBox .rcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#reolBox .rrow{display:flex;align-items:center;gap:6px;margin:0}
+#reolBox .rrow span{width:22px;text-align:right;color:#5b6560;font-size:13px}
+#reolBox .rrow input{flex:1;min-width:0;min-height:34px;padding:2px 8px}
 #mapEdit{touch-action:none}
 svg.map .spot{cursor:pointer}
 svg.map.edit .spot{touch-action:none;cursor:move}
@@ -515,6 +528,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
           <div class="maptools">
             <span class="layer" role="group" aria-label="Lag"><button type="button" class="mini" data-layer="0">Kampanjeplasser</button><button type="button" class="mini" data-layer="1">Hylle</button></span>
             <button class="pri" id="drawBtn" aria-pressed="false">Tegn ny</button>
+            <button class="ghost" id="reolBtn" aria-pressed="false">Finn reolseksjoner</button>
             <button class="ghost" id="undoBtn">Angre</button>
             <label title="Lik størrelse og justering mot andre plasser"><input type="checkbox" id="snapChk"> Snap</label>
             <button class="ghost" data-z="-1" aria-label="Zoom ut">−</button>
@@ -523,6 +537,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
             <span class="muted" id="spotCount"></span>
           </div>
           <div class="scroller"><div class="inner"><svg class="map edit" id="mapEdit" viewBox="0 0 1465 890"></svg></div></div>
+          <div id="reolBox" hidden></div>
         </div>
       </div>
     </div>
@@ -1278,7 +1293,7 @@ function render(){
 function spotSvg(s, opts){
   const g = grp(s.group), on = opts.on, selc = opts.sel;
   const fill = opts.dim ? '#d5d9d7' : opts.fill || (on||opts.edit ? g.color : '#ffffff');
-  const F = VW/1465, fs = Math.max(12*F, Math.min(22*F, Math.min(s.w, s.h)*0.55));
+  const F = VW/1465, tx = numFit(s, Math.max(12*F, Math.min(22*F, Math.min(s.w, s.h)*0.55)), F), fs = tx.fs;
   const multi = opts.fills && opts.fills.length>1;
   let out = `<g class="spot${opts.pulse?' pulse':''}" data-id="${esc(s.id)}">`;
   const stroke = `stroke="${selc?'#e0005a':on?'#111':opts.dim?'#8a948f':esc(g.color)}" stroke-width="${(selc?5:3)*F}" ${!on&&!opts.edit&&!opts.dim?`stroke-dasharray="${6*F} ${4*F}"`:''}`;
@@ -1288,10 +1303,10 @@ function spotSvg(s, opts){
       ? `<rect x="${s.x+i*s.w/n}" y="${s.y}" width="${s.w/n}" height="${s.h}" fill="${esc(f)}"/>`
       : `<rect x="${s.x}" y="${s.y+i*s.h/n}" width="${s.w}" height="${s.h/n}" fill="${esc(f)}"/>`).join('')
       + `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="3" fill="none" ${stroke}/>`;
-    out += `<text x="${s.x+s.w/2}" y="${s.y+s.h/2}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#111" stroke="#fff" stroke-width="${3*F}" paint-order="stroke" style="pointer-events:none">${esc(s.num)}</text>`;
+    out += `<text x="${s.x+s.w/2}" y="${s.y+s.h/2}"${tx.tr} text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#111" stroke="#fff" stroke-width="${3*F}" paint-order="stroke" style="pointer-events:none">${esc(tx.t)}</text>`;
   } else {
   out += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="3" fill="${esc(fill)}" fill-opacity="${on||opts.edit||opts.dim?1:.85}" ${stroke}/>`;
-  out += `<text x="${s.x+s.w/2}" y="${s.y+s.h/2}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${opts.fill?textColor(opts.fill):opts.dim?'#555':on||opts.edit?textColor(g.color):'#555'}" style="pointer-events:none">${esc(s.num)}</text>`;
+  out += `<text x="${s.x+s.w/2}" y="${s.y+s.h/2}"${tx.tr} text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${opts.fill?textColor(opts.fill):opts.dim?'#555':on||opts.edit?textColor(g.color):'#555'}" style="pointer-events:none">${esc(tx.t)}</text>`;
   }
   if(opts.edit && capOf(s.id)>1) out += `<text x="${s.x+s.w-3*F}" y="${s.y+11*F}" text-anchor="end" font-size="${11*F}" font-weight="800" fill="#111" stroke="#fff" stroke-width="${3*F}" paint-order="stroke" style="pointer-events:none">×${capOf(s.id)}</text>`;
   if(opts.label){
@@ -1493,7 +1508,9 @@ function renderEdit(){
     <input type="text" value="${esc(g.name)}" data-gn="${esc(g.id)}" aria-label="Gruppenavn">
     <span class="muted">${S.spots.filter(s=>s.group===g.id).length}</span>
     <label class="gshare" title="Flere kampanjer kan stå på samme plass (kjøl/frys)"><input type="checkbox" data-gs="${esc(g.id)}" ${grpShare(g)?'checked':''}> Kan deles</label></div>`).join(''); }
-  $('#mapEdit').innerHTML = bgImage(0) + S.spots.map(s=>spotSvg(s,{edit:true,sel:sel===s.id})).join('') + `<rect id="ghost" fill="rgba(0,168,107,.3)" stroke="#00a86b" stroke-width="3" width="0" height="0"/>`;
+  if(!document.body.classList.contains('hylag') && (reol||reolArm)){ reol=null; reolSetArm(false); }
+  $('#mapEdit').innerHTML = bgImage(0) + S.spots.map(s=>spotSvg(s,{edit:true,sel:sel===s.id})).join('') + `<rect id="ghost" fill="rgba(0,168,107,.3)" stroke="#00a86b" stroke-width="3" width="0" height="0"/><g id="reolPrev">${reolPreview()}</g>`;
+  renderReolBox();
   $('#mapEdit').classList.toggle('draw', drawMode);
   $('#drawBtn').setAttribute('aria-pressed', drawMode); $('#drawBtn').textContent = drawMode ? 'Tegner … (trykk for å stoppe)' : 'Tegn ny';
   $('#spotCount').textContent = `${S.spots.length} plasser`;
@@ -2401,6 +2418,8 @@ const HJ = [
   ['#gfGroup, #gfType', 'Filter', 'Vis bare én gruppe eller én kampanjetype.'],
   ['#gantt', 'Tidslinje', 'Én rad per plass gjennom året. Trykk på en kampanje for å endre den, eller på en tom del av en rad for ny kampanje fra den uka. «Belegg» viser andel plasser i bruk.'],
   /* --- Plasser --- */
+  ['#reolBtn', 'Finn reolseksjoner', 'Dra en firkant rundt én reol (uten endene). Appen finner lengdene. Skriv kategorien ved lengden der den starter – den gjelder til neste kategori. Lagre gir én hyllesone per kategori.'],
+  ['#reolBox', 'Reolseksjoner', 'Lengdene er nummerert fra bunnen (eller fra venstre). Feil antall? Skriv riktig antall lengder. «Bytt retning» snur nummereringen.'],
   ['[data-layer]', 'Kampanjeplasser eller hylle', 'Velg hva du tegner: kampanjeplasser eller hyllesoner (reoler). Hyllesonene vises bare i Hylle-fanen.'],
   ['#hyPlan', 'Hylleplan', 'Hva som må gjøres i hyllene før neste uke: fjerne slips og plakater for kampanjer som slutter, og henge opp for nye. Kryss av underveis – navn og tid lagres.'],
   ['#mapHylle', 'Hyllene', 'Hyllesonene farget for kampanjene i valgt uke. Trykk på en hylle for å se hva som skal stå der.'],
@@ -2790,7 +2809,7 @@ function ensureLayer(){
 const HZ = () => S.__sw ? S.spots : (S.hspots||[]);
 const HG = () => S.__sw ? S.groups : (S.hgroups||[]);
 const zoneById = id => HZ().find(z=>z.id===id);
-const zName = z => z ? `${(HG().find(g=>g.id===z.group)||{name:'Hylle'}).name} ${z.num}` : 'Slettet hylle';
+const zName = z => z ? (/[a-zæøå]/i.test(z.num||'') ? z.num : `${(HG().find(g=>g.id===z.group)||{name:'Hylle'}).name} ${z.num}`) : 'Slettet hylle';
 const shelfOf = c => (c.shelf||[]).filter(x=>zoneById(x.z));
 const shelfOnly = c => !c.spots.some(id=>(S.__sw ? (S.hspots||[]) : S.spots).some(s=>s.id===id)) && shelfOf(c).length>0;
 const markTxt = x => [x.slips?`${x.slips} slips`:'', x.plakat?`${x.plakat} plakat${x.plakat>1?'er':''}`:''].filter(Boolean).join(' + ') || 'merking';
@@ -2871,6 +2890,180 @@ $('#hyPanel').addEventListener('click', e=>{ if(e.target.closest('[data-hyclose]
   const b = e.target.closest('[data-hyedit]'); if(b){ const c = S.campaigns.find(x=>x.id===b.dataset.hyedit); if(c) openShelf(c); } });
 /* Plasser: velg lag */
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-layer]'); if(!b) return; hLayer = b.dataset.layer==='1'; sel = null; render(); });
+
+/* ---------- Finn reolseksjoner (hyllelaget i Plasser) ---------- */
+let reolArm = false, reol = null, reolDrag = null;
+const REOL_COL = ['#6b5bd2','#00a86b','#e08a00','#0a7bd8','#c2185b','#5d8a00','#8e44ad','#00838f'];
+
+function numFit(s, fs, F){
+  const t = String(s.num ?? ''), cx = s.x+s.w/2, cy = s.y+s.h/2;
+  if(t.length<=3) return {fs, tr:'', t};
+  const rot = s.h > s.w*1.3, len = rot ? s.h : s.w, th = rot ? s.w : s.h;
+  let f = Math.min(20*F, th*0.6, len*0.92/(t.length*0.62)), tt = t;
+  if(f < 9*F){ f = Math.min(9*F, th*0.6); const n = Math.max(3, Math.floor(len*0.92/(f*0.62))); if(n<t.length) tt = t.slice(0,n-1)+'…'; }
+  return {fs:f, tr: rot ? ` transform="rotate(-90 ${cx} ${cy})"` : '', t:tt};
+}
+
+/* Pikselanalyse av et utsnitt (planens koordinater) */
+async function analyzeReol(r){
+  const img = await loadUrl(imgUrl());
+  const sx = img.naturalWidth/VW, sy = img.naturalHeight/VH;
+  let k = Math.min(1, 1600/Math.max(r.w*sx, r.h*sy));
+  const W = Math.max(8, Math.round(r.w*sx*k)), H = Math.max(8, Math.round(r.h*sy*k));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', {willReadFrequently:true});
+  x.fillStyle = '#fff'; x.fillRect(0,0,W,H);
+  x.drawImage(img, r.x*sx, r.y*sy, r.w*sx, r.h*sy, 0, 0, W, H);
+  const px = x.getImageData(0,0,W,H).data, dk = new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++){ const l = .3*px[i*4]+.59*px[i*4+1]+.11*px[i*4+2]; dk[i] = l<140 ? 1 : 0; }
+  const vert = H >= W, L = vert ? H : W, A = vert ? W : H;
+  const at = (a,l) => vert ? dk[l*W+a] : dk[a*W+l];
+  const toPlanL = l => vert ? r.y + l/H*r.h : r.x + l/W*r.w;
+  const toPlanA = a => vert ? r.x + a/W*r.w : r.y + a/H*r.h;
+  /* tverrprofil: finn ytterkanter og midtlinje */
+  const Q = new Float32Array(A);
+  for(let a=0;a<A;a++){ let n=0; for(let l=0;l<L;l++) n+=at(a,l); Q[a]=n/L; }
+  const peak = (a0,a1) => { let b=-1, v=0; for(let a=Math.max(0,Math.floor(a0)); a<Math.min(A,Math.ceil(a1)); a++) if(Q[a]>v){ v=Q[a]; b=a; } return {a:b, v}; };
+  const mid = peak(A*.3, A*.7);
+  let lo = 0, hi = A-1;
+  for(let a=0;a<A*.3;a++) if(Q[a]>.55){ lo=a; break; }
+  for(let a=A-1;a>A*.7;a--) if(Q[a]>.55){ hi=a; break; }
+  const two = mid.v > .55;
+  /* langsprofil: andel mørke piksler på tvers (innenfor kantene) */
+  const a0 = Math.round(lo + (hi-lo)*.06), a1 = Math.round(hi - (hi-lo)*.06), P = new Float32Array(L);
+  for(let l=0;l<L;l++){ let n=0; for(let a=a0;a<=a1;a++) n+=at(a,l); P[l] = n/Math.max(1,a1-a0+1); }
+  const runs = []; let st = -1;
+  for(let l=0;l<=L;l++){ const on = l<L && P[l]>.6; if(on && st<0) st=l; if(!on && st>=0){ runs.push({c:(st+l-1)/2, t:l-st}); st=-1; } }
+  const maxT = Math.max(0, ...runs.map(q=>q.t));
+  let D = runs.filter(q => q.t >= Math.max(1, maxT*.5));
+  /* regulariser mot vanlig lengdebredde */
+  if(D.length>=3){
+    const gaps = D.slice(1).map((q,i)=>q.c-D[i].c).sort((p,q)=>p-q);
+    const big = gaps.filter(g=>g>=gaps[gaps.length-1]*.45), m = big[Math.floor(big.length/2)];
+    for(let i=1;i<D.length;) if(D[i].c-D[i-1].c < m*.55){ D.splice(D[i].t<D[i-1].t ? i : i-1, 1); } else i++;
+    const out = [D[0]];
+    for(let i=1;i<D.length;i++){ const g = D[i].c-D[i-1].c, n = Math.max(1, Math.round(g/m)); for(let j=1;j<n;j++) out.push({c:D[i-1].c+g*j/n, t:0}); out.push(D[i]); }
+    D = out;
+  }
+  return {vert, two, rect:r, cuts: D.map(q=>toPlanL(q.c)), lo: toPlanA(lo), hi: toPlanA(hi+1), mid: two ? toPlanA(mid.a+.5) : null};
+}
+
+/* Moduler for hver side, nummerert fra bunnen (stående) eller fra venstre (liggende) */
+function reolMods(){
+  const R = reol; if(!R) return [];
+  let cuts = R.cuts;
+  if(R.n && R.n !== cuts.length-1){ const a = cuts.length>=2 ? cuts[0] : (R.vert?R.rect.y:R.rect.x), b = cuts.length>=2 ? cuts[cuts.length-1] : (R.vert?R.rect.y+R.rect.h:R.rect.x+R.rect.w); cuts = Array.from({length:R.n+1}, (_,i)=>a+(b-a)*i/R.n); }
+  const segs = cuts.slice(1).map((c,i)=>[cuts[i], c]);
+  if(R.vert ? !R.flip : R.flip) segs.reverse();
+  const sides = R.two ? [[R.lo, R.mid], [R.mid, R.hi]] : [[R.lo, R.hi]];
+  return sides.map(([s0,s1]) => segs.map(([l0,l1]) => R.vert ? {x:s0, y:l0, w:s1-s0, h:l1-l0} : {x:l0, y:s0, w:l1-l0, h:s1-s0}));
+}
+function reolSections(){
+  const mods = reolMods(), out = [];
+  mods.forEach((side, si) => { let cur = null;
+    side.forEach((m, i) => { const nm = (reol.names[si]?.[i] || '').trim();
+      if(nm){ cur = {name:nm, side:si, from:i, to:i, x:m.x, y:m.y, x2:m.x+m.w, y2:m.y+m.h}; out.push(cur); }
+      else if(cur){ cur.to = i; cur.x=Math.min(cur.x,m.x); cur.y=Math.min(cur.y,m.y); cur.x2=Math.max(cur.x2,m.x+m.w); cur.y2=Math.max(cur.y2,m.y+m.h); }
+    }); });
+  return out.map(q => ({...q, w:q.x2-q.x, h:q.y2-q.y}));
+}
+const reolOld = () => { const r = reol.rect; return S.spots.filter(z => { const ix = Math.max(0, Math.min(z.x+z.w, r.x+r.w)-Math.max(z.x, r.x)), iy = Math.max(0, Math.min(z.y+z.h, r.y+r.h)-Math.max(z.y, r.y)); return ix*iy > z.w*z.h*.5; }); };
+
+function reolPreview(){
+  const F = VW/1465;
+  if(reolDrag && reolDrag.b){ const b = reolDrag.b; return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="rgba(107,91,210,.12)" stroke="#6b5bd2" stroke-width="${3*F}" stroke-dasharray="${8*F} ${5*F}"/>`; }
+  if(!reol) return '';
+  let h = `<rect x="${reol.rect.x}" y="${reol.rect.y}" width="${reol.rect.w}" height="${reol.rect.h}" fill="none" stroke="#6b5bd2" stroke-width="${2*F}" stroke-dasharray="${8*F} ${5*F}"/>`;
+  reolMods().forEach(side => side.forEach((m,i) => {
+    h += `<rect x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" fill="none" stroke="#e0005a" stroke-width="${1.5*F}"/>`
+       + `<text x="${m.x+m.w/2}" y="${m.y+m.h/2}" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(14*F, Math.min(m.w,m.h)*.45)}" font-weight="700" fill="#e0005a" opacity=".7">${i+1}</text>`; }));
+  reolSections().forEach((q,i) => { const col = REOL_COL[i%REOL_COL.length], t = numFit({x:q.x, y:q.y, w:q.w, h:q.h, num:q.name}, 18*F, F);
+    h += `<rect x="${q.x+2*F}" y="${q.y+2*F}" width="${Math.max(0,q.w-4*F)}" height="${Math.max(0,q.h-4*F)}" rx="3" fill="${col}" fill-opacity=".45" stroke="${col}" stroke-width="${3*F}"/>`
+       + `<text x="${q.x+q.w/2}" y="${q.y+q.h/2}"${t.tr} text-anchor="middle" dominant-baseline="central" font-size="${t.fs}" font-weight="800" fill="#111" stroke="#fff" stroke-width="${3*F}" paint-order="stroke">${esc(t.t)}</text>`; });
+  return `<g style="pointer-events:none">${h}</g>`;
+}
+
+function reolSetArm(on){
+  reolArm = on; if(on){ drawMode = false; reol = null; sel = null; }
+  const b = $('#reolBtn'); if(b){ b.setAttribute('aria-pressed', on); b.textContent = on ? 'Dra en firkant rundt reolen …' : 'Finn reolseksjoner'; b.classList.toggle('pri', on); b.classList.toggle('ghost', !on); }
+  $('#mapEdit').classList.toggle('reolarm', on);
+}
+
+function renderReolBox(){
+  const box = $('#reolBox'); if(!box) return;
+  box.hidden = !reol; if(!reol) return;
+  const mods = reolMods(), n = mods[0]?.length || 0, secs = reolSections(), old = reolOld();
+  const known = [...new Set(S.spots.map(z=>z.num).filter(v=>/[a-zæøå]/i.test(v||'')))].sort();
+  const sideName = si => reol.two ? (reol.vert ? ['Venstre side','Høyre side'] : ['Øvre side','Nedre side'])[si] : 'Reolen';
+  const dirTxt = reol.vert ? (reol.flip ? 'fra toppen' : 'fra bunnen') : (reol.flip ? 'fra høyre' : 'fra venstre');
+  const col = si => { const rows = mods[si].map((m,i)=>`<label class="rrow"><span>${i+1}</span><input data-rn="${si}:${i}" list="reolNames" value="${esc(reol.names[si]?.[i]||'')}" placeholder="${i===0?'kategori':'—'}"></label>`);
+    if(reol.vert && !reol.flip) rows.reverse();
+    return `<div class="rcol"><b>${sideName(si)}</b>${rows.join('')}</div>`; };
+  box.innerHTML = `<div class="rhead"><b>Reolseksjoner</b><span class="muted">${n ? `Fant ${n} lengder · ${reol.two?'2 sider':'1 side'} · nummerert ${dirTxt}` : 'Fant ingen lengder – skriv antall under, eller marker tettere rundt reolen.'}</span></div>
+    <div class="row rtools"><label>Lengder <input type="number" id="reolN" min="1" max="40" value="${n||''}" style="width:64px"></label>
+      <label><input type="checkbox" id="reolTwo" ${reol.two?'checked':''}> To sider</label>
+      <button type="button" class="ghost mini" id="reolFlip">Bytt retning</button></div>
+    <p class="muted" style="margin:4px 0">Skriv kategorien der den <b>starter</b>. Den gjelder til neste kategori.</p>
+    <div class="rcols">${mods.map((_,si)=>col(si)).join('')}</div>
+    <datalist id="reolNames">${known.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    ${old.length?`<label style="margin-top:6px"><input type="checkbox" id="reolRepl" ${reol.repl!==false?'checked':''}> Erstatt ${old.length} eksisterende sone${old.length>1?'r':''} i området</label>`:''}
+    <div class="row" style="margin-top:8px"><button class="pri" id="reolSave" ${secs.length?'':'disabled'}>Lagre ${secs.length} soner</button><button class="ghost" id="reolCancel">Avbryt</button></div>`;
+}
+function reolRefresh(){ const m = $('#mapEdit'), g = m.querySelector('#reolPrev'); if(g) g.innerHTML = reolPreview(); else renderEdit(); const sv = $('#reolSave'); const n = reolSections().length; if(sv){ sv.disabled = !n; sv.textContent = `Lagre ${n} soner`; } }
+
+$('#reolBtn').addEventListener('click', () => { reolSetArm(!reolArm); render(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape' && (reolArm||reol)){ reolSetArm(false); reol=null; render(); } });
+
+/* markering: fanges før vanlige tegne-/flytte-håndterere */
+$('#mapEdit').addEventListener('pointerdown', e => {
+  if(!reolArm) return;
+  e.stopPropagation(); e.preventDefault();
+  const p = pt(e); reolDrag = {p, id:e.pointerId, b:null};
+  try{ $('#mapEdit').setPointerCapture(e.pointerId); }catch(_){}
+}, true);
+$('#mapEdit').addEventListener('pointermove', e => {
+  if(!reolDrag || e.pointerId!==reolDrag.id) return;
+  e.stopPropagation(); e.preventDefault();
+  const q = pt(e), p = reolDrag.p; reolDrag.b = {x:Math.min(p.x,q.x), y:Math.min(p.y,q.y), w:Math.abs(q.x-p.x), h:Math.abs(q.y-p.y)};
+  reolRefresh();
+}, true);
+async function reolUp(e){
+  if(!reolDrag || e.pointerId!==reolDrag.id) return;
+  e.stopPropagation(); e.preventDefault();
+  const b = reolDrag.b; reolDrag = null;
+  if(!b || b.w < 12*VW/1465 || b.h < 12*VW/1465){ reolRefresh(); return; }
+  reolSetArm(false);
+  try{ const R = await analyzeReol(b); reol = {...R, names:[[],[]], flip:false}; }
+  catch(err){ const v = b.h>=b.w; reol = {vert:v, two:true, rect:b, cuts:[], lo:v?b.x:b.y, hi:v?b.x+b.w:b.y+b.h, mid:null, names:[[],[]], flip:false}; status('Kunne ikke lese tegningen – angi antall lengder.'); }
+  if(!reol.mid) reol.mid = (reol.lo+reol.hi)/2;
+  render();
+}
+$('#mapEdit').addEventListener('pointerup', reolUp, true);
+$('#mapEdit').addEventListener('pointercancel', e => { if(reolDrag){ reolDrag=null; reolRefresh(); } }, true);
+
+$('#reolBox').addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.rn){ const [si,i] = t.dataset.rn.split(':').map(Number); (reol.names[si] ||= [])[i] = t.value; reolRefresh(); return; }
+});
+$('#reolBox').addEventListener('change', e => {
+  const t = e.target;
+  if(t.id==='reolN'){ const n = Math.max(1, Math.min(40, +t.value||0)); if(n){ reol.n = n; reol.names = [[],[]]; } render(); }
+  if(t.id==='reolTwo'){ reol.two = t.checked; if(!reol.mid) reol.mid = (reol.lo+reol.hi)/2; render(); }
+  if(t.id==='reolRepl'){ reol.repl = t.checked; }
+});
+$('#reolBox').addEventListener('click', e => {
+  if(e.target.id==='reolFlip'){ reol.flip = !reol.flip; reol.names = reol.names.map(a => { const n = reolMods()[0].length, b = []; (a||[]).forEach((v,i)=>{ if(v) b[n-1-i]=v; }); return b; }); render(); }
+  if(e.target.id==='reolCancel'){ reol = null; render(); }
+  if(e.target.id==='reolSave'){
+    const secs = reolSections(); if(!secs.length) return;
+    snapshot();
+    if(reol.repl!==false){ const ids = new Set(reolOld().map(z=>z.id)); S.spots = S.spots.filter(z=>!ids.has(z.id)); S.campaigns.forEach(c=>{ if(c.shelf) c.shelf = c.shelf.filter(x=>!ids.has(x.z)); }); }
+    if(!S.groups.some(g=>g.id===curGroup)) curGroup = S.groups[0]?.id;
+    const gap = 3*VW/1465;
+    for(const q of secs) S.spots.push({id:uid(), group:curGroup, num:q.name, x:Math.round(q.x+gap), y:Math.round(q.y+gap), w:Math.round(q.w-2*gap), h:Math.round(q.h-2*gap)});
+    status(`La til ${secs.length} hyllesoner`); reol = null; save(); render();
+  }
+});
 
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
@@ -3106,6 +3299,7 @@ function delSel(){const s=spotById(sel); if(!s) return; const n=usedBy(s.id).len
 
 /* Tegne / flytte / endre størrelse */
 const svg = $('#mapEdit');
+$('#drawBtn').addEventListener('click', ()=>{ if(reolArm) reolSetArm(false); }, true);
 let drag = null;
 function pt(e){const m=svg.getScreenCTM().inverse();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return {x:Math.max(0,Math.min(VW,p.x)),y:Math.max(0,Math.min(VH,p.y))};}
 /* Mobil: én finger tegner/flytter, to fingre flytter og zoomer tegningen */
