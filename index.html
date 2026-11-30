@@ -590,7 +590,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <p class="muted" id="alnState" style="margin:0">…</p>
   <div class="aw"><svg id="alnMap" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg></div>
   <div class="ar"><span class="muted" id="alnInfo"></span><span style="flex:1"></span>
-    <label>Rød <input type="range" id="alnOp" min="0" max="1" step=".05" value=".9" style="width:90px"></label></div>
+    <label>Rød <input type="range" id="alnOp" min="0" max="1" step=".05" value=".75" style="width:90px"></label></div>
   <div class="ar">
     <button type="button" class="ghost" data-al="zo" aria-label="Mindre">−</button><button type="button" class="ghost" data-al="zi" aria-label="Større">+</button>
     <button type="button" class="ghost" data-al="l" aria-label="Venstre">←</button><button type="button" class="ghost" data-al="u" aria-label="Opp">↑</button><button type="button" class="ghost" data-al="d" aria-label="Ned">↓</button><button type="button" class="ghost" data-al="r" aria-label="Høyre">→</button>
@@ -3132,14 +3132,33 @@ async function pdfTexts(page, vp){
 }
 let aln = null;   /* {src, isPdf, page, sN, N (canvas), NW, NH, old (Image), W0, H0, cx, cy, k, rot, vb} */
 
-function grayOf(src, w, h){
+/* gråtonekart i full oppløsning + integralbilde; nedskalering med ekte gjennomsnitt (likt i alle nettlesere) */
+function grayFull(src){
+  const W = src.naturalWidth||src.width, H = src.naturalHeight||src.height;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', {willReadFrequently:true}); x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.drawImage(src, 0, 0, W, H);
+  const p = x.getImageData(0,0,W,H).data, I = new Float64Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){ let r = 0; for(let i=0;i<W;i++){ const k = (y*W+i)*4; r += 1 - (.3*p[k]+.59*p[k+1]+.11*p[k+2])/255; I[(y+1)*(W+1)+i+1] = I[y*(W+1)+i+1] + r; } }
+  return {I, W, H};
+}
+function grayOf(F, w, h){
   w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d', {willReadFrequently:true}); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-  x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.drawImage(src, 0, 0, w, h);
-  const p = x.getImageData(0,0,w,h).data, g = new Float32Array(w*h);
-  for(let i=0;i<w*h;i++) g[i] = 1 - (.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])/255;
+  const {I, W, H} = F, g = new Float32Array(w*h), W1 = W+1;
+  const xs = Array.from({length:w+1}, (_,i)=>Math.min(W, Math.round(i*W/w))), ys = Array.from({length:h+1}, (_,j)=>Math.min(H, Math.round(j*H/h)));
+  for(let j=0;j<h;j++){ const y0 = ys[j], y1 = Math.max(y0+1, ys[j+1]);
+    for(let i=0;i<w;i++){ const x0 = xs[i], x1 = Math.max(x0+1, xs[i+1]);
+      g[j*w+i] = (I[y1*W1+x1] - I[y0*W1+x1] - I[y1*W1+x0] + I[y0*W1+x0]) / ((x1-x0)*(y1-y0)); } }
   return {g, w, h};
+}
+/* gammel tegning som rød strek på gjennomsiktig bakgrunn (ingen SVG-filter – virker også i Safari) */
+async function redOverlay(img){
+  const k = Math.min(1, 2400/Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth*k), H = Math.round(img.naturalHeight*k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0,0,W,H); x.drawImage(img, 0, 0, W, H);
+  const d = x.getImageData(0,0,W,H), p = d.data;
+  for(let i=0;i<p.length;i+=4){ const l = .3*p[i]+.59*p[i+1]+.11*p[i+2]; p[i]=224; p[i+1]=0; p[i+2]=40; p[i+3] = Math.min(255, (255-l)*1.6); }
+  x.putImageData(d, 0, 0);
+  return URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png')));
 }
 function rot90(m, r){   /* roter et gråtonekart r×90° med klokka */
   let {g, w, h} = m;
@@ -3166,7 +3185,7 @@ function nccScan(N, T, x0, x1, y0, y1){
 }
 /* finn den gamle tegningen i den nye: grovsøk over skala og rotasjon, deretter finere nivåer */
 async function autoAlign(){
-  const {N, NW, NH, old, W0, H0} = aln, tick = () => new Promise(r=>setTimeout(r));
+  const {NW, NH, W0, H0} = aln, N = aln.gN || (aln.gN = grayFull(aln.N)), old = aln.gO || (aln.gO = grayFull(aln.old)), tick = () => new Promise(r=>setTimeout(r));
   const cand = [];
   const L1 = 28, a1 = L1/Math.max(W0,H0), T1 = [0,1,2,3].map(r => rot90(grayOf(old, W0*a1, H0*a1), r));
   const kmax = Math.max(Math.min(NW/W0, NH/H0), Math.min(NW/H0, NH/W0));
@@ -3204,10 +3223,9 @@ function renderAln(){
   svgA.setAttribute('viewBox', aln.vb.join(' '));
   const F = VW/1465, sp = [...(S.__sw ? S.hspots : S.spots)||[], ...(S.__sw ? S.spots : S.hspots)||[]];
   const sc = aln.W0/VW;   /* plankoordinater → piksler i gammel tegning */
-  svgA.innerHTML = `<defs><filter id="alnRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/></filter></defs>
-    <image href="${aln.Nurl}" x="0" y="0" width="${aln.NW}" height="${aln.NH}"/>
-    <g transform="translate(${aln.cx} ${aln.cy}) rotate(${aln.rot*90}) scale(${aln.k}) translate(${-aln.W0/2} ${-aln.H0/2})" style="mix-blend-mode:multiply" id="alnOld">
-      <image href="${aln.oldUrl}" width="${aln.W0}" height="${aln.H0}" filter="url(#alnRed)" opacity="${aln.op}"/>
+  svgA.innerHTML = `<image href="${aln.Nurl}" x="0" y="0" width="${aln.NW}" height="${aln.NH}"/>
+    <g transform="translate(${aln.cx} ${aln.cy}) rotate(${aln.rot*90}) scale(${aln.k}) translate(${-aln.W0/2} ${-aln.H0/2})" id="alnOld">
+      <image href="${aln.redUrl}" width="${aln.W0}" height="${aln.H0}" preserveAspectRatio="none" opacity="${aln.op}"/>
       ${sp.map(s=>`<rect x="${s.x*sc}" y="${s.y*sc}" width="${s.w*sc}" height="${s.h*sc}" fill="none" stroke="#e0005a" stroke-width="${2*sc*F}" opacity=".8"/>`).join('')}
       <rect width="${aln.W0}" height="${aln.H0}" fill="none" stroke="#e0005a" stroke-width="${4/aln.k*aln.vb[2]/1000}" stroke-dasharray="${12/aln.k*aln.vb[2]/1000}"/>
     </g>`;
@@ -3235,7 +3253,8 @@ async function alignDrawing(file){
     NW = N.width; NH = N.height;
     const old = await loadUrl(imgUrl());
     const Nurl = URL.createObjectURL(await new Promise(r=>N.toBlob(r,'image/jpeg',.9)));
-    aln = {isPdf, texts, page, src, sN, N, NW, NH, Nurl, old, oldUrl:imgUrl(), W0:old.naturalWidth, H0:old.naturalHeight, k:Math.min(NW/old.naturalWidth, NH/old.naturalHeight)*.8, rot:0, cx:NW/2, cy:NH/2, op:.9};
+    aln = {isPdf, texts, page, src, sN, N, NW, NH, Nurl, old, oldUrl:imgUrl(), W0:old.naturalWidth, H0:old.naturalHeight, k:Math.min(NW/old.naturalWidth, NH/old.naturalHeight)*.8, rot:0, cx:NW/2, cy:NH/2, op:.75};
+    aln.redUrl = await redOverlay(old);
     alnFit(true); $('#alnDlg').showModal(); renderAln();
     $('#alnState').textContent = 'Leter etter den gamle tegningen i den nye …';
     const v = await autoAlign(); alnFit(false); renderAln();
@@ -3289,7 +3308,7 @@ function restoreImg(i){
   if(localUrls[s.id]) URL.revokeObjectURL(localUrls[s.id]); delete localUrls[s.id];
   s.img = b.img; s.w = b.w; s.h = b.h; if(b.ptext) s.ptext = b.ptext; else delete s.ptext; applyDims(); dirtyIdx = true;
 }
-function closeAln(){ if(aln?.Nurl) URL.revokeObjectURL(aln.Nurl); aln = null; if($('#alnDlg').open) $('#alnDlg').close(); }
+function closeAln(){ if(aln?.Nurl) URL.revokeObjectURL(aln.Nurl); if(aln?.redUrl) URL.revokeObjectURL(aln.redUrl); aln = null; if($('#alnDlg').open) $('#alnDlg').close(); }
 
 /* flytt med én finger / mus, zoom med to fingre / hjul */
 {
