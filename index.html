@@ -70,7 +70,8 @@ svg.map{display:block;width:100%;height:auto;touch-action:pan-x pan-y pinch-zoom
 svg.map.draw{cursor:crosshair}
 svg.map.reolarm, svg.map.reolarm .spot{cursor:crosshair}
 body:not(.hylag) #reolBtn{display:none}
-#reolBox{position:sticky;bottom:0;z-index:30;background:#fff;border:2px solid #6b5bd2;border-radius:10px;padding:10px;margin-top:8px;max-height:52vh;overflow:auto;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+#reolBox{position:fixed;left:8px;right:8px;bottom:8px;max-width:760px;margin:0 auto;z-index:40;background:#fff;border:2px solid #6b5bd2;border-radius:12px;padding:10px;max-height:46vh;overflow:auto;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
+body.reolopen{padding-bottom:50vh}
 #reolBox .rhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 #reolBox .rtools{gap:10px;align-items:center;margin-top:6px}
 #reolBox .rtools label{display:flex;align-items:center;gap:6px}
@@ -456,6 +457,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     <div>
       <div class="mapbox">
         <div class="maptools">
+          <button class="ghost" id="hyReol">Finn reolseksjoner</button>
           <button class="ghost" data-zbox>Forstørr område</button>
           <button class="ghost" data-zfit>Hele kartet</button>
           <button class="ghost" data-z="-1" aria-label="Zoom ut">−</button>
@@ -2441,6 +2443,7 @@ const HJ = [
   ['#gfGroup, #gfType', 'Filter', 'Vis bare én gruppe eller én kampanjetype.'],
   ['#gantt', 'Tidslinje', 'Én rad per plass gjennom året. Trykk på en kampanje for å endre den, eller på en tom del av en rad for ny kampanje fra den uka. «Belegg» viser andel plasser i bruk.'],
   /* --- Plasser --- */
+  ['#hyReol', 'Finn reolseksjoner', 'Åpner Plasser med hyllelaget, klar til å markere en reol. Zoom inn og dra en firkant rundt reolen.'],
   ['#reolBtn', 'Finn reolseksjoner', 'Dra en firkant rundt én reol (uten endene). Appen finner lengdene. Skriv kategorien ved lengden der den starter – den gjelder til neste kategori. Lagre gir én hyllesone per kategori.'],
   ['#reolBox', 'Reolseksjoner', 'Lengdene er nummerert fra bunnen (eller fra venstre). Feil antall? Skriv riktig antall lengder. «Bytt retning» snur nummereringen.'],
   ['[data-layer]', 'Kampanjeplasser eller hylle', 'Velg hva du tegner: kampanjeplasser eller hyllesoner (reoler). Hyllesonene vises bare i Hylle-fanen.'],
@@ -3015,7 +3018,7 @@ function reolSetArm(on){
 
 function renderReolBox(){
   const box = $('#reolBox'); if(!box) return;
-  box.hidden = !reol; if(!reol) return;
+  box.hidden = !reol; document.body.classList.toggle('reolopen', !!reol); if(!reol) return;
   const mods = reolMods(), n = mods[0]?.length || 0, secs = reolSections(), old = reolOld();
   const known = [...new Set(S.spots.map(z=>z.num).filter(v=>/[a-zæøå]/i.test(v||'')))].sort();
   const sideName = si => reol.two ? (reol.vert ? ['Venstre side','Høyre side'] : ['Øvre side','Nedre side'])[si] : 'Reolen';
@@ -3035,7 +3038,8 @@ function renderReolBox(){
 }
 function reolRefresh(){ const m = $('#mapEdit'), g = m.querySelector('#reolPrev'); if(g) g.innerHTML = reolPreview(); else renderEdit(); const sv = $('#reolSave'); const n = reolSections().length; if(sv){ sv.disabled = !n; sv.textContent = `Lagre ${n} soner`; } }
 
-$('#reolBtn').addEventListener('click', () => { reolSetArm(!reolArm); render(); });
+$('#reolBtn').addEventListener('click', () => { reolSetArm(!reolArm); render(); if(reolArm) status('Zoom inn på reolen og dra en firkant rundt den (uten endene).'); });
+$('#hyReol').addEventListener('click', () => { hLayer = true; setView('plasser'); reolSetArm(true); render(); status('Zoom inn på reolen og dra en firkant rundt den (uten endene).'); });
 document.addEventListener('keydown', e => { if(e.key==='Escape' && (reolArm||reol)){ reolSetArm(false); reol=null; render(); } });
 
 /* markering: fanges før vanlige tegne-/flytte-håndterere */
@@ -3061,6 +3065,7 @@ async function reolUp(e){
   catch(err){ const v = b.h>=b.w; reol = {vert:v, two:true, rect:b, cuts:[], lo:v?b.x:b.y, hi:v?b.x+b.w:b.y+b.h, mid:null, names:[[],[]], flip:false}; status('Kunne ikke lese tegningen – angi antall lengder.'); }
   if(!reol.mid) reol.mid = (reol.lo+reol.hi)/2;
   render();
+  requestAnimationFrame(()=>{ const r = $('#reolPrev rect'); if(r) r.scrollIntoView({block:'start', behavior:'smooth'}); });
 }
 $('#mapEdit').addEventListener('pointerup', reolUp, true);
 $('#mapEdit').addEventListener('pointercancel', e => { if(reolDrag){ reolDrag=null; reolRefresh(); } }, true);
