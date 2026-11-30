@@ -228,7 +228,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   </nav>
   <span id="status">Laster …</span>
   <button class="ghost" id="whoBtn" title="Hvem endrer – vises i endringsloggen og ved avkrysninger">👤</button>
-  <button class="ghost" id="syncBtn" title="Lagre og synkronisere via GitHub (PC og mobil)">Synk</button>
+  <button class="ghost" id="syncBtn" title="Lagre og synkronisere mellom PC og mobil">Synk</button>
   <button class="ghost" id="helpBtn" aria-pressed="false" title="Slå hjelpetekster av og på">Hjelp</button>
   <button class="ghost" id="fsBtn" title="Fyll hele vinduet (Esc for å gå ut)">Fullskjerm</button>
 </header>
@@ -256,9 +256,9 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 </dialog>
 <dialog id="ghDlg">
   <form id="ghForm" method="dialog">
-    <h2>Synk med GitHub</h2>
-    <p class="muted" style="margin:0">Datafila, bildene og sikkerhetskopiene lagres i et privat GitHub-repo. Alle PC-er og mobiler med samme oppsett ser det samme.</p>
-    <label>Eier (GitHub-bruker eller organisasjon)<input id="ghOwner" required autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="f.eks. Strkr-cmd"></label>
+    <h2>Synk</h2>
+    <p class="muted" style="margin:0">Datafila, bildene og sikkerhetskopiene lagres i et privat datalager. Alle PC-er og mobiler med samme oppsett ser det samme.</p>
+    <label>Eier<input id="ghOwner" required autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="f.eks. Strkr-cmd"></label>
     <label>Data-repo (privat)<input id="ghRepo" required autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Kampanjeplan-data"></label>
     <label>Tilgangsnøkkel (fine-grained token)<input id="ghToken" type="password" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
     <details><summary class="muted">Avansert</summary><label style="margin-top:8px">Gren (tom = standard)<input id="ghBranch" autocapitalize="off" spellcheck="false"></label></details>
@@ -273,7 +273,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
       <button type="button" class="ghost" id="ghCopy">Kopier oppsettlenke</button>
       <p class="muted" style="margin:0">Åpne lenken på mobilen eller en annen PC, så kobles den til uten å skrive inn noe. Lenken inneholder nøkkelen – del den bare med dem som skal ha tilgang.</p>
       <button type="button" class="ghost" id="ghImport">Hent inn datafil (.json) …</button>
-      <p class="muted" style="margin:0">Erstatter alt med innholdet i en Kampanjeplan_data.json eller kopi, og lagrer det til GitHub.</p>
+      <p class="muted" style="margin:0">Erstatter alt med innholdet i en Kampanjeplan_data.json eller kopi, og lagrer det.</p>
     </div>
   </form>
 </dialog>
@@ -282,7 +282,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <div class="help" data-for="all">
     <h3>Kom i gang</h3>
     <ol>
-      <li><b>Synk:</b> Trykk «Synk» øverst og koble til GitHub. Da lagres alt automatisk og deles mellom PC og mobil. Nye enheter kobles til med oppsettlenken.</li>
+      <li><b>Synk:</b> Trykk «Synk» øverst og koble til. Da lagres alt automatisk og deles mellom PC og mobil. Nye enheter kobles til med oppsettlenken.</li>
       <li><b>Plasser:</b> Last opp butikktegningen og lag kampanjeplassene, eller bruk de ferdige plassene.</li>
       <li><b>Planlegg:</b> Skriv inn kampanjene når dere bestiller, f.eks. «Potetgull uke 50-51», og gi dem plasser.</li>
       <li><b>I butikken:</b> Følg handlingsplanen, kryss av og ta bilde av ferdig oppsett.</li>
@@ -633,7 +633,7 @@ let CAN_CACHE = true;
 function status(t){$('#status').textContent=t;}
 const hhmm = d => d.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
 function statusIdle(){
-  if(fileOK) status(`${where()}${lastSaved?' · lagret '+hhmm(lastSaved):''}`);
+  if(fileOK) status(lastSaved ? `Data lagret «${hhmm(lastSaved)}»` : 'Data lastet');
   else if(dir) status('Lagringsmappe ikke tilkoblet – se melding');
   else status(FS_API ? 'Ingen lagringsmappe valgt' : 'Kan ikke lagre i denne nettleseren');
 }
@@ -676,10 +676,10 @@ async function ghApi(path, o={}){
   try{
     return await fetch(`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}${path?'/'+path:''}`,
       {method:o.method||'GET', headers:h, body, cache:'no-store'});
-  }catch(e){ const er = new Error('Ingen kontakt med GitHub – sjekk nettet'); er.name = 'NetworkError'; throw er; }
+  }catch(e){ const er = new Error('Ingen nettforbindelse'); er.name = 'NetworkError'; throw er; }
 }
 function ghErr(r){
-  const m = {401:'Nøkkelen er ugyldig eller utløpt', 403:'Nøkkelen mangler skrivetilgang (Contents: Read and write)', 404:'Fant ikke repoet – sjekk eier, navn og at nøkkelen har tilgang til det'}[r.status] || 'GitHub svarte '+r.status;
+  const m = {401:'Nøkkelen er ugyldig eller utløpt', 403:'Nøkkelen mangler skrivetilgang (Contents: Read and write)', 404:'Fant ikke datalageret – sjekk synk-oppsettet'}[r.status] || 'Lagringen svarte med feil '+r.status;
   const e = new Error(m); e.name = [401,403].includes(r.status) ? 'NotAllowedError' : 'GitHubError'; return e;
 }
 const ghFiles = {}, ghLists = {};
@@ -888,7 +888,7 @@ setTimeout(async()=>{
   if(cached) unpack(cached); else { states[storeId]=S; applyDims(); logBase[storeId]=JSON.stringify(S); }
   if(gh){
     if(CAN_CACHE){ const p = await kvGet('pending'); syncBase = (await kvGet('base')) || {}; if(p){ (p.dirty||[]).forEach(x=>dirty.add(x)); (p.deleted||[]).forEach(x=>deleted.add(x)); dirtyIdx = !!p.dirtyIdx; } }
-    dir = ghDirHandle('', 'GitHub ' + gh.repo); status('Kobler til GitHub …');
+    dir = ghDirHandle('', 'Synk'); status('Kobler til …');
     try{ await openDir(dir); }catch(e){ saveErr = e.message; fileOK = false; }
   } else if(h && FS_API){
     dir = h;
@@ -902,7 +902,7 @@ function fileBar(){
   const b = $('#fileBar');
   if(gh && loaded && (saveErr || !fileOK)){
     b.hidden = false;
-    b.innerHTML = `<b>Ikke synket med GitHub akkurat nå.</b> Endringene dine er lagret på denne enheten og sendes automatisk når forbindelsen er tilbake. <span style="font-size:13px">(${esc(saveErr||'ikke tilkoblet')})</span>
+    b.innerHTML = `<b>Data synker ikke akkurat nå.</b> Endringene dine er lagret på denne enheten og sendes automatisk når forbindelsen er tilbake. <span style="font-size:13px">(${esc(saveErr||'ikke tilkoblet')})</span>
       <div class="row" style="margin-top:8px"><button class="pri" data-f="retry">Prøv igjen nå</button><button data-f="gh">Synk-innstillinger</button></div>`;
     return;
   }
@@ -918,14 +918,14 @@ function fileBar(){
     b.innerHTML = `<b>Fila er åpnet i forhåndsvisningen i Teams/SharePoint – der kan den ikke lagre.</b> Slik åpner du den riktig: I Teams går du til mappa → «Åpne i SharePoint» → «Synkroniser» (eller «Legg til snarvei i Mine filer»). Åpne så mappa i Filutforsker på PC-en og dobbeltklikk Kampanjeplan.html, så åpnes den i Edge. <span style="font-size:13px">(Melding fra Edge: ${esc(sandboxMsg)})</span>
       <div class="row" style="margin-top:8px"><button data-f="view">Åpne Kampanjeplan_data.json for visning</button></div>`;
   } else if(!FS_API){
-    b.innerHTML = `<b>Denne nettleseren kan ikke lagre til den delte mappa.</b> Åpne Kampanjeplan.html fra den synkroniserte OneDrive/Teams-mappa på PC-en (Filutforsker) i Edge eller Chrome. Her kan du bare se på en datafil – eller koble til GitHub-synk, så kan du lagre også her.
-      <div class="row" style="margin-top:8px"><button class="pri" data-f="gh">Koble til GitHub-synk</button><button data-f="view">Åpne Kampanjeplan_data.json for visning</button></div>`;
+    b.innerHTML = `<b>Denne nettleseren kan ikke lagre til den delte mappa.</b> Åpne Kampanjeplan.html fra den synkroniserte OneDrive/Teams-mappa på PC-en (Filutforsker) i Edge eller Chrome. Her kan du bare se på en datafil – eller koble til synk, så kan du lagre også her.
+      <div class="row" style="margin-top:8px"><button class="pri" data-f="gh">Koble til synk</button><button data-f="view">Åpne Kampanjeplan_data.json for visning</button></div>`;
   } else if(dir){
     b.innerHTML = `<b>Lagringsmappe: ${esc(dir.name)}.</b> Nettleseren må få lov til å lagre i mappa hver gang planleggeren åpnes.
       <div class="row" style="margin-top:8px"><button class="pri" data-f="resume">Koble til ${esc(dir.name)}</button><button data-f="open">Velg en annen mappe</button></div>`;
   } else {
     b.innerHTML = `<b>Velg lagringsmappe.</b> Velg den delte OneDrive/Teams-mappa (samme mappe som denne fila). Programmet lager Data/${DATA_NAME} der, og alle endringer lagres automatisk. Har noen allerede startet, hentes kampanjene derfra.
-      <div class="row" style="margin-top:8px"><button class="pri" data-f="open">Velg lagringsmappe</button><button data-f="gh">Bruk GitHub-synk i stedet</button></div>`;
+      <div class="row" style="margin-top:8px"><button class="pri" data-f="open">Velg lagringsmappe</button><button data-f="gh">Bruk synk i stedet</button></div>`;
   }
 }
 
@@ -1929,7 +1929,7 @@ $('#ghForm').addEventListener('submit', async e=>{
     const r = await ghApi('');
     if(!r.ok) throw ghErr(r);
     const j = await r.json();
-    if(!j.private){ gh = prev; err.textContent = 'Repoet er offentlig – da kan hvem som helst lese planene. Gjør det privat på GitHub og prøv igjen.'; return; }
+    if(!j.private){ gh = prev; err.textContent = 'Datalageret er offentlig – da kan hvem som helst lese planene. Gjør det privat og prøv igjen.'; return; }
   }catch(x){ gh = prev; err.textContent = x.message; return; }
   try{ localStorage.setItem(GH_KEY, JSON.stringify(c)); }catch(x){}
   err.textContent = 'Koblet til. Laster inn …';
@@ -2263,7 +2263,7 @@ const HJ = [
   ['nav [data-view=rapport]', 'Rapport', 'Hva er gjort i handlingsplanen, hvem krysset av og når, bilder fra uka – og «Hvordan gjorde vi det sist?». Kan skrives ut som PDF.'],
   ['nav [data-view=plasser]', 'Plasser', 'Oppsett av butikken: tegning, grupper og plasser. Nederst: lagring, sikkerhetskopier og endringslogg.'],
   ['#whoBtn', 'Hvem er du?', 'Navnet ditt vises i endringsloggen og ved avkrysninger. Enheten husker det. Trykk for å bytte, f.eks. på et delt nettbrett.'],
-  ['#syncBtn', 'Synk', 'Kobler appen til GitHub, så alt lagres og deles mellom PC og mobil. Herfra kopierer du også oppsettlenken til nye enheter.'],
+  ['#syncBtn', 'Synk', 'Kobler appen til datalageret, så alt lagres og deles mellom PC og mobil. Herfra kopierer du også oppsettlenken til nye enheter.'],
   ['#fsBtn', 'Fullskjerm', 'Bruker hele vinduet. Esc for å gå ut.'],
   ['#prev, #next', 'Bla', 'Forrige og neste uke. I Oversikt blar du ett år om gangen.'],
   ['#today', 'Denne uka', 'Hopper tilbake til inneværende uke.'],
@@ -2367,7 +2367,7 @@ const HJ = [
   /* --- synk og annet --- */
   ['#ghCopy', 'Oppsettlenke', 'Lenke som kobler en ny PC eller mobil til samme data uten å skrive inn noe. Den inneholder nøkkelen – del den bare med dem som skal ha tilgang.'],
   ['#ghImport', 'Hent inn datafil', 'Erstatter alt med innholdet i en Kampanjeplan_data.json og lagrer det.'],
-  ['#ghOff', 'Koble fra', 'Kobler denne enheten fra synken. Dataene i GitHub blir liggende.'],
+  ['#ghOff', 'Koble fra', 'Kobler denne enheten fra synken. Dataene blir liggende i datalageret.'],
   ['#phDel', 'Slett bilde', 'Sletter bildet for alle.'],
   ['#logOnly', 'Bare denne butikken', 'Skjuler endringer i andre butikker.'],
 ];
@@ -2890,7 +2890,7 @@ $('#fileBar').addEventListener('click', e=>{ const f=e.target.closest('[data-f]'
   if(f==='open') pickFolder(); if(f==='resume') resume(); if(f==='retry'){ if(fileOK) writeFile(); else resume(); } if(f==='view') $('#viewIn').click(); });
 $('#viewIn').onchange = async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   try{ const d=JSON.parse(await f.text()); if(d?.app!=='kampanjeplan') throw 0; unpack(d);
-    if(gh && fileOK){ stores.forEach(s=>dirty.add(s.id)); dirtyIdx = true; resetLogBase(); persist(); status('Hentet inn '+f.name+' – lagres til GitHub'); }
+    if(gh && fileOK){ stores.forEach(s=>dirty.add(s.id)); dirtyIdx = true; resetLogBase(); persist(); status('Hentet inn '+f.name+' – lagres'); }
     else { render(); status('Viser '+f.name+' (endringer lagres ikke)'); } }catch(err){ status('Fant ikke gyldige data i fila'); } };
 $('#editPanel').addEventListener('input', e=>{ const id=e.target.id; if(!/^g(Cols|Rows|Start|Order)$/.test(id)) return;
   const v = +e.target.value;
