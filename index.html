@@ -98,6 +98,9 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 #alnDlg{max-width:100vw;width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:8px;border:0;border-radius:0}
 #alnDlg[open]{display:flex;flex-direction:column;gap:6px}
 #alnDlg h2{margin:0;font-size:20px}
+#imgBar{position:fixed;left:8px;right:8px;bottom:8px;max-width:640px;margin:0 auto;z-index:50;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
+#imgBar span{flex:1 1 100%;font-weight:600}
+#imgBar[hidden]{display:none}
 #alnDlg .aw{flex:1;min-height:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 #alnMap{width:100%;height:100%;touch-action:none;cursor:grab;display:block}
 #alnDlg .ar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -3276,8 +3279,9 @@ async function applyAlign(){
   const sx = o.width/oldW, sy = o.height/oldH, sc = p => { p.x=Math.round(p.x*sx); p.y=Math.round(p.y*sy); p.w=Math.round(p.w*sx); p.h=Math.round(p.h*sy); };
   (S.spots||[]).forEach(sc); (S.hspots||[]).forEach(sc);
   applyDims(); dirtyIdx = true; closeAln(); save(); render();
-  const m = $('#imgMsg'); if(m) m.textContent = 'Ny tegning tilpasset. Trykk «Angre» hvis den ikke ble riktig.';
-  status('Ny tegning tilpasset – «Angre» går tilbake');
+  const m = $('#imgMsg'); if(m) m.textContent = 'Ny tegning tilpasset.';
+  status('Ny tegning tilpasset');
+  showImgBar(undo[undo.length-1]);
 }
 function restoreImg(i){
   const b = imgBaks[i]; if(!b) return; const s = stores.find(x=>x.id===b.id) || cs();
@@ -3324,6 +3328,17 @@ function newDrawing(f){
   if(!hasImg() || !n) return setDrawing(f);
   ask('Ny tegning', `Du har ${n} plasser og soner på den gamle tegningen. Skal den nye tegningen tilpasses den gamle, så plassene havner riktig?`,
     [{label:'Tilpass til gammel tegning', cls:'pri', fn:()=>alignDrawing(f)}, {label:'Bytt uten tilpasning', fn:()=>setDrawing(f)}, {label:'Avbryt'}]);
+}
+
+/* bekreftelseslinje etter bytte: se resultatet, behold eller angre */
+function showImgBar(entry){
+  let bar = $('#imgBar');
+  if(!bar){ bar = document.createElement('div'); bar.id = 'imgBar'; document.body.appendChild(bar); }
+  bar.innerHTML = `<span>Ny tegning er lagt inn. Ser plassene riktige ut?</span><button class="pri" data-ib="keep">Behold</button><button class="ghost" data-ib="undo">Angre – tilbake til gammel</button>`;
+  bar.hidden = false;
+  bar.onclick = e => { const a = e.target.closest('[data-ib]')?.dataset.ib; if(!a) return; bar.hidden = true;
+    if(a==='undo'){ const i = undo.lastIndexOf(entry), o = JSON.parse(entry); if(i>=0) undo.splice(i,1);
+      restoreImg(o.__imgBak); S = normalize(o); sel = null; save(); render(); status('Gammel tegning er satt tilbake'); const m=$('#imgMsg'); if(m) m.textContent='Gammel tegning er satt tilbake.'; } };
 }
 
 /* ---------- Rapport ---------- */
