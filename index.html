@@ -145,7 +145,7 @@ button.sugg{text-align:left;white-space:normal;line-height:1.25;padding:6px 10px
 @media(max-width:600px){#workDlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;border:0}}
 ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:60vh;overflow-y:auto}
 ul.plain li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.loglist li{justify-content:flex-start;align-items:flex-start;font-size:14px}
+ul.plain.loglist li{display:block;font-size:14px;line-height:1.4}ul.plain.loglist li>span{display:block;min-width:0;overflow-wrap:anywhere}ul.plain.loglist li>span.muted{font-size:13px;margin-bottom:2px}
 #logDlg,#bkDlg{max-width:min(720px,96vw)}
 .g-occ .g-track{height:22px;cursor:default}.g-occ .g-wk{font-size:10px;padding-top:4px;color:var(--ink)}
 #planDlg{max-width:min(860px,96vw)}
@@ -158,7 +158,8 @@ ul.plain li{display:flex;gap:10px;justify-content:space-between;align-items:cent
 .kind{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;color:#fff;background:#555}
 .k-Plakat{background:#7048e8}
 .chkrow{gap:16px;flex-wrap:wrap}.chkrow label{flex-direction:row;display:flex;align-items:center;gap:8px;font-weight:600}.chkrow input{width:22px;min-height:22px;margin:0}
-#campMode{display:inline-flex;gap:0}#campMode button{border-radius:0;margin:0}#campMode button:first-child{border-radius:10px 0 0 10px}#campMode button:last-child{border-radius:0 10px 10px 0}
+#campMode{display:inline-flex;gap:0}#campMode button{border-radius:0;margin:0;white-space:nowrap;padding:0 12px}
+@media (max-width:700px){#campSearch{flex:1 1 100%}#campMode{display:flex;flex:1 1 100%}#campMode button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px}}#campMode button:first-child{border-radius:10px 0 0 10px}#campMode button:last-child{border-radius:0 10px 10px 0}
 .ty.park{background:#e9ecef;color:#495057}.ty.open{background:#e6f4ea;color:#1e6b34}.k-Hylle{background:#6b5bd2}
 #planList li.phase{display:block;grid-template-columns:1fr;font-weight:800;background:var(--soft);border:0;padding:8px 10px;margin-top:6px}
 details.adv>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}details.adv>summary::-webkit-details-marker{display:none}
@@ -519,7 +520,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <section id="v-oversikt" hidden>
     <div class="row" style="margin-bottom:8px"><label style="flex:0 1 240px">Gruppe<select id="gfGroup"></select></label><label style="flex:0 1 240px">Kampanjetype<select id="gfType"></select></label></div>
     <div class="row" style="margin-bottom:12px">
-      <p class="muted" style="margin:0">Hele året per plass. Trykk på en tom rad for å legge til en kampanje fra den uka, eller på en kampanje for å endre den.</p>
+      <p class="muted" style="margin:0">Hele året per plass. Trykk på en tom rad for å legge til en kampanje fra den uka, eller på en kampanje for å se detaljer.</p>
     </div>
     <div class="gantt" id="gantt"></div>
   </section>
@@ -629,6 +630,10 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   </div>
   <div class="ar"><button type="button" class="pri" data-al="ok" style="flex:1">Bruk tegningen</button><button type="button" class="ghost" data-al="cancel">Avbryt</button></div>
 </dialog>
+<dialog id="infoDlg"><div style="display:grid;gap:10px">
+  <div id="infoBody"></div>
+  <div class="row"><button type="button" class="pri" id="infoEdit">Endre</button><button type="button" class="ghost" id="infoPlan">Vis i Planlegg</button><span style="flex:1"></span><button type="button" class="ghost" id="infoClose" autofocus>Lukk</button></div>
+</div></dialog>
 <dialog id="askDlg"><form method="dialog" style="display:grid;gap:12px"><h2 id="askTitle" style="margin:0">Plassen er opptatt</h2><p id="askMsg" style="margin:0"></p><div class="row" id="askBtns"></div></form></dialog>
 <dialog id="storeDlg">
   <form id="storeForm" method="dialog">
@@ -642,7 +647,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 </dialog>
 <dialog id="dlg">
   <form id="campForm" method="dialog">
-    <h2 id="dlgTitle">Ny kampanje</h2>
+    <h2 id="dlgTitle" tabindex="-1" autofocus style="outline:none">Ny kampanje</h2>
     <div id="fPickBox" class="pickbox" hidden>
       <label><span id="fPickLabel">Velg kampanje fra lista</span><select id="fPick"></select></label>
       <button type="button" class="pri" id="fPickBtn">Bruk valgt kampanje</button>
@@ -2357,7 +2362,7 @@ $('#spotPanel').addEventListener('click', e=>{
   const rm=e.target.closest('[data-rm]'); if(rm){ const c=S.campaigns.find(x=>x.id===rm.dataset.rm); if(c){ snapshot(); c.spots=c.spots.filter(id=>id!==selSpotView); save(); } }
 });
 $('#gantt').addEventListener('click', e=>{
-  const bar=e.target.closest('[data-edit]'); if(bar) return openCamp(S.campaigns.find(c=>c.id===bar.dataset.edit), {spot:bar.closest('.g-track')?.dataset.spot});
+  const bar=e.target.closest('[data-edit]'); if(bar) return showCampInfo(bar.dataset.edit, bar.closest('.g-track')?.dataset.spot);
   const tr=e.target.closest('.g-track[data-spot]'); if(!tr) return;
   const w=Math.min(weeksIn(cur.y),Math.max(1,Math.floor((e.clientX-tr.getBoundingClientRect().left)/30)+1));
   openCamp(null,{spot:tr.dataset.spot,y:cur.y,w});
@@ -2476,6 +2481,8 @@ const HJ = [
   ['[data-unpark]', 'Hent inn', 'Tar kampanjen tilbake til Aktuelle, så den kan få plass.'],
   ['#fOpen', 'Løpende', 'Kampanjen har ingen sluttdato og står til du avslutter den. Du får ikke spørsmål om forlengelse.'],
   ['#fPark', 'Parkert', 'Kampanjen trenger ingen plass og vises ikke under «Mangler plass».'],
+  ['#infoEdit', 'Endre', 'Åpner skjemaet for kampanjen: navn, uker, type og plasser.'],
+  ['#infoPlan', 'Vis i Planlegg', 'Går til Planlegg med kampanjen valgt, så du kan endre plassene på kartet.'],
   ['#doneToggle', 'Vis ferdige', 'Tar med kampanjer som allerede er avsluttet.'],
   ['#campUndo', 'Angre', 'Angrer siste endring.'],
   ['#csvBtn', 'Eksporter til Excel', 'Laster ned alle kampanjer med plasser som en fil som åpnes i Excel.'],
@@ -3589,6 +3596,31 @@ async function rotateDrawing(cw){
 }
 $('#rotCw').onclick = () => rotateDrawing(true);
 $('#rotCcw').onclick = () => rotateDrawing(false);
+
+
+/* ---------- Kampanjeinfo (Oversikt) ---------- */
+let infoCamp = null, infoSpot = null;
+function showCampInfo(id, spot){
+  const c = S.campaigns.find(x=>x.id===id); if(!c) return; infoCamp = id; infoSpot = spot || null;
+  const st = status3(c), sh = shelfOf(c), ph = photosFor(c.id).slice(0,6);
+  const row = (k,v) => v ? `<div><span class="muted">${k}:</span> ${v}</div>` : '';
+  $('#infoBody').innerHTML = `<h2 style="margin:0;display:flex;gap:10px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;background:${campColor(c)};flex:none"></span>${esc(c.name)}</h2>
+    <div style="display:grid;gap:4px;margin-top:6px">
+      ${row('Periode', `${esc(span(c))} · ${st==='nå'?'<b>pågår</b>':st}`)}
+      ${row('Type', esc(c.type||''))}
+      ${row('Plasser', c.spots.length ? esc(spotSummary(c.spots)) : '<i>ingen</i>')}
+      ${row('Hylle', sh.map(x=>`${esc(zName(zoneById(x.z)))} (${esc(markTxt(x))})`).join(', '))}
+      ${row('Ansvarlig', esc(c.resp||''))}
+      ${row('Notat', esc(c.note||''))}
+      ${c.park||c.open ? `<div>${c.park?'<span class="ty park">parkert</span> ':''}${c.open?'<span class="ty open">løpende</span>':''}</div>` : ''}
+    </div>${ph.length ? thumbs(ph) : ''}`;
+  $('#infoEdit').hidden = STAFF;
+  $('#infoDlg').showModal();
+}
+$('#infoClose').onclick = () => $('#infoDlg').close();
+$('#infoEdit').onclick = () => { const c = S.campaigns.find(x=>x.id===infoCamp); $('#infoDlg').close(); if(c) openCamp(c, infoSpot ? {spot:infoSpot} : {}); };
+$('#infoPlan').onclick = () => { const id = infoCamp; $('#infoDlg').close(); campMode = 'alle'; setView('kampanjer'); pickCamp(id); };
+$('#infoDlg').addEventListener('click', e => { if(e.target.id==='infoDlg') $('#infoDlg').close(); });
 
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
