@@ -531,6 +531,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
           <h2>Butikk</h2>
           <label>Navn<input id="sName" maxlength="60"></label>
           <div class="row"><button id="chgImg">Bytt tegning</button><button class="danger" id="delStore">Slett butikk</button></div>
+          <div class="row" style="align-items:center"><span class="muted">Roter tegningen:</span><button class="ghost" id="rotCcw" aria-label="Roter mot klokka">↺ 90°</button><button class="ghost" id="rotCw" aria-label="Roter med klokka">↻ 90°</button></div>
           <p class="muted" id="imgMsg" style="margin:0">Bilde (PNG/JPG) eller PDF – første side brukes. Plassene skaleres med når du bytter tegning.</p>
         </div>
         <h2>Grupper</h2>
@@ -2481,6 +2482,8 @@ const HJ = [
   ['#archBtn', 'Arkiver', 'Flytter kampanjer som sluttet for over et halvt år siden til en egen arkivfil. Datafila blir mindre og raskere. Bildene og historikken vises fortsatt i Forrige gang og Inspirasjon.'],
   ['#ghStaff', 'Lenke for ansatte', 'Gir en lenke som bare viser I butikken, Hylle, Inspirasjon og Rapport. Ansatte kan krysse av og ta bilder, men ikke endre plasser eller kampanjer. Lenken inneholder tilgangen – del den bare internt.'],
   ['[data-hywork]', 'Arbeidsmodus', 'Én hylle om gangen i stor skrift – fint på mobilen når du henger opp slips og plakater.'],
+  ['#rotCw', 'Roter tegningen', 'Snur tegningen 90° med klokka – alle kampanjeplasser og hyllesoner følger med. Angre går tilbake.'],
+  ['#rotCcw', 'Roter tegningen', 'Snur tegningen 90° mot klokka – alle kampanjeplasser og hyllesoner følger med. Angre går tilbake.'],
   ['#hyMerge', 'Slå sammen like', 'Hyllesoner som ligger inntil hverandre og har samme navn blir én sone. Kampanjer på sonene flyttes med. Kan angres.'],
   ['#reolBtn', 'Finn reolseksjoner', 'Dra en firkant rundt én reol (uten endene). Appen finner lengdene. Skriv kategorien ved lengden der den starter – den gjelder til neste kategori. Lagre gir én hyllesone per kategori.'],
   ['#reolBox', 'Reolseksjoner', 'Lengdene er nummerert fra bunnen (eller fra venstre). Feil antall? Skriv riktig antall lengder. «Bytt retning» snur nummereringen.'],
@@ -3523,6 +3526,32 @@ function renderInspo(){
 }
 $('#inspoQ').addEventListener('input', e=>{ inspoQ = e.target.value; renderInspo(); });
 $('#inspoStar').addEventListener('change', e=>{ inspoStar = e.target.checked; renderInspo(); });
+
+/* ---------- Roter tegningen 90° med alle plasser og hyllesoner ---------- */
+async function rotateDrawing(cw){
+  if(!hasImg()) return status('Ingen tegning å rotere.');
+  const img = await loadUrl(imgUrl()), W = img.naturalWidth, H = img.naturalHeight;
+  const c = document.createElement('canvas'); c.width = H; c.height = W;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,H,W);
+  x.translate(H/2, W/2); x.rotate((cw?1:-1)*Math.PI/2); x.drawImage(img, -W/2, -H/2);
+  let blob = await new Promise(r=>c.toBlob(r,'image/png'));
+  if(!blob || blob.size>2e6) blob = await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+  const s = cs(), oW = VW, oH = VH, k = W/oW;            /* plankoordinater = bildepiksler / k */
+  imgBaks.push({id:s.id, data:images[s.id], img:s.img, w:s.w, h:s.h, ptext:s.ptext});
+  undo.push(JSON.stringify({...unsw(S), __imgBak: imgBaks.length-1})); if(undo.length>40) undo.shift();
+  images[s.id] = await new Promise(r=>{const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(blob);});
+  if(localUrls[s.id]) URL.revokeObjectURL(localUrls[s.id]); delete localUrls[s.id];
+  s.img = 'local'; s.w = Math.round(oH*k); s.h = Math.round(oW*k);
+  const nW = oH, nH = oW;   /* ny tegning i plankoordinater før skalering */
+  const P = (px,py) => cw ? [nW-py, px] : [py, nH-px];
+  const R = p => { const [a,b] = P(p.x, p.y), [c2,d] = P(p.x+p.w, p.y+p.h); p.x = Math.round(Math.min(a,c2)*k); p.y = Math.round(Math.min(b,d)*k); const w = Math.abs(c2-a)*k, h = Math.abs(d-b)*k; p.w = Math.round(w); p.h = Math.round(h); };
+  (S.spots||[]).forEach(R); (S.hspots||[]).forEach(R);
+  if(s.ptext) s.ptext = s.ptext.map(t => { const [ox,oy] = P(t.ox,t.oy), [cx,cy] = P(t.cx,t.cy); return {...t, ox:Math.round(ox*k), oy:Math.round(oy*k), cx:Math.round(cx*k), cy:Math.round(cy*k), dx:cw?-t.dy:t.dy, dy:cw?t.dx:-t.dx, w:Math.round(t.w*k), h:Math.round(t.h*k)}; });
+  applyDims(); dirtyIdx = true; sel = null; save(); render();
+  status(`Tegningen er rotert ${cw?'med':'mot'} klokka – «Angre» går tilbake`);
+}
+$('#rotCw').onclick = () => rotateDrawing(true);
+$('#rotCcw').onclick = () => rotateDrawing(false);
 
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
