@@ -69,7 +69,7 @@ body.space .scroller svg.map{cursor:grab}
 svg.map{display:block;width:100%;height:auto;touch-action:pan-x pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 svg.map.draw{cursor:crosshair}
 svg.map.reolarm, svg.map.reolarm .spot{cursor:crosshair}
-body:not(.hylag) #reolBtn{display:none}
+body:not(.hylag) #reolBtn, body:not(.hylag) #hyMerge{display:none}
 #reolBox{position:fixed;left:8px;right:8px;bottom:8px;max-width:760px;margin:0 auto;z-index:40;background:#fff;border:2px solid #6b5bd2;border-radius:12px;padding:10px;max-height:46vh;overflow:auto;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
 body.reolopen{padding-bottom:50vh}
 #reolBox .rhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
@@ -542,6 +542,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
             <span class="layer" role="group" aria-label="Lag"><button type="button" class="mini" data-layer="0">Kampanjeplasser</button><button type="button" class="mini" data-layer="1">Hylle</button></span>
             <button class="pri" id="drawBtn" aria-pressed="false">Tegn ny</button>
             <button class="ghost" id="reolBtn" aria-pressed="false">Finn reolseksjoner</button>
+            <button class="ghost" id="hyMerge">Slå sammen like</button>
             <button class="ghost" id="undoBtn">Angre</button>
             <label title="Lik størrelse og justering mot andre plasser"><input type="checkbox" id="snapChk"> Snap</label>
             <button class="ghost" data-z="-1" aria-label="Zoom ut">−</button>
@@ -2448,6 +2449,7 @@ const HJ = [
   ['#gantt', 'Tidslinje', 'Én rad per plass gjennom året. Trykk på en kampanje for å endre den, eller på en tom del av en rad for ny kampanje fra den uka. «Belegg» viser andel plasser i bruk.'],
   /* --- Plasser --- */
   ['#hyReol', 'Finn reolseksjoner', 'Åpner Plasser med hyllelaget, klar til å markere en reol. Zoom inn og dra en firkant rundt reolen.'],
+  ['#hyMerge', 'Slå sammen like', 'Hyllesoner som ligger inntil hverandre og har samme navn blir én sone. Kampanjer på sonene flyttes med. Kan angres.'],
   ['#reolBtn', 'Finn reolseksjoner', 'Dra en firkant rundt én reol (uten endene). Appen finner lengdene. Skriv kategorien ved lengden der den starter – den gjelder til neste kategori. Lagre gir én hyllesone per kategori.'],
   ['#reolBox', 'Reolseksjoner', 'Lengdene er nummerert fra bunnen (eller fra venstre). Feil antall? Skriv riktig antall lengder. «Bytt retning» snur nummereringen.'],
   ['[data-layer]', 'Kampanjeplasser eller hylle', 'Velg hva du tegner: kampanjeplasser eller hyllesoner (reoler). Hyllesonene vises bare i Hylle-fanen.'],
@@ -2989,11 +2991,15 @@ function reolMods(){
   const sides = R.two ? [[R.lo, R.mid], [R.mid, R.hi]] : [[R.lo, R.hi]];
   return sides.map(([s0,s1]) => segs.map(([l0,l1]) => R.vert ? {x:s0, y:l0, w:s1-s0, h:l1-l0} : {x:l0, y:s0, w:l1-l0, h:s1-s0}));
 }
+const nm2 = (cur, m, i) => { cur.to = i; cur.x=Math.min(cur.x,m.x); cur.y=Math.min(cur.y,m.y); cur.x2=Math.max(cur.x2,m.x+m.w); cur.y2=Math.max(cur.y2,m.y+m.h); };
+/* arvet navn per lengde: tomt felt fortsetter kategorien over */
+const reolInherit = si => { let cur = ''; return (reolMods()[si]||[]).map((_,i) => { const nm = (reol.names[si]?.[i]||'').trim(); if(nm) cur = nm; return nm ? '' : cur; }); };
 function reolSections(){
   const mods = reolMods(), out = [];
   mods.forEach((side, si) => { let cur = null;
     side.forEach((m, i) => { const nm = (reol.names[si]?.[i] || '').trim();
-      if(nm){ cur = {name:nm, side:si, from:i, to:i, x:m.x, y:m.y, x2:m.x+m.w, y2:m.y+m.h}; out.push(cur); }
+      if(nm && cur && nm.toLowerCase()===cur.name.toLowerCase()) nm2(cur, m, i);
+      else if(nm){ cur = {name:nm, side:si, from:i, to:i, x:m.x, y:m.y, x2:m.x+m.w, y2:m.y+m.h}; out.push(cur); }
       else if(cur){ cur.to = i; cur.x=Math.min(cur.x,m.x); cur.y=Math.min(cur.y,m.y); cur.x2=Math.max(cur.x2,m.x+m.w); cur.y2=Math.max(cur.y2,m.y+m.h); }
     }); });
   return out.map(q => ({...q, w:q.x2-q.x, h:q.y2-q.y}));
@@ -3050,20 +3056,22 @@ function renderReolBox(){
   const known = [...new Set(S.spots.map(z=>z.num).filter(v=>/[a-zæøå]/i.test(v||'')))].sort();
   const sideName = si => reol.two ? (reol.vert ? ['Venstre side','Høyre side'] : ['Øvre side','Nedre side'])[si] : 'Reolen';
   const dirTxt = reol.vert ? (reol.flip ? 'fra toppen' : 'fra bunnen') : (reol.flip ? 'fra høyre' : 'fra venstre');
-  const col = si => { const rows = mods[si].map((m,i)=>`<label class="rrow"><span>${i+1}</span><input data-rn="${si}:${i}" list="reolNames" value="${esc(reol.names[si]?.[i]||'')}" placeholder="${i===0?'kategori':'—'}"></label>`);
+  const inh = mods.map((_,si) => reolInherit(si));
+  const col = si => { const rows = mods[si].map((m,i)=>`<label class="rrow"><span>${i+1}</span><input data-rn="${si}:${i}" list="reolNames" value="${esc(reol.names[si]?.[i]||'')}" placeholder="${inh[si][i] ? '↳ '+esc(inh[si][i]) : 'kategori'}"></label>`);
     if(reol.vert && !reol.flip) rows.reverse();
     return `<div class="rcol"><b>${sideName(si)}</b>${rows.join('')}</div>`; };
   box.innerHTML = `<div class="rhead"><b>Reolseksjoner</b><span class="muted">${n ? `Fant ${n} lengder · ${reol.two?'2 sider':'1 side'} · nummerert ${dirTxt}` : 'Fant ingen lengder – skriv antall under, eller marker tettere rundt reolen.'}</span></div>
     <div class="row rtools"><label>Lengder <input type="number" id="reolN" min="1" max="40" value="${n||''}" style="width:64px"></label>
       <label><input type="checkbox" id="reolTwo" ${reol.two?'checked':''}> To sider</label>
       <button type="button" class="ghost mini" id="reolFlip">Bytt retning</button></div>
-    <p class="muted" style="margin:4px 0">${reol.auto>0 ? `Fylte inn ${reol.auto} kategori${reol.auto>1?'er':''} fra teksten i PDF-en – sjekk og rett. ` : reol.auto===0 ? 'Fant ingen kategoritekst i PDF-en ved denne reolen. ' : ''}Skriv kategorien der den <b>starter</b>. Den gjelder til neste kategori.${reol.auto==null ? ' <i>Tips: last opp tegningen som PDF (Bytt tegning → Tilpass), så fylles kategoriene ut automatisk hvis PDF-en har tekst.</i>' : ''}</p>
+    <p class="muted" style="margin:4px 0">${reol.auto>0 ? `Fylte inn ${reol.auto} kategori${reol.auto>1?'er':''} fra teksten i PDF-en – sjekk og rett. ` : reol.auto===0 ? 'Fant ingen kategoritekst i PDF-en ved denne reolen. ' : ''}Skriv kategorien der den <b>starter</b> – tomme felt fortsetter kategorien over (↳). Samme navn flere ganger blir én sone.${reol.auto==null ? ' <i>Tips: last opp tegningen som PDF (Bytt tegning → Tilpass), så fylles kategoriene ut automatisk hvis PDF-en har tekst.</i>' : ''}</p>
     <div class="rcols">${mods.map((_,si)=>col(si)).join('')}</div>
     <datalist id="reolNames">${known.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
     ${old.length?`<label style="margin-top:6px"><input type="checkbox" id="reolRepl" ${reol.repl!==false?'checked':''}> Erstatt ${old.length} eksisterende sone${old.length>1?'r':''} i området</label>`:''}
     <div class="row" style="margin-top:8px"><button class="pri" id="reolSave" ${secs.length?'':'disabled'}>Lagre ${secs.length} soner</button><button class="ghost" id="reolCancel">Avbryt</button></div>`;
 }
-function reolRefresh(){ const m = $('#mapEdit'), g = m.querySelector('#reolPrev'); if(g) g.innerHTML = reolPreview(); else renderEdit(); const sv = $('#reolSave'); const n = reolSections().length; if(sv){ sv.disabled = !n; sv.textContent = `Lagre ${n} soner`; } }
+function reolRefresh(){ if(reol) document.querySelectorAll('#reolBox [data-rn]').forEach(el => { const [si,i] = el.dataset.rn.split(':').map(Number), h = reolInherit(si)[i]; el.placeholder = h ? '↳ '+h : 'kategori'; });
+  const m = $('#mapEdit'), g = m.querySelector('#reolPrev'); if(g) g.innerHTML = reolPreview(); else renderEdit(); const sv = $('#reolSave'); const n = reolSections().length; if(sv){ sv.disabled = !n; sv.textContent = `Lagre ${n} soner`; } }
 
 $('#reolBtn').addEventListener('click', () => { reolSetArm(!reolArm); render(); if(reolArm) status('Zoom inn på reolen og dra en firkant rundt den (uten endene).'); });
 $('#hyReol').addEventListener('click', () => { hLayer = true; setView('plasser'); reolSetArm(true); render(); status('Zoom inn på reolen og dra en firkant rundt den (uten endene).'); });
@@ -3120,6 +3128,33 @@ $('#reolBox').addEventListener('click', e => {
     for(const q of secs) S.spots.push({id:uid(), group:curGroup, num:q.name, x:Math.round(q.x+gap), y:Math.round(q.y+gap), w:Math.round(q.w-2*gap), h:Math.round(q.h-2*gap)});
     status(`La til ${secs.length} hyllesoner`); reol = null; save(); render();
   }
+});
+
+/* Slå sammen like: nabosoner med samme navn i samme gruppe blir én sone */
+function mergePlan(){
+  const F = VW/1465, tol = 14*F, Z = S.spots.map(z=>({...z, ids:[z.id]})), out = [];
+  const key = z => z.group+'|'+String(z.num||'').trim().toLowerCase();
+  const near = (a,b) => { const gx = Math.max(a.x, b.x) - Math.min(a.x+a.w, b.x+b.w), gy = Math.max(a.y, b.y) - Math.min(a.y+a.h, b.y+b.h);
+    const sameCol = Math.abs(a.x-b.x)<tol && Math.abs(a.x+a.w-b.x-b.w)<tol && gy<tol, sameRow = Math.abs(a.y-b.y)<tol && Math.abs(a.y+a.h-b.y-b.h)<tol && gx<tol;
+    return sameCol || sameRow; };
+  let changed = true;
+  while(changed){ changed = false;
+    for(let i=0;i<Z.length && !changed;i++) for(let j=i+1;j<Z.length;j++){ const a = Z[i], b = Z[j];
+      if(!String(a.num||'').trim() || key(a)!==key(b) || !near(a,b)) continue;
+      const x = Math.min(a.x,b.x), y = Math.min(a.y,b.y); Object.assign(a, {x, y, w:Math.max(a.x+a.w,b.x+b.w)-x, h:Math.max(a.y+a.h,b.y+b.h)-y}); a.ids.push(...b.ids); Z.splice(j,1); changed = true; break; } }
+  return Z;
+}
+$('#hyMerge').addEventListener('click', () => {
+  const Z = mergePlan(), m = Z.filter(z=>z.ids.length>1);
+  if(!m.length){ status('Fant ingen like nabosoner å slå sammen.'); return; }
+  const txt = m.map(z=>`${z.num} (${z.ids.length} → 1)`).join(', ');
+  ask('Slå sammen like', `Slår sammen ${txt}. Kampanjer på sonene flyttes med.`, [{label:'Slå sammen', cls:'pri', fn:()=>{
+    snapshot(); const map = {};
+    Z.forEach(z => z.ids.forEach(id => map[id] = z.ids[0]));
+    S.spots = Z.map(({ids, ...z}) => ({...z, id:ids[0], x:Math.round(z.x), y:Math.round(z.y), w:Math.round(z.w), h:Math.round(z.h)}));
+    S.campaigns.forEach(c => { if(!c.shelf) return; const seen = {};
+      c.shelf = c.shelf.map(x => ({...x, z:map[x.z]||x.z})).filter(x => { const o = seen[x.z]; if(o){ o.slips = Math.max(o.slips||0, x.slips||0) || undefined; o.plakat = Math.max(o.plakat||0, x.plakat||0) || undefined; return false; } seen[x.z] = x; return true; }); });
+    sel = null; save(); render(); status(`Slo sammen ${m.length} kategori${m.length>1?'er':''}`); }}, {label:'Avbryt'}]);
 });
 
 /* ---------- Ny tegning tilpasset den gamle (PDF/bilde) ---------- */
