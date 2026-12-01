@@ -156,6 +156,17 @@ ul.plain li{display:flex;gap:10px;justify-content:space-between;align-items:cent
 .plan li.done{opacity:.55}.plan li.done b{text-decoration:line-through}
 .plan .rm{color:var(--warn);font-weight:600}
 .kind{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;color:#fff;background:#555}
+.k-Plakat{background:#7048e8}.k-Hylle{background:#6b5bd2}
+#planList li.phase{display:block;grid-template-columns:1fr;font-weight:800;background:var(--soft);border:0;padding:8px 10px;margin-top:6px}
+details.adv>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::before{content:'▸';font-size:18px}details.adv[open]>summary::before{content:'▾'}
+#phStars{align-items:center;gap:4px;font-size:15px}#phStars .star{min-height:40px;min-width:40px;padding:0;font-size:24px;color:#c8ccca;background:none;border:0}#phStars .star.on{color:#f5b800}
+.thumbs img.st{outline:3px solid #f5b800;outline-offset:1px}
+.inspo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.inspo-grid figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.inspo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in;background:#e3e7e5}
+.inspo-grid figcaption{padding:6px 8px;font-size:14px;line-height:1.3}.inspo-grid .stars{color:#f5b800}
+body.staff nav [data-view=kampanjer],body.staff nav [data-view=oversikt],body.staff nav [data-view=plasser],body.staff #newCamp,body.staff #ghStaff,body.staff #ghOff,body.staff #ghImport,body.staff [data-hyedit],body.staff [data-gomiss],body.staff [data-edit],body.staff [data-move],body.staff [data-rm],body.staff [data-cap],body.staff #campUndo{display:none!important}
 .k-Bytt{background:#1c7ed6}.k-Rydd{background:#868e96}.k-Bygg{background:#2f9e44}.kind.k-Plakater{background:#b8860b}.k-Egen{background:#c9a400;color:#111}
 .help{display:none;border:1.5px solid #c9a400;background:light-dark(#fff8d6,#2a2506);color:var(--ink);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:15px}
 .help h3{margin:0 0 6px;font-size:17px}.help ul,.help ol{margin:0;padding-left:20px;display:grid;gap:4px}.help p{margin:8px 0 0}
@@ -268,8 +279,9 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     <button data-view="kampanjer">Planlegg</button>
     <button data-view="hylle">Hylle</button>
     <button data-view="oversikt">Oversikt</button>
+    <button data-view="inspo">Inspirasjon</button>
     <button data-view="rapport">Rapport</button>
-    <button data-view="plasser">Plasser</button>
+    <button data-view="plasser" title="Oppsett: plasser, tegning, hyllesoner og lagring">⚙ Oppsett</button>
   </nav>
   <span id="status">Laster …</span>
   <button class="ghost" id="whoBtn" title="Hvem endrer – vises i endringsloggen og ved avkrysninger">👤</button>
@@ -324,6 +336,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     </div>
     <div id="ghShare" hidden style="display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px">
       <button type="button" class="ghost" id="ghCopy">Kopier oppsettlenke</button>
+      <button type="button" class="ghost" id="ghStaff" title="Lenke som bare åpner I butikken, Hylle, Inspirasjon og Rapport – ansatte kan krysse av og ta bilder, men ikke endre plasser eller kampanjer">Kopier lenke for ansatte</button>
       <p class="muted" style="margin:0">Åpne lenken på mobilen eller en annen PC, så kobles den til uten å skrive inn noe. Lenken inneholder nøkkelen – del den bare med dem som skal ha tilgang.</p>
       <button type="button" class="ghost" id="ghImport">Hent inn datafil (.json) …</button>
       <p class="muted" style="margin:0">Erstatter alt med innholdet i en Kampanjeplan_data.json eller kopi, og lagrer det.</p>
@@ -474,6 +487,16 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   </section>
 
   <!-- RAPPORT -->
+  <section id="v-inspo" hidden>
+    <div class="row" style="align-items:center;gap:12px;margin-bottom:12px">
+      <h2 style="margin:0">Inspirasjon</h2>
+      <input id="inspoQ" type="search" placeholder="Søk: Toro, jul, kjøl …" style="flex:1 1 220px;max-width:420px">
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="inspoStar"> Bare ★</label>
+      <span class="muted" id="inspoInfo"></span>
+    </div>
+    <p class="muted" style="margin:0 0 10px">Alle bilder av eksponeringer, også arkiverte. Stjernemerkede vises først – åpne et bilde for å gi stjerner.</p>
+    <div class="inspo-grid" id="inspoGrid"></div>
+  </section>
   <section id="v-rapport" class="rep" hidden>
     <div id="repPlan" class="panel"></div>
     <div class="rep2">
@@ -517,20 +540,21 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
         <div class="panel" id="editPanel">
           <p class="muted" style="margin:0">Trykk «Tegn ny» og dra på kartet for å lage en plass. Trykk på en plass for å velge, dra for å flytte, dra i hjørnet for å endre størrelse. Piltaster flytter, Delete sletter.</p>
         </div>
-        <div class="panel">
-          <h2>Nummerering</h2>
+        <details class="panel adv">
+          <summary><h2 style="margin:0">Avansert</h2><span class="muted">nummerering, lik størrelse, finn plasser</span></summary>
           <p class="muted" style="margin:0">Nummererer valgt gruppe på nytt i leserekkefølge (ovenfra og ned, venstre mot høyre).</p>
           <button id="renumber">Nummerer valgt gruppe</button>
           <button id="equalize">Lik størrelse i valgt gruppe</button>
           <button id="autoBtn">Finn plasser automatisk</button>
           <p class="muted" style="margin:0">Leter etter fargede felt på tegningen og legger til de som ikke allerede er plasser.</p>
           <p class="err" id="detMsg2"></p>
-        </div>
+        </details>
         <div class="panel">
           <h2>Lagring</h2>
           <p class="muted" style="margin:0" id="fileInfo"></p>
           <div class="row"><button class="ghost" id="swapFile">Bytt lagringsmappe</button><button class="ghost" id="dlCopy">Last ned kopi</button></div>
           <div class="row"><button class="ghost" id="bkBtn">Sikkerhetskopier</button><button class="ghost" id="logBtn">Endringslogg</button></div>
+          <p class="muted" id="archInfo" style="margin:0"></p><button class="ghost" id="archBtn" hidden>Arkiver gamle kampanjer</button>
           <label>Ditt navn (vises i endringsloggen)<input id="userName" maxlength="40" placeholder="F.eks. Runar"></label>
           <p class="err" id="jsonMsg"></p>
           <button class="danger" id="resetSpots">Slett alle plasser</button>
@@ -583,7 +607,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <div class="row wkbtns"><button type="button" class="ghost" id="wkPrev">‹ Forrige</button><button type="button" class="ghost" id="wkPhoto">Legg til bilde</button><button type="button" class="ghost" id="wkNext">Neste ›</button></div>
   <button type="button" class="pri" id="wkDone" style="min-height:60px;font-size:20px">Ferdig ✓</button>
 </form></dialog>
-<dialog id="photoDlg"><form method="dialog" style="display:grid;gap:10px"><img id="phImg" alt="" style="width:100%;border-radius:10px"><p id="phCap" class="muted" style="margin:0"></p><div class="row"><button type="button" class="danger" id="phDel">Slett bilde</button><span style="flex:1"></span><button type="button" class="ghost" id="phClose">Lukk</button></div></form></dialog>
+<dialog id="photoDlg"><form method="dialog" style="display:grid;gap:10px"><img id="phImg" alt="" style="width:100%;border-radius:10px"><p id="phCap" class="muted" style="margin:0"></p><div id="phStars" class="row"></div><div class="row"><button type="button" class="danger" id="phDel">Slett bilde</button><span style="flex:1"></span><button type="button" class="ghost" id="phClose">Lukk</button></div></form></dialog>
 <dialog id="bkDlg"><form method="dialog" style="display:grid;gap:10px"><h2 style="margin:0">Sikkerhetskopier</h2><p class="muted" style="margin:0">Lages automatisk én gang per dag i Data/Sikkerhetskopi. De 30 siste beholdes.</p><ul id="bkList" class="plain"></ul><div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="bkClose">Lukk</button></div></form></dialog>
 <dialog id="logDlg"><form method="dialog" style="display:grid;gap:10px"><h2 style="margin:0">Endringslogg</h2><label style="flex-direction:row;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="logOnly" checked style="width:20px;min-height:20px"> Bare denne butikken</label><ul id="logList" class="plain loglist"></ul><div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="logClose">Lukk</button></div></form></dialog>
 <dialog id="alnDlg">
@@ -961,6 +985,7 @@ async function openDir(d){
   fh = await sub.getFileHandle(DATA_NAME, {create:true});
   if(CAN_CACHE && !d.isGH) kvSet('dir', d);
   await loadFromFile();
+  setTimeout(loadArch, 0);
 }
 function pickErr(e){ if(e.name==='AbortError') return; if(/sandbox/i.test(e.message||'')){ sandboxHit=true; sandboxMsg=e.message||''; fileBar(); window.scrollTo(0,0); return; } saveErr=`${e.name||'Feil'}: ${e.message||e}`; fileBar(); }
 async function pickFolder(){ let d; try{ d = await window.showDirectoryPicker({mode:'readwrite'}); }catch(e){ return pickErr(e); } try{ await openDir(d); }catch(e){ saveErr = `${e.name}: ${e.message}`; fileOK=false; fileBar(); } }
@@ -1285,14 +1310,14 @@ function spotSummary(ids){ const by = new Map(); for(const s of ids.map(spotById
 function textColor(hex){const n=parseInt(hex.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>140?'#111':'#fff';}
 
 /* ---------- Visning ---------- */
-function setView(v){ setTimeout(relabelAll, 0);
+function setView(v){ if(STAFF && !STAFF_VIEWS.includes(v)) v = 'uke'; setTimeout(relabelAll, 0);
   document.body.dataset.view = v;
   if(typeof moveMode!=='undefined' && moveMode) stopMove();
   view = v; sel = null;
   for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.view===v?'page':'false');
-  for(const id of ['uke','kampanjer','hylle','oversikt','rapport','plasser']) $('#v-'+id).hidden = id!==v;
-  $('#weekbar').hidden = v==='plasser' || v==='kampanjer';
-  $('#newCamp').hidden = v==='uke' || v==='rapport' || v==='hylle';
+  for(const id of ['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo']) $('#v-'+id).hidden = id!==v;
+  $('#weekbar').hidden = v==='plasser' || v==='inspo';
+  $('#newCamp').hidden = v==='uke' || v==='rapport' || v==='hylle' || v==='inspo' || STAFF;
   $('#planBtn').hidden = $('#printBtn').hidden = v==='hylle';
   $('#planBtn').classList.toggle('pri', v==='uke'); $('#planBtn').classList.toggle('ghost', v!=='uke');
   if(full) setTimeout(()=>fit(true),0);
@@ -1317,6 +1342,8 @@ function render(){
   if(view==='kampanjer') renderCamps();
   if(view==='hylle') renderHylle();
   if(view==='rapport') renderReport();
+  if(view==='inspo') renderInspo();
+  if(view==='plasser') renderArchInfo();
   if(full) fit(false);
 }
 
@@ -1657,7 +1684,7 @@ function renderCamps(){
       <span class="tag" style="background:${campColor(c)};color:#fff">${c.spots.length}</span>
       <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}<br><span class="s">${esc(span(c))}${extTxt(c)}${shelfOf(c).length?` · <span class="camp-hy">🏷 ${shelfOf(c).length} hylle${shelfOf(c).length===1?'':'r'}</span>`:''} · ${st==='nå'?'<b>pågår</b>':st}${c.note?' · '+esc(c.note):''}</span></span>
       <span class="acts">${c.id===selCamp?'<button class="ghost mini mapjump" data-map>Vis på kart ↓</button>':''}<button class="ghost mini" data-hy="${esc(c.id)}" aria-label="Hylle for ${esc(c.name)}">🏷 Hylle</button><button class="ghost mini" data-e="${esc(c.id)}" aria-label="Endre ${esc(c.name)}">Endre</button><button class="mini del${armedDel===c.id?' armed':''}" data-d="${esc(c.id)}" aria-label="Slett ${esc(c.name)}">${armedDel===c.id?`Har ${c.spots.length} plass${c.spots.length===1?'':'er'} – slett likevel?`:'Slett'}</button></span></li>`; };
-  $('#campList').innerHTML = list.length ? groups.map(g=>`<li class="grp ${g.cls}${g.wk&&!selCamp&&g.wk===planWk.y+'-'+planWk.w?' cur':''}"${g.wk?` data-wk="${g.wk}" title="Vis uka på kartet"`:''}>${esc(g.h)}${g.wk?' <span class="muted" style="font-weight:400;font-size:13px">· vis på kartet</span>':''}</li>` + g.items.map(item).join('')).join('')
+  $('#campList').innerHTML = list.length ? groups.map(g=>`<li class="grp ${g.cls}${g.wk&&!selCamp&&g.wk===cur.y+'-'+cur.w?' cur':''}"${g.wk?` data-wk="${g.wk}" title="Vis uka på kartet"`:''}>${esc(g.h)}${g.wk?' <span class="muted" style="font-weight:400;font-size:13px">· vis på kartet</span>':''}</li>` + g.items.map(item).join('')).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.campaigns.length?'Ingen treff.':'Ingen kampanjer ennå. Skriv f.eks. «Potetgull uke 50-51» over og trykk Enter.'}</span></li>`;
   renderAssign();
 }
@@ -1666,11 +1693,10 @@ function renderAssign(){
   $('#mapKamp').setAttribute('viewBox',`0 0 ${VW} ${VH}`);
   renderSuggest(c);
   if(!c){
-    const pw = planWk, used = S.spots.filter(s=>campsAt(s.id, pw.y, pw.w).length).length, isNow = K(pw.y,pw.w)===K(now.y,now.w);
+    const pw = cur, used = S.spots.filter(s=>campsAt(s.id, pw.y, pw.w).length).length, isNow = K(pw.y,pw.w)===K(now.y,now.w);
     const mon = mondayOf(pw.y,pw.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
     const nAct = S.campaigns.filter(o=>active(o, pw.y, pw.w)).length;
-    head.innerHTML = `<div class="row pwbar" style="align-items:center;gap:6px"><button type="button" class="ghost" data-pw="-1" aria-label="Forrige uke">‹</button><b class="pwk">Uke ${pw.w}${pw.y!==now.y?' '+pw.y:''}</b><button type="button" class="ghost" data-pw="1" aria-label="Neste uke">›</button><span class="muted">${fmt(mon)} – ${fmt(sun)}</span>${isNow?'':'<button type="button" class="ghost mini" data-pw="0">Denne uka</button>'}</div>
-      <p style="margin:6px 0 0"><b>${nAct} kampanje${nAct===1?'':'r'} på ${used} av ${S.spots.length} plasser.</b> <span class="muted">Trykk på en plass for å åpne kampanjen som står der, eller på en ledig plass for ny kampanje fra uke ${pw.w}. Velg en kampanje i lista for å tildele plasser.</span></p>`;
+    head.innerHTML = `<p style="margin:6px 0 0"><b>${nAct} kampanje${nAct===1?'':'r'} på ${used} av ${S.spots.length} plasser.</b> <span class="muted">Trykk på en plass for å åpne kampanjen som står der, eller på en ledig plass for ny kampanje fra uke ${pw.w}. Velg en kampanje i lista for å tildele plasser.</span></p>`;
     $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{ const l = campsAt(s.id, pw.y, pw.w); return l.length ? spotSvg(s,{on:true, fill:campColor(l[0]), fills:l.map(campColor), label:''}) : spotSvg(s,{}); }).join('');
     drawLabels($('#mapKamp'), campLabelItems(S.campaigns.filter(o=>active(o, pw.y, pw.w))));
     $('#assignTools').hidden = false; $('#assignTools').classList.add('nosel'); $('#prevBox').hidden = true; return;
@@ -1898,7 +1924,7 @@ function photoSrc(p){
 }
 const PH_EMPTY = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23e3e7e5'/%3E%3Cpath d='M18 44l10-12 8 9 6-7 6 10z' fill='%239aa3a0'/%3E%3Ccircle cx='24' cy='24' r='5' fill='%239aa3a0'/%3E%3C/svg%3E";
 let refreshT = null;
-function refreshPhotos(){ clearTimeout(refreshT); refreshT = setTimeout(()=>{ if(view==='uke') renderSpotPanel(); if($('#workDlg').open) renderWork(); if($('#photoDlg').open && viewPh) showPhoto(viewPh, true); }, 50); }
+function refreshPhotos(){ clearTimeout(refreshT); refreshT = setTimeout(()=>{ if(view==='uke') renderSpotPanel(); if(view==='inspo') renderInspo(); if($('#workDlg').open) renderWork(); if($('#photoDlg').open && viewPh) showPhoto(viewPh, true); }, 50); }
 async function migratePhotos(){   /* flytt bilder som ligger i datafila ut i Data/Bilder */
   if(!dir || !fileOK) return;
   states[storeId] = S; let moved = 0;
@@ -1936,10 +1962,10 @@ async function addPhoto(f){
     return true;
   }catch(err){ status('Kunne ikke lese bildet.'); return false; }
 }
-const photosFor = (campId, spotId) => (S.photos||[]).filter(p=>p.camp===campId && (!spotId || p.spots.includes(spotId)));
-function thumbs(list){ return list.length ? `<div class="thumbs">${list.map(p=>`<img src="${photoSrc(p)||PH_EMPTY}" alt="Bilde ${esc(new Date(p.date).toLocaleDateString('nb-NO'))}" title="${photoMissing.has(p.id)?'Bildet finnes ikke i Data/Bilder ennå (ikke synkronisert?)':''}" data-ph="${esc(p.id)}">`).join('')}</div>` : ''; }
+const photosFor = (campId, spotId) => allPhotos().filter(p=>p.camp===campId && (!spotId || p.spots.includes(spotId))).sort(phSort);
+function thumbs(list){ return list.length ? `<div class="thumbs">${list.map(p=>`<img class="${p.star?'st':''}" src="${photoSrc(p)||PH_EMPTY}" alt="Bilde ${esc(new Date(p.date).toLocaleDateString('nb-NO'))}" title="${photoMissing.has(p.id)?'Bildet finnes ikke i Data/Bilder ennå (ikke synkronisert?)':''}" data-ph="${esc(p.id)}">`).join('')}</div>` : ''; }
 let viewPh = null;
-function showPhoto(id, keep){ const p=(S.photos||[]).find(x=>x.id===id); if(!p) return; viewPh=id; const c=S.campaigns.find(x=>x.id===p.camp);
+function showPhoto(id, keep){ const p=allPhotos().find(x=>x.id===id); if(!p) return; viewPh=id; renderStars(p); $('#phDel').hidden = STAFF || !(S.photos||[]).some(x=>x.id===id); const c=allCamps().find(x=>x.id===p.camp);
   const src = photoSrc(p);
   $('#phImg').src = src || PH_EMPTY;
   $('#phCap').textContent = `${c?c.name:'Kampanje'} · ${fullSpots(p.spots)} · ${new Date(p.date).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}${p.file?` · Data/Bilder/${p.file}`:''}${!src&&photoMissing.has(p.id)?' · Bildet finnes ikke i mappa ennå – kanskje ikke synkronisert.':''}`;
@@ -1954,9 +1980,9 @@ $('#phDel').onclick = async e=>{ const b=e.target; if(b.dataset.armed!=='1'){ b.
 
 /* 5: arbeidsmodus for handlingsplanen (stor, enkel visning – passer på mobil) */
 let workIdx = 0, workList = [];
-function workTasks(){ const t = transition(cur.y,cur.w), ps = planState(cur.y,cur.w), who = $('#planWho')?.value||'';
-  return t.rows.filter(r=>!who || (r.a&&r.a.resp===who) || (r.b&&r.b.resp===who)).map(r=>({type:'row', r, done:!!ps.done[r.key]})).concat(who?[]:ps.extra.map((x,i)=>({type:'x', x, i, done:x.done}))); }
-function openWork(){ workList = workTasks(); workIdx = Math.max(0, workList.findIndex(t=>!t.done)); if(!workList.length) return status('Ingen oppgaver.'); $('#planDlg').close(); renderWork(); $('#workDlg').showModal(); }
+function workTasks(){ if(workSrc==='hylle') return hyTasks(); const t = transition(cur.y,cur.w), ps = planState(cur.y,cur.w), who = $('#planWho')?.value||'';
+  return t.rows.filter(r=>!who || (r.a&&r.a.resp===who) || (r.b&&r.b.resp===who) || (r.c&&r.c.resp===who)).map(r=>({type:'row', r, done:!!ps.done[r.key]})).concat(who?[]:ps.extra.map((x,i)=>({type:'x', x, i, done:x.done}))); }
+function openWork(src){ workSrc = typeof src==='string' ? src : ''; workList = workTasks(); workIdx = Math.max(0, workList.findIndex(t=>!t.done)); if(!workList.length) return status('Ingen oppgaver.'); $('#planDlg').close(); renderWork(); $('#workDlg').showModal(); }
 function renderWork(){
   workList = workTasks(); if(!workList.length){ $('#workDlg').close(); return; }
   workIdx = Math.min(workIdx, workList.length-1);
@@ -1966,11 +1992,11 @@ function renderWork(){
   else {
     const r = t.r; $('#wkTitle').textContent = r.label;
     $('#wkSteps').innerHTML = r.steps.map((s,i)=>`<li class="${i===0&&r.a?'rm':''}">${esc(s.charAt(0).toUpperCase()+s.slice(1))}</li>`).join('');
-    $('#wkMeta').textContent = [r.kind, r.extra, r.b&&r.b.resp?`Ansvarlig: ${r.b.resp}`:'', r.a&&r.a.resp&&!r.b?`Ansvarlig: ${r.a.resp}`:''].filter(Boolean).join(' · ');
-    const b = bboxOf(r.spots); const pad = Math.max(b.w,b.h)*.6;
+    $('#wkMeta').textContent = [r.phase?PHASE[r.phase].s:'', r.kind, r.extra, r.b&&r.b.resp?`Ansvarlig: ${r.b.resp}`:'', r.a&&r.a.resp&&!r.b?`Ansvarlig: ${r.a.resp}`:''].filter(Boolean).join(' · ');
+    const b = r.spots.length ? bboxOf(r.spots) : {x:0,y:0,w:VW,h:VH}; const pad = Math.max(b.w,b.h)*.6;
     const vb = {x:Math.max(0,b.x-pad), y:Math.max(0,b.y-pad), w:Math.min(VW,b.w+2*pad), h:Math.min(VH,b.h+2*pad)};
     const ids = new Set(r.spots.map(s=>s.id));
-    $('#wkMap').innerHTML = `<svg viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet">${bgImage(.55)}${S.spots.map(s=>ids.has(s.id)?spotSvg(s,{on:true, fill:r.b?campColor(r.b):'#9aa3a0'}):spotSvg(s,{dim:true})).join('')}</svg>`;
+    $('#wkMap').innerHTML = `<svg viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet">${bgImage(.55)}${S.spots.map(s=>ids.has(s.id)?spotSvg(s,{on:true, fill:r.b?campColor(r.b):(r.color||'#9aa3a0')}):spotSvg(s,{dim:true})).join('')}</svg>`;
     $('#wkPhoto').hidden = !r.b; $('#wkPhotos').innerHTML = r.b ? thumbs(photosFor(r.b.id).filter(p=>p.spots.some(id=>ids.has(id)))) : '';
     const last = r.b ? similarCamps(r.b).filter(o=>photosFor(o.id).length).slice(0,2) : [];
     $('#wkLast').innerHTML = last.length ? `<p class="muted" style="margin:8px 0 2px"><b>Slik så det ut forrige gang:</b></p>` + last.map(o=>`<div class="prevc"><span><b>${esc(o.name)}</b> <span class="muted">${esc(span(o))} · ${esc(spotSummary(o.spots))}</span></span>${thumbs(photosFor(o.id))}</div>`).join('') : '';
@@ -1978,7 +2004,7 @@ function renderWork(){
   $('#wkDone').textContent = t.done ? 'Angre ferdig' : 'Ferdig ✓';
   $('#wkDone').className = t.done ? 'ghost' : 'pri';
 }
-function workToggle(){ const t = workList[workIdx]; if(!t) return; const ps = planState(cur.y,cur.w);
+function workToggle(){ const t = workList[workIdx]; if(!t) return; const ps = workSrc==='hylle' ? hpState(cur.y,cur.w) : planState(cur.y,cur.w);
   if(t.type==='x'){ ps.extra[t.i].done = !t.done; ps.extra[t.i].at = t.done ? undefined : stamp(); } else { if(t.done) delete ps.done[t.r.key]; else ps.done[t.r.key]=stamp(); }
   const wasDone = t.done; save(); workList = workTasks();
   if(!wasDone && t.type==='row') remindPhoto(t.r);
@@ -1987,7 +2013,7 @@ function workToggle(){ const t = workList[workIdx]; if(!t) return; const ps = pl
 $('#wkPrev').onclick = ()=>{ workIdx = Math.max(0, workIdx-1); renderWork(); };
 $('#wkNext').onclick = ()=>{ workIdx = Math.min(workList.length-1, workIdx+1); renderWork(); };
 $('#wkDone').onclick = workToggle;
-$('#wkClose').onclick = ()=>{ $('#workDlg').close(); openPlan(); };
+$('#wkClose').onclick = ()=>{ $('#workDlg').close(); if(workSrc==='hylle'){ workSrc=''; render(); } else openPlan(); };
 $('#wkPhoto').onclick = ()=>{ const t=workList[workIdx]; if(t&&t.type==='row'&&t.r.b) askPhoto(t.r.b.id, t.r.spots.map(s=>s.id)); };
 
 /* 11: daglig sikkerhetskopi i Data/Sikkerhetskopi (beholder 30) */
@@ -2255,7 +2281,7 @@ $('#fsBtn').onclick = async()=>{
 };
 document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && full) setFull(false); else fit(true); });
 window.addEventListener('resize', ()=>{ if(full) fit(true); });
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser'].includes(h)&&h!==view)setView(h);});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo'].includes(h)&&h!==view)setView(h);});
 
 $('#mapUke').addEventListener('click', e=>{const g=e.target.closest('.spot'); if(moveMode){ if(g) moveTo(g.dataset.id); return; } selSpotView = g ? (selSpotView===g.dataset.id?null:g.dataset.id) : null; renderWeek(); if(selSpotView) $('#spotPanel').scrollIntoView({block:'nearest',behavior:'smooth'});});
 $('#weekList').addEventListener('click', e=>{const li=e.target.closest('li[data-camp]'); if(!li) return; hiCamp = hiCamp===li.dataset.camp ? null : li.dataset.camp; selSpotView=null; renderWeek();
@@ -2349,10 +2375,10 @@ $('#campList').addEventListener('dblclick', e=>{ const li=e.target.closest('li[d
 $('#campList').addEventListener('keydown', e=>{ const li=e.target.closest('li[data-c]'); if(li && e.key==='Enter'){ pickCamp(selCamp===li.dataset.c ? null : li.dataset.c); } });
 $('#mapKamp').addEventListener('click', e=>{ const g=e.target.closest('.spot'); if(!g) return;
   if(!selCamp){                                                       /* ingen valgt: åpne plassen */
-    const l = campsAt(g.dataset.id, planWk.y, planWk.w);
+    const l = campsAt(g.dataset.id, cur.y, cur.w);
     if(l.length===1) return pickCamp(l[0].id, true);
     if(l.length>1) return ask(`${spotName(spotById(g.dataset.id))} er delt`, 'Hvilken kampanje vil du åpne?', l.map(c=>({label:c.name, fn:()=>pickCamp(c.id, true)})).concat([{label:'Avbryt'}]));
-    return openCamp(null, {spot:g.dataset.id, y:planWk.y, w:planWk.w});
+    return openCamp(null, {spot:g.dataset.id, y:cur.y, w:cur.w});
   }
   toggleSpot(g.dataset.id); });
 $('#assignMsg').addEventListener('click', e=>{ const b=e.target.closest('[data-goto]'); if(b) pickCamp(b.dataset.goto, true); });
@@ -2449,6 +2475,12 @@ const HJ = [
   ['#gantt', 'Tidslinje', 'Én rad per plass gjennom året. Trykk på en kampanje for å endre den, eller på en tom del av en rad for ny kampanje fra den uka. «Belegg» viser andel plasser i bruk.'],
   /* --- Plasser --- */
   ['#hyReol', 'Finn reolseksjoner', 'Åpner Plasser med hyllelaget, klar til å markere en reol. Zoom inn og dra en firkant rundt reolen.'],
+  ['nav [data-view=inspo]', 'Inspirasjon', 'Alle bilder av eksponeringer samlet, også fra arkiverte kampanjer. Stjernemerkede vises først. Søk på kampanjenavn.'],
+  ['nav [data-view=plasser]', 'Oppsett', 'Plasser og hyllesoner på tegningen, bytt tegning, lagring og arkiv. Brukes sjelden.'],
+  ['#phStars', 'Godt eksempel', 'Gi bildet 1–3 stjerner. Stjernemerkede bilder vises først i Forrige gang og Inspirasjon. Trykk samme stjerne igjen for å fjerne.'],
+  ['#archBtn', 'Arkiver', 'Flytter kampanjer som sluttet for over et halvt år siden til en egen arkivfil. Datafila blir mindre og raskere. Bildene og historikken vises fortsatt i Forrige gang og Inspirasjon.'],
+  ['#ghStaff', 'Lenke for ansatte', 'Gir en lenke som bare viser I butikken, Hylle, Inspirasjon og Rapport. Ansatte kan krysse av og ta bilder, men ikke endre plasser eller kampanjer. Lenken inneholder tilgangen – del den bare internt.'],
+  ['[data-hywork]', 'Arbeidsmodus', 'Én hylle om gangen i stor skrift – fint på mobilen når du henger opp slips og plakater.'],
   ['#hyMerge', 'Slå sammen like', 'Hyllesoner som ligger inntil hverandre og har samme navn blir én sone. Kampanjer på sonene flyttes med. Kan angres.'],
   ['#reolBtn', 'Finn reolseksjoner', 'Dra en firkant rundt én reol (uten endene). Appen finner lengdene. Skriv kategorien ved lengden der den starter – den gjelder til neste kategori. Lagre gir én hyllesone per kategori.'],
   ['#reolBox', 'Reolseksjoner', 'Lengdene er nummerert fra bunnen (eller fra venstre). Feil antall? Skriv riktig antall lengder. «Bytt retning» snur nummereringen.'],
@@ -2599,12 +2631,12 @@ function nameTokens(n){ return String(n||'').toLowerCase().replace(/[^a-zæøå�
 function similarCamps(c, opts={}){
   const tk = nameTokens(c.name); if(!tk.length) return [];
   const before = opts.any ? Infinity : K(c.y1,c.w1), min = opts.min || 3;
-  return S.campaigns.filter(o=>o.id!==c.id && K(o.y1,o.w1) < before).map(o=>{
+  return allCamps().filter(o=>o.id!==c.id && K(o.y1,o.w1) < before).map(o=>{
       const ot = nameTokens(o.name); let sc = 0;
       tk.forEach((w,i)=>{ if(ot.includes(w)) sc += i===0 ? 3 : 1; else if(w.length>3 && ot.some(x=>x.startsWith(w)||w.startsWith(x))) sc += i===0 ? 2 : .5; });
       if(c.type && o.type===c.type) sc += .5;
       return {o, sc}; })
-    .filter(x=>x.sc>=min).sort((a,b)=>b.sc-a.sc || K(b.o.y1,b.o.w1)-K(a.o.y1,a.o.w1)).map(x=>x.o).slice(0, opts.limit||6);
+    .filter(x=>x.sc>=min).sort((a,b)=>(b.sc+stB(b.o))-(a.sc+stB(a.o)) || K(b.o.y1,b.o.w1)-K(a.o.y1,a.o.w1)).map(x=>x.o).slice(0, opts.limit||6);
 }
 function prevHtml(o, useFor){
   const ph = photosFor(o.id);
@@ -2818,12 +2850,11 @@ function continueAs(c, name, y2, w2){
 
 
 /* ---------- Planlegg: hvilken uke kartet viser når ingen kampanje er valgt ---------- */
-let planWk = {y:now.y, w:now.w};
 document.addEventListener('click', e=>{
   const b = e.target.closest('#assignHead [data-pw]');
-  if(b){ const d = +b.dataset.pw; planWk = d ? step(planWk.y, planWk.w, d) : {y:now.y, w:now.w}; renderCamps(); return; }
+  if(b){ const d = +b.dataset.pw; cur = d ? step(cur.y, cur.w, d) : {y:now.y, w:now.w}; render(); return; }
   const g = e.target.closest('#campList li.grp[data-wk]');
-  if(g){ const [y,w] = g.dataset.wk.split('-').map(Number); planWk = {y, w}; selCamp = null; $('#assignMsg').textContent = ''; renderCamps(); showSelOnMap(innerWidth<900); }
+  if(g){ const [y,w] = g.dataset.wk.split('-').map(Number); cur = {y, w}; selCamp = null; $('#assignMsg').textContent = ''; render(); showSelOnMap(innerWidth<900); }
 });
 
 /* ---------- Hylle: kampanjer som står i hylla (slips og plakater) ----------
@@ -2912,7 +2943,7 @@ function renderHyPanel(){
 function renderHyPlan(){
   const {nx, rows} = shelfPlan(cur.y,cur.w), ps = hpState(cur.y,cur.w), done = rows.filter(r=>ps.done[r.key]).length;
   const line = (o, verb) => `${verb} ${esc(markTxt(o.x))} for ${esc(o.c.name)}`;
-  $('#hyPlan').innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0;flex:1 1 auto">Hylleplan uke ${cur.w} → ${nx.w}</h2><b>${done} / ${rows.length}</b></div>
+  $('#hyPlan').innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0;flex:1 1 auto">Hylleplan uke ${cur.w} → ${nx.w}</h2><b>${done} / ${rows.length}</b>${rows.length?'<button type="button" class="ghost mini" data-hywork>Arbeidsmodus</button>':''}</div>
     ${rows.length ? `<ul class="hyp">${rows.map(r=>{ const d = ps.done[r.key]; return `<li class="${d?'done':''}"><label><input type="checkbox" data-hk="${esc(r.key)}" ${d?'checked':''}><span><b>${esc(zName(r.z))}</b><br>${[r.down.map(o=>line(o,'Fjern')).join(' · '), r.up.map(o=>line(o,'Heng opp')).join(' · ')].filter(Boolean).join(' → ')}${d&&typeof d==='object'&&d.t?`<br><span class="muted" style="font-size:13px">✓ ${esc(whenTxt(d))}</span>`:''}</span></label></li>`; }).join('')}</ul>`
       : '<p class="muted" style="margin:0">Ingen slips eller plakater skal byttes før neste uke.</p>'}`;
 }
@@ -3395,6 +3426,104 @@ function showImgBar(entry){
       restoreImg(o.__imgBak); S = normalize(o); sel = null; save(); render(); status('Gammel tegning er satt tilbake'); const m=$('#imgMsg'); if(m) m.textContent='Gammel tegning er satt tilbake.'; } };
 }
 
+/* ---------- Plakatfaser i handlingsplanen ---------- */
+const PHASE = {print:{t:'Torsdag–lørdag: skriv ut og sorter plakater', s:'Tor–lør'}, swap:{t:'Lørdag kveld / mandag morgen: bytt kampanjer og plakater', s:'Lør kveld / man morgen'}};
+function printRows(starting){
+  return starting.filter(c=>c.type!=='Videreføring' && (c.spots.some(id=>spotById(id)) || shelfOf(c).length)).map(c=>{
+    const sp = c.spots.map(spotById).filter(Boolean), pl = shelfOf(c).reduce((n,x)=>n+(+x.plakat||0),0);
+    const what = [sp.length?`${sp.length} plass${sp.length>1?'er':''}`:'', pl?`${pl} hylleplakat${pl>1?'er':''}`:''].filter(Boolean).join(' + ');
+    return {key:'print|'+c.id, c, a:null, b:null, spots:sp, stay:[], group:sp[0]?.group, kind:'Plakat', phase:'print', color:campColor(c), label:c.name,
+      steps:[`skriv ut og sorter plakater${what?` (${what})`:''}`], extra:[c.type, c.resp?'Ansvarlig: '+c.resp:''].filter(Boolean).join(' · ')};
+  });
+}
+const phHead = (r, prev, tag) => { if(!r.phase || (prev && prev.phase===r.phase)) return ''; const t = PHASE[r.phase].t;
+  return tag==='tr' ? `<tr><td colspan="4" style="background:#eee;font-weight:800">${esc(t)}</td></tr>` : `<li class="phase">${esc(t)}</li>`; };
+const respOf = r => (r.b&&r.b.resp) || (r.c&&r.c.resp) || (r.a&&!r.b&&r.a.resp) || '';
+
+/* ---------- Arbeidsmodus for hylleplanen ---------- */
+let workSrc = '';
+function hyTasks(){ const {rows} = shelfPlan(cur.y,cur.w), ps = hpState(cur.y,cur.w);
+  return rows.map(r=>({type:'row', done:!!ps.done[r.key], r:{hy:true, key:r.key, label:zName(r.z), spots:[r.z], kind:'Hylle', a:null, b:null,
+    color:r.up[0]?campColor(r.up[0].c):'#9aa3a0', extra:'',
+    steps:[...r.down.map(o=>`fjern ${markTxt(o.x)} for ${o.c.name}`), ...r.up.map(o=>`heng opp ${markTxt(o.x)} for ${o.c.name}`)]}})); }
+$('#hyPlan').addEventListener('click', e=>{ if(e.target.closest('[data-hywork]')) openWork('hylle'); });
+
+/* ---------- Visningslenke for ansatte ---------- */
+const STAFF = !!(gh && gh.staff);
+const STAFF_VIEWS = ['uke','hylle','inspo','rapport'];
+document.body.classList.toggle('staff', STAFF);
+function setupLink(staff){ const c = {...gh}; if(staff) c.staff = true; else delete c.staff;
+  return location.href.split('#')[0] + '#gh=' + u8ToB64(new TextEncoder().encode(JSON.stringify(c))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+$('#ghStaff').onclick = async ()=>{ const url = setupLink(true);
+  try{ await navigator.clipboard.writeText(url); $('#ghStaff').textContent = 'Kopiert!'; }catch(x){ prompt('Kopier lenken for ansatte:', url); }
+  setTimeout(()=>{ $('#ghStaff').textContent = 'Kopier lenke for ansatte'; }, 2500); };
+
+/* ---------- Arkiv ---------- */
+const ARCH_NAME = 'Kampanjeplan_arkiv.json';
+let ARCH = {}, archLoaded = false;
+async function archFile(create){ const d = await dir.getDirectoryHandle('Data', {create:true}); return d.getFileHandle(ARCH_NAME, create ? {create:true} : {}); }
+async function loadArch(){
+  if(!dir || !fileOK) return;
+  try{ const t = await (await (await archFile(false)).getFile()).text(); ARCH = t.trim() ? (JSON.parse(t).stores || {}) : {}; }catch(e){ if(!archLoaded) ARCH = {}; }
+  archLoaded = true; if(['inspo','plasser','kampanjer'].includes(view)) render();
+}
+async function writeArch(){ const h = await archFile(true), w = await h.createWritable(); await w.write(JSON.stringify({app:'kampanjeplan-arkiv', savedAt:new Date().toISOString(), stores:ARCH})); await w.close(); }
+const archOf = () => ARCH[storeId] || {campaigns:[], photos:[]};
+function allCamps(){ const ids = new Set(S.campaigns.map(c=>c.id)); return S.campaigns.concat((archOf().campaigns||[]).filter(c=>!ids.has(c.id)).map(c=>({...c, arch:true}))); }
+function allPhotos(){ const ids = new Set((S.photos||[]).map(p=>p.id)); return (S.photos||[]).concat((archOf().photos||[]).filter(p=>!ids.has(p.id))); }
+const stB = o => Math.max(0, ...photosFor(o.id).map(p=>p.star||0))*.7;
+const phSort = (a,b) => (b.star||0)-(a.star||0) || String(b.date).localeCompare(String(a.date));
+const archLimit = () => step(now.y, now.w, -26);
+const archCands = () => { const l = archLimit(); return S.campaigns.filter(c=>K(c.y2,c.w2) < K(l.y,l.w)); };
+function renderArchInfo(){ const el = $('#archInfo'); if(!el) return;
+  const n = (archOf().campaigns||[]).length, m = archCands().length;
+  el.innerHTML = `${n ? `${n} kampanje${n>1?'r':''} i arkivet. ` : ''}${m ? `${m} kampanje${m>1?'r':''} er eldre enn et halvt år.` : 'Ingen kampanjer å arkivere.'}`;
+  $('#archBtn').hidden = !m || !fileOK; }
+async function archiveOld(){
+  const old = archCands(); if(!old.length) return;
+  const b = $('#archBtn'); b.disabled = true; b.textContent = 'Arkiverer …';
+  try{
+    await loadArch();
+    const ids = new Set(old.map(c=>c.id)), ph = (S.photos||[]).filter(p=>ids.has(p.camp)), phI = new Set(ph.map(p=>p.id));
+    const a = ARCH[storeId] || (ARCH[storeId] = {campaigns:[], photos:[]});
+    a.campaigns = (a.campaigns||[]).filter(c=>!ids.has(c.id)).concat(old.map(c=>({...c})));
+    a.photos = (a.photos||[]).filter(p=>!phI.has(p.id)).concat(ph.map(p=>({...p})));
+    await writeArch();
+    snapshot();
+    S.campaigns = S.campaigns.filter(c=>!ids.has(c.id)); S.photos = (S.photos||[]).filter(p=>!ids.has(p.camp));
+    save(); render(); status(`Arkiverte ${old.length} kampanje${old.length>1?'r':''} – de vises fortsatt i Forrige gang og Inspirasjon.`);
+  }catch(e){ status('Kunne ikke skrive arkivet – ingenting er flyttet.'); }
+  b.disabled = false; b.textContent = 'Arkiver gamle kampanjer';
+}
+$('#archBtn').onclick = archiveOld;
+
+/* ---------- Stjerner på bilder ---------- */
+function renderStars(p){ const el = $('#phStars'); if(!el) return; const s = p?.star||0;
+  el.innerHTML = 'Godt eksempel: ' + [1,2,3].map(n=>`<button type="button" class="star${n<=s?' on':''}" data-star="${n}" aria-label="${n} stjerne${n>1?'r':''}">★</button>`).join(''); }
+$('#phStars').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-star]'); if(!b || !viewPh) return; const n = +b.dataset.star;
+  const own = (S.photos||[]).find(x=>x.id===viewPh), ar = (archOf().photos||[]).find(x=>x.id===viewPh), p = own || ar; if(!p) return;
+  p.star = p.star===n ? 0 : n; if(!p.star) delete p.star;
+  renderStars(p);
+  if(own) save(); else { try{ await writeArch(); }catch(err){ status('Kunne ikke lagre stjernen i arkivet.'); } }
+  if(view==='inspo') renderInspo(); else render();
+});
+
+/* ---------- Inspirasjon ---------- */
+let inspoQ = '', inspoStar = false;
+function renderInspo(){
+  const camps = new Map(allCamps().map(c=>[c.id,c])), q = inspoQ.trim().toLowerCase();
+  let list = allPhotos().filter(p=>camps.has(p.camp)).filter(p=>!inspoStar || p.star).filter(p=>{ if(!q) return true; const c = camps.get(p.camp); return (c.name+' '+(c.type||'')+' '+fullSpots(p.spots)).toLowerCase().includes(q); });
+  list.sort(phSort);
+  const n = list.length; list = list.slice(0, 150);
+  $('#inspoInfo').textContent = n ? `${n} bilde${n>1?'r':''}${n>150?' – viser de 150 beste':''}${archLoaded?'':' · arkivet lastes …'}` : '';
+  $('#inspoGrid').innerHTML = n ? list.map(p=>{ const c = camps.get(p.camp);
+    return `<figure class="ins"><img src="${photoSrc(p)||PH_EMPTY}" data-ph="${esc(p.id)}" alt="${esc(c.name)}" loading="lazy"><figcaption><b>${esc(c.name)}</b>${p.star?` <span class="stars">${'★'.repeat(p.star)}</span>`:''}<br><span class="muted">${esc(span(c))} · ${esc(fullSpots(p.spots))}${c.arch?' · arkiv':''}</span></figcaption></figure>`; }).join('')
+    : `<p class="muted">${allPhotos().length ? 'Ingen bilder passer søket.' : 'Ingen bilder ennå. Ta bilder av eksponeringene i I butikken eller fra handlingsplanen – de samles her.'}</p>`;
+}
+$('#inspoQ').addEventListener('input', e=>{ inspoQ = e.target.value; renderInspo(); });
+$('#inspoStar').addEventListener('change', e=>{ inspoStar = e.target.checked; renderInspo(); });
+
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
   const total = t.rows.length + ps.extra.length, done = t.rows.filter(r=>ps.done[r.key]).length + ps.extra.filter(x=>x.done).length;
@@ -3473,17 +3602,18 @@ function transition(y, w){
   });
   const starting = S.campaigns.filter(c=>K(c.y1,c.w1)===K(nx.y,nx.w));
   const ending = S.campaigns.filter(c=>K(c.y2,c.w2)===K(y,w));
-  return {nx, rows, noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length), starting, ending};
+  rows.forEach(r=>r.phase='swap'); const pr = printRows(starting);
+  return {nx, rows:pr.concat(rows), noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length), starting, ending};
 }
 const planKey = (y,w) => `${y}-${w}`;
 function planState(y,w){ S.plans = S.plans || {}; const k=planKey(y,w); return S.plans[k] || (S.plans[k] = {done:{}, extra:[]}); }
 function renderPlan(){
   const t0 = transition(cur.y,cur.w), ps = planState(cur.y,cur.w);
-  const people = [...new Set(t0.rows.flatMap(r=>[r.a&&r.a.resp, r.b&&r.b.resp]).filter(Boolean))].sort();
+  const people = [...new Set(t0.rows.flatMap(r=>[r.a&&r.a.resp, r.b&&r.b.resp, r.c&&r.c.resp]).filter(Boolean))].sort();
   const pw = $('#planWho'), prevWho = pw.value; pw.innerHTML = '<option value="">Alle</option>' + people.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join(''); pw.value = people.includes(prevWho) ? prevWho : '';
   pw.closest('label').hidden = !people.length;
   const who = pw.value;
-  const t = {...t0, rows: t0.rows.filter(r=>!who || (r.a&&r.a.resp===who) || (r.b&&r.b.resp===who))};
+  const t = {...t0, rows: t0.rows.filter(r=>!who || (r.a&&r.a.resp===who) || (r.b&&r.b.resp===who) || (r.c&&r.c.resp===who))};
   const mon = mondayOf(t.nx.y,t.nx.w);
   const total = t.rows.length + ps.extra.length, done = t.rows.filter(r=>ps.done[r.key]).length + ps.extra.filter(x=>x.done).length;
   $('#planTitle').textContent = `Handlingsplan: uke ${cur.w} → uke ${t.nx.w}`;
@@ -3491,7 +3621,7 @@ function renderPlan(){
   const emptied = t0.rows.filter(r=>r.a && !r.b).flatMap(r=>r.spots.map(s=>s.id));
   const warn = [t.noSpot.length ? `<b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')} starter uke ${t.nx.w} uten tildelt plass.` : '', emptied.length ? `<b>Står tomme fra uke ${t.nx.w}:</b> ${esc(fullSpots(emptied))}.` : ''].filter(Boolean);
   $('#planWarn').innerHTML = warn.join('<br>'); $('#planWarn').hidden = !warn.length;
-  $('#planList').innerHTML = t.rows.length || ps.extra.length ? t.rows.map(r=>`
+  $('#planList').innerHTML = t.rows.length || ps.extra.length ? t.rows.map((r,i,arr)=>`${phHead(r,arr[i-1])}
     <li class="${ps.done[r.key]?'done':''}"><label><input type="checkbox" data-k="${esc(r.key)}" ${ps.done[r.key]?'checked':''}>
       <span><span class="kind k-${r.kind}">${r.kind}</span> <b>${esc(r.label)}</b><br>
       ${r.steps.map((s,i)=>`<span class="${i===0&&r.a?'rm':''}">${esc(s.charAt(0).toUpperCase()+s.slice(1))}</span>`).join(' → ')}
@@ -3504,7 +3634,7 @@ function printPlan(){
   const t = transition(cur.y,cur.w), ps = planState(cur.y,cur.w), mon = mondayOf(t.nx.y,t.nx.w);
   const changed = new Map(); t.rows.forEach(r=>r.spots.forEach(s=>changed.set(s.id,r)));
   const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.4)}${S.spots.map(s=>{ const r=changed.get(s.id); return r ? spotSvg(s,{on:true, fill:r.b?campColor(r.b):'#9aa3a0'}) : spotSvg(s,{dim:true}); }).join('')}${t.rows.filter(r=>r.b).map(r=>clusterLabels({...r.b, spots:r.spots.map(s=>s.id)})).join('')}</svg>`;
-  const rows = t.rows.map(r=>{ const rp=(r.b&&r.b.resp)||(r.a&&r.a.resp)||''; const ex=[r.extra, rp?'Ansvarlig: '+rp:''].filter(Boolean).join(' · '); return `<tr><td class="cb">${ps.done[r.key]?'☑':'☐'}</td><td><b>${esc(r.label)}</b></td><td>${r.kind}</td><td>${r.steps.map(s=>esc(s.charAt(0).toUpperCase()+s.slice(1))).join(' → ')}${ex?`<br><span style="color:#555">${esc(ex)}</span>`:''}</td></tr>`; }).join('')
+  const rows = t.rows.map((r,i,arr)=>{ const rp=(r.b&&r.b.resp)||(r.a&&r.a.resp)||''; const ex=[r.extra, rp?'Ansvarlig: '+rp:''].filter(Boolean).join(' · '); return phHead(r,arr[i-1],'tr')+`<tr><td class="cb">${ps.done[r.key]?'☑':'☐'}</td><td><b>${esc(r.label)}</b></td><td>${r.kind}</td><td>${r.steps.map(s=>esc(s.charAt(0).toUpperCase()+s.slice(1))).join(' → ')}${ex?`<br><span style="color:#555">${esc(ex)}</span>`:''}</td></tr>`; }).join('')
     + ps.extra.map(x=>`<tr><td class="cb">${x.done?'☑':'☐'}</td><td colspan="2"><b>Egen oppgave</b></td><td>${esc(x.text)}</td></tr>`).join('');
   $('#printArea').innerHTML = `<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
     <table style="font-size:12pt"><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Endring</th><th>Oppgave</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer.</td></tr>'}</tbody></table>
@@ -3704,8 +3834,8 @@ document.addEventListener('keydown', e=>{
 let keyT=null, autoPlasser=false;
 
 const h0 = location.hash.slice(1);
-autoPlasser = !['uke','kampanjer','hylle','oversikt','rapport','plasser'].includes(h0) && !S.spots.length;
-setView(['uke','kampanjer','hylle','oversikt','rapport','plasser'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
+autoPlasser = !['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo'].includes(h0) && !S.spots.length;
+setView(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
 }
 </script>
 </body>
