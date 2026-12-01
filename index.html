@@ -201,7 +201,7 @@ dialog .row>button{flex:1 1 auto}
   #v-kampanjer>div:last-child,#v-uke>div:last-child{position:sticky;top:8px;align-self:start}
   #quickMsg{max-height:7.5em;overflow-y:auto}
 }
-#assignTools.nosel>label,#assignTools.nosel #grpAll,#assignTools.nosel #grpNone{display:none}
+#assignTools.nosel>label,#assignTools.nosel #grpAll,#assignTools.nosel #grpNone,#assignTools.nosel #pinBtn{display:none}
 .mapjump{display:none}@media(max-width:900px){.mapjump{display:inline-flex;align-items:center}}
 body[data-view=uke] #spotPanel #addHere, body[data-view=uke] #spotPanel [data-edit]{display:none}
 #campList li.grp{cursor:default;grid-template-columns:1fr;border:0;padding:14px 2px 2px;font-weight:800;font-size:15px}
@@ -457,7 +457,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
         <div class="maptools" style="display:grid;gap:8px">
           <div id="replBox"></div><div id="assignHead"></div>
           <div class="row" id="suggest" hidden style="gap:6px"></div>
-          <div class="row" id="assignTools"><label style="flex:0 1 220px">Gruppe<select id="grpPick"></select></label><button class="ghost" id="grpAll">Velg alle ledige i gruppa</button><button class="ghost" id="grpNone">Fjern alle</button><button class="ghost" data-z="-1" aria-label="Zoom ut">−</button><button class="ghost" data-z="1" aria-label="Zoom inn">+</button><button class="ghost" data-zbox title="Dra en firkant rundt området du vil se">Forstørr område</button><button class="ghost" data-zfit>Hele kartet</button></div>
+          <div class="row" id="assignTools"><label style="flex:0 1 220px">Gruppe<select id="grpPick"></select></label><button class="ghost" id="grpAll">Velg alle ledige i gruppa</button><button class="ghost" id="grpNone">Fjern alle</button><button class="ghost" id="pinBtn" aria-pressed="false" title="Plasser kampanjen fritt på kartet, uten fast plass">📍 Plasser fritt</button><button class="ghost" data-z="-1" aria-label="Zoom ut">−</button><button class="ghost" data-z="1" aria-label="Zoom inn">+</button><button class="ghost" data-zbox title="Dra en firkant rundt området du vil se">Forstørr område</button><button class="ghost" data-zfit>Hele kartet</button></div>
           <p class="err" id="assignMsg" style="margin:0;min-height:0"></p>
         </div>
         <div class="scroller"><div class="inner"><svg class="map" id="mapKamp" viewBox="0 0 1465 890"></svg></div></div>
@@ -1445,11 +1445,11 @@ function labelSvg(items, fs){
 /* fast størrelse på skjermen: ca. 12 px uansett zoom */
 function screenFs(svg){ const w = svg.getBoundingClientRect().width; return w ? Math.max(6*VW/1465, 12.5*VW/w) : 14*VW/1465; }
 function drawLabels(svg, items){
-  svg._lbl = items; svg.querySelector('g.lbls')?.remove();
+  svg._lbl = items; svg.querySelector('g.lbls')?.remove(); drawPins(svg);
   if(!items.length || !svg.getBoundingClientRect().width) return;
   svg.insertAdjacentHTML('beforeend', `<g class="lbls" style="pointer-events:none">${labelSvg(items, screenFs(svg))}</g>`);
 }
-function campLabelItems(list, colorOf){ return list.flatMap(c=>campClusters(c).map(box=>({text:c.name, box, color:colorOf ? colorOf(c) : campColor(c)}))); }
+function campLabelItems(list, colorOf){ const q = 9*VW/1465; return list.flatMap(c=>[...campClusters(c), ...(c.pins||[]).map(p=>({x:p.x-q, y:p.y-q, w:2*q, h:2*q}))].map(box=>({text:c.name, box, color:colorOf ? colorOf(c) : campColor(c)}))); }
 let _relblT = null;
 function relabelAll(){ clearTimeout(_relblT); _relblT = setTimeout(()=>document.querySelectorAll('svg.map').forEach(svg=>{ if(svg._lbl) drawLabels(svg, svg._lbl); }), 150); }
 addEventListener('resize', relabelAll);
@@ -1460,13 +1460,14 @@ function renderWeek(){
   const names = $('#showNames').checked;
   $('#mapUke').innerHTML = bgImage(.5) +
     S.spots.map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),sel:selSpotView===s.id,label:'',pulse:hiCamp&&l.some(x=>x.id===hiCamp)});}).join('');
+  $('#mapUke')._pins = pinItems(act);
   drawLabels($('#mapUke'), names ? campLabelItems(act) : []);
   $('#listTitle').textContent = `${act.length} kampanje${act.length===1?'':'r'} i uke ${cur.w}`;
   $('#weekList').innerHTML = act.length ? act.map(c=>{
     const sp = sortSpots(c.spots.map(spotById).filter(Boolean));
     return `<li data-camp="${esc(c.id)}" class="${hiCamp===c.id?'on':''}" tabindex="0">
       <span class="tag" style="background:${campColor(c)};color:#fff">${sp.length}</span>
-      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(c.spots)):'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span></span></li>`;}).join('')
+      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(c.spots)):(c.pins||[]).length?`📍 ${c.pins.length} punkt på kartet`:'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span></span></li>`;}).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.spots.length?'Ingen kampanjer denne uka.':'Ingen kampanjeplasser ennå – gå til «Plasser» for å definere dem.'}</span></li>`;
   renderUkeWarn();
   $('#freeLine').innerHTML = freeInfoHtml();
@@ -1693,7 +1694,7 @@ function renderCamps(){
   if(q) list = list.filter(c=>(c.name+' '+c.type+' '+c.note).toLowerCase().includes(q));
   $('#doneToggle').textContent = showDone ? 'Skjul ferdige' : `Vis ferdige (${nDone})`;
   renderExpBox(); renderRepl();
-  const groups = [], miss = list.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park && K(c.y2,c.w2)>=k);
+  const groups = [], miss = list.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park && !(c.pins||[]).length && K(c.y2,c.w2)>=k);
   if(miss.length) groups.push({h:`Mangler plass (${miss.length})`, cls:'miss', items:miss});
   for(const c of list){ if(miss.includes(c)) continue; const h = `Uke ${c.w1}${c.y1!==now.y?' '+c.y1:''}`; let g = groups[groups.length-1];
     if(!g || g.h!==h || g.cls) groups.push(g = {h, cls:'', items:[], wk:`${c.y1}-${c.w1}`}); g.items.push(c); }
@@ -1716,6 +1717,8 @@ function renderAssign(){
     const nAct = S.campaigns.filter(o=>active(o, pw.y, pw.w)).length;
     head.innerHTML = `<p style="margin:6px 0 0"><b>${nAct} kampanje${nAct===1?'':'r'} på ${used} av ${S.spots.length} plasser.</b> <span class="muted">Trykk på en plass for å åpne kampanjen som står der, eller på en ledig plass for ny kampanje fra uke ${pw.w}. Velg en kampanje i lista for å tildele plasser.</span></p>`;
     $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{ const l = campsAt(s.id, pw.y, pw.w); return l.length ? spotSvg(s,{on:true, fill:campColor(l[0]), fills:l.map(campColor), label:''}) : spotSvg(s,{}); }).join('');
+    if(pinMode) setPinMode(false);
+    $('#mapKamp')._pins = pinItems(S.campaigns.filter(o=>active(o, pw.y, pw.w)));
     drawLabels($('#mapKamp'), campLabelItems(S.campaigns.filter(o=>active(o, pw.y, pw.w))));
     $('#assignTools').hidden = false; $('#assignTools').classList.add('nosel'); $('#prevBox').hidden = true; return;
   }
@@ -1735,7 +1738,8 @@ function renderAssign(){
     return spotSvg(s,{});
   }).join('');
   { const busy = new Map(); S.spots.forEach(s=>{ if(c.spots.includes(s.id)) return; const b = spotBusy(s.id,c); if(b) busy.set(b.id, b); });
-    drawLabels($('#mapKamp'), campLabelItems([c], ()=>campColor(c)).concat(campLabelItems([...busy.values()].map(b=>({...b, spots:b.spots.filter(id=>!c.spots.includes(id))})), ()=>'#8a948f'))); }
+    $('#mapKamp')._pins = pinItems(S.campaigns.filter(o=>o.id!==c.id && overlaps(o,c)), true).concat(pinItems([c]));
+    drawLabels($('#mapKamp'), campLabelItems([c], ()=>campColor(c)).concat(campLabelItems([...busy.values()].map(b=>({...b, pins:[], spots:b.spots.filter(id=>!c.spots.includes(id))})), ()=>'#8a948f'))); }
 }
 /* kort navn under plassen – bare der det er plass, så navnene ikke går i hverandre */
 function shortLabel(s, name){ const F = VW/1465, n = Math.floor(s.w/(8.5*F)); if(s.w < 40*F || n < 4) return ''; return name.length>n ? name.slice(0,n-1)+'…' : name; }
@@ -2013,10 +2017,11 @@ function renderWork(){
     const r = t.r; $('#wkTitle').textContent = r.label;
     $('#wkSteps').innerHTML = r.steps.map((s,i)=>`<li class="${i===0&&r.a?'rm':''}">${esc(s.charAt(0).toUpperCase()+s.slice(1))}</li>`).join('');
     $('#wkMeta').textContent = [r.phase?PHASE[r.phase].s:'', r.kind, r.extra, r.b&&r.b.resp?`Ansvarlig: ${r.b.resp}`:'', r.a&&r.a.resp&&!r.b?`Ansvarlig: ${r.a.resp}`:''].filter(Boolean).join(' · ');
-    const b = r.spots.length ? bboxOf(r.spots) : {x:0,y:0,w:VW,h:VH}; const pad = Math.max(b.w,b.h)*.6;
+    const q = 30*VW/1465, pp = (r.pins||[]).map(p=>({x:p.x-q, y:p.y-q, w:2*q, h:2*q}));
+    const b = r.spots.length ? bboxOf(r.spots) : pp.length ? bboxOf(pp) : {x:0,y:0,w:VW,h:VH}; const pad = Math.max(b.w,b.h)*.6;
     const vb = {x:Math.max(0,b.x-pad), y:Math.max(0,b.y-pad), w:Math.min(VW,b.w+2*pad), h:Math.min(VH,b.h+2*pad)};
     const ids = new Set(r.spots.map(s=>s.id));
-    $('#wkMap').innerHTML = `<svg viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet">${bgImage(.55)}${S.spots.map(s=>ids.has(s.id)?spotSvg(s,{on:true, fill:r.b?campColor(r.b):(r.color||'#9aa3a0')}):spotSvg(s,{dim:true})).join('')}</svg>`;
+    $('#wkMap').innerHTML = `<svg viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet">${bgImage(.55)}${S.spots.map(s=>ids.has(s.id)?spotSvg(s,{on:true, fill:r.b?campColor(r.b):(r.color||'#9aa3a0')}):spotSvg(s,{dim:true})).join('')}${(r.pins||[]).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${Math.max(b.w,b.h,60*VW/1465)*.12}" fill="${r.color||'#e0005a'}" stroke="#fff" stroke-width="${Math.max(b.w,b.h,60*VW/1465)*.04}"/>`).join('')}</svg>`;
     $('#wkPhoto').hidden = !r.b; $('#wkPhotos').innerHTML = r.b ? thumbs(photosFor(r.b.id).filter(p=>p.spots.some(id=>ids.has(id)))) : '';
     const last = r.b ? similarCamps(r.b).filter(o=>photosFor(o.id).length).slice(0,2) : [];
     $('#wkLast').innerHTML = last.length ? `<p class="muted" style="margin:8px 0 2px"><b>Slik så det ut forrige gang:</b></p>` + last.map(o=>`<div class="prevc"><span><b>${esc(o.name)}</b> <span class="muted">${esc(span(o))} · ${esc(spotSummary(o.spots))}</span></span>${thumbs(photosFor(o.id))}</div>`).join('') : '';
@@ -2483,6 +2488,7 @@ const HJ = [
   ['#fPark', 'Parkert', 'Kampanjen trenger ingen plass og vises ikke under «Mangler plass».'],
   ['#infoEdit', 'Endre', 'Åpner skjemaet for kampanjen: navn, uker, type og plasser.'],
   ['#infoPlan', 'Vis i Planlegg', 'Går til Planlegg med kampanjen valgt, så du kan endre plassene på kartet.'],
+  ['#pinBtn', 'Plasser fritt', 'For kampanjer uten fast plass, f.eks. boksjokolade i et hjørne. Trykk på kartet der den skal stå – flere punkt går fint. Trykk på et punkt for å fjerne det. Punktene vises bare de ukene kampanjen går.'],
   ['#doneToggle', 'Vis ferdige', 'Tar med kampanjer som allerede er avsluttet.'],
   ['#campUndo', 'Angre', 'Angrer siste endring.'],
   ['#csvBtn', 'Eksporter til Excel', 'Laster ned alle kampanjer med plasser som en fil som åpnes i Excel.'],
@@ -2673,8 +2679,8 @@ function stamp(){ const o = {t:Date.now(), by:userName||''}; if(!userName) pendi
 const whenTxt = v => v && typeof v==='object' && v.t ? `${new Date(v.t).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${v.by?' · '+v.by:''}` : (v ? 'krysset av' : '');
 
 /* ---------- Lignende kampanjer tidligere («forrige gang») ---------- */
-const STOPW = new Set(['uke','kampanje','og','i','med','for','av','til','på','pa','the','stk','kr']);
-function nameTokens(n){ return String(n||'').toLowerCase().replace(/[^a-zæøåäö0-9% ]+/g,' ').split(/\s+/).filter(w=>w.length>1 && !STOPW.has(w)); }
+const STOPW = new Set(['uke','kampanje','og','i','med','for','av','til','på','pa','the','stk','kr','coop','extra','xtra','prix','obs','mega','marked','pk','pakk','pakke','rabatt','tilbud','pris','fra','nå','na']);
+function nameTokens(n){ return String(n||'').toLowerCase().replace(/[^a-zæøåäö0-9% ]+/g,' ').split(/\s+/).filter(w=>w.length>1 && !STOPW.has(w) && !/^[\d%,.]+$/.test(w) && !/^\d+(%|pk|stk|kr|l|g)?$/.test(w)); }
 function similarCamps(c, opts={}){
   const tk = nameTokens(c.name); if(!tk.length) return [];
   const before = opts.any ? Infinity : K(c.y1,c.w1), min = opts.min || 3;
@@ -2713,7 +2719,7 @@ function remindPhoto(r){
 function renderUkeWarn(){
   const box = $('#ukeWarn'); if(!box) return;
   const t = transition(cur.y,cur.w);
-  const nowNo = S.campaigns.filter(c=>active(c,cur.y,cur.w) && !c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park);
+  const nowNo = S.campaigns.filter(c=>active(c,cur.y,cur.w) && !c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park && !(c.pins||[]).length);
   const parts = [];
   if(nowNo.length) parts.push(`<b>Uten plass nå:</b> ${nowNo.map(c=>esc(c.name)).join(', ')}`);
   if(t.noSpot.length) parts.push(`<b>Starter uke ${t.nx.w} uten plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`);
@@ -2724,6 +2730,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-gomiss]'
 /* ---------- 3: mal fra forrige gang ---------- */
 let tplSpots = [], tplFrom = null, tplT = null;
 function tplCands(){
+  if(editing) return [];
   const name = $('#fName').value.trim(); if(name.length<3) return [];
   return similarCamps({id:editing||'', name, type:$('#fType').value.trim(), y1:+$('#fY1').value||now.y, w1:+$('#fW1').value||now.w}, {limit:3, any:true});
 }
@@ -3476,9 +3483,9 @@ function showImgBar(entry){
 /* ---------- Plakatfaser i handlingsplanen ---------- */
 const PHASE = {print:{t:'Torsdag–lørdag: skriv ut og sorter plakater', s:'Tor–lør'}, swap:{t:'Lørdag kveld / mandag morgen: bytt kampanjer og plakater', s:'Lør kveld / man morgen'}};
 function printRows(starting){
-  return starting.filter(c=>c.type!=='Videreføring' && !c.park && (c.spots.some(id=>spotById(id)) || shelfOf(c).length)).map(c=>{
+  return starting.filter(c=>c.type!=='Videreføring' && !c.park && (c.spots.some(id=>spotById(id)) || shelfOf(c).length || (c.pins||[]).length)).map(c=>{
     const sp = c.spots.map(spotById).filter(Boolean), pl = shelfOf(c).reduce((n,x)=>n+(+x.plakat||0),0);
-    const what = [sp.length?`${sp.length} plass${sp.length>1?'er':''}`:'', pl?`${pl} hylleplakat${pl>1?'er':''}`:''].filter(Boolean).join(' + ');
+    const what = [sp.length?`${sp.length} plass${sp.length>1?'er':''}`:'', (c.pins||[]).length?`${c.pins.length} punkt`:'', pl?`${pl} hylleplakat${pl>1?'er':''}`:''].filter(Boolean).join(' + ');
     return {key:'print|'+c.id, c, a:null, b:null, spots:sp, stay:[], group:sp[0]?.group, kind:'Plakat', phase:'print', color:campColor(c), label:c.name,
       steps:[`skriv ut og sorter plakater${what?` (${what})`:''}`], extra:[c.type, c.resp?'Ansvarlig: '+c.resp:''].filter(Boolean).join(' · ')};
   });
@@ -3608,7 +3615,8 @@ function showCampInfo(id, spot){
     <div style="display:grid;gap:4px;margin-top:6px">
       ${row('Periode', `${esc(span(c))} · ${st==='nå'?'<b>pågår</b>':st}`)}
       ${row('Type', esc(c.type||''))}
-      ${row('Plasser', c.spots.length ? esc(spotSummary(c.spots)) : '<i>ingen</i>')}
+      ${row('Plasser', c.spots.length ? esc(spotSummary(c.spots)) : (c.pins||[]).length ? '' : '<i>ingen</i>')}
+      ${row('Fri plassering', (c.pins||[]).length ? `${c.pins.length} punkt på kartet` : '')}
       ${row('Hylle', sh.map(x=>`${esc(zName(zoneById(x.z)))} (${esc(markTxt(x))})`).join(', '))}
       ${row('Ansvarlig', esc(c.resp||''))}
       ${row('Notat', esc(c.note||''))}
@@ -3621,6 +3629,47 @@ $('#infoClose').onclick = () => $('#infoDlg').close();
 $('#infoEdit').onclick = () => { const c = S.campaigns.find(x=>x.id===infoCamp); $('#infoDlg').close(); if(c) openCamp(c, infoSpot ? {spot:infoSpot} : {}); };
 $('#infoPlan').onclick = () => { const id = infoCamp; $('#infoDlg').close(); campMode = 'alle'; setView('kampanjer'); pickCamp(id); };
 $('#infoDlg').addEventListener('click', e => { if(e.target.id==='infoDlg') $('#infoDlg').close(); });
+
+/* ---------- Fri plassering (punkt på kartet) ---------- */
+let pinMode = false;
+const pinPt = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('#mapKamp').getScreenCTM().inverse()); return {x:Math.round(p.x), y:Math.round(p.y)}; };
+const pinItems = (list, dim) => list.flatMap(c => (c.pins||[]).map((p,i) => ({c, p, i, dim:!!dim})));
+function drawPins(svg){
+  svg.querySelector('g.pins')?.remove(); const L = svg._pins || []; if(!L.length) return;
+  const r = screenFs(svg)*.8;
+  svg.insertAdjacentHTML('beforeend', `<g class="pins">${L.map(({c,p,i,dim}) => `<g class="pin" data-pc="${esc(c.id)}" data-pi="${i}" style="cursor:pointer"${dim?' opacity=".35"':''}>
+    <circle cx="${p.x}" cy="${p.y}" r="${r*1.8}" fill="transparent"/>
+    <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${campColor(c)}" stroke="#fff" stroke-width="${r*.28}"/>
+    <circle cx="${p.x}" cy="${p.y}" r="${r*.32}" fill="#fff"/></g>`).join('')}</g>`);
+}
+function pinRows(starting, ending){
+  const out = [], F = VW/1465;
+  ending.filter(c => (c.pins||[]).length && !starting.some(n => n.prev===c.id)).forEach(c => out.push({key:'pindn|'+c.id, a:c, b:null, spots:[], stay:[], pins:c.pins, kind:'Rydd', phase:'swap', color:campColor(c),
+    label:`${c.name} (fri plassering)`, steps:[`fjern ${c.name}`], extra:`${c.pins.length} punkt på kartet`}));
+  starting.filter(c => (c.pins||[]).length).forEach(c => out.push({key:'pinup|'+c.id, a:null, b:c, spots:[], stay:[], pins:c.pins, kind:'Bygg', phase:'swap', color:campColor(c),
+    label:`${c.name} (fri plassering)`, steps:[`bygg ${c.name}`], extra:[`${c.pins.length} punkt på kartet`, c.resp?'Ansvarlig: '+c.resp:''].filter(Boolean).join(' · ')}));
+  return out;
+}
+function setPinMode(on){
+  pinMode = on; const b = $('#pinBtn'); if(!b) return;
+  b.classList.toggle('pri', on); b.classList.toggle('ghost', !on); b.setAttribute('aria-pressed', on);
+  b.textContent = on ? '📍 Trykk på kartet … (ferdig)' : '📍 Plasser fritt';
+  $('#mapKamp').classList.toggle('reolarm', on);
+}
+
+$('#pinBtn').addEventListener('click', () => { setPinMode(!pinMode); if(pinMode) $('#assignMsg').textContent = 'Trykk på kartet der kampanjen skal stå. Trykk på et punkt for å fjerne det.'; });
+$('#mapKamp').addEventListener('click', e => {
+  const pin = e.target.closest('.pin');
+  if(pinMode && selCamp){
+    e.stopPropagation(); const c = S.campaigns.find(x=>x.id===selCamp); if(!c) return;
+    snapshot();
+    if(pin && pin.dataset.pc===c.id){ c.pins.splice(+pin.dataset.pi, 1); if(!c.pins.length) delete c.pins; $('#assignMsg').textContent = 'Punktet er fjernet.'; }
+    else { (c.pins ||= []).push(pinPt(e)); $('#assignMsg').textContent = `«${c.name}» har ${c.pins.length} punkt. Trykk «ferdig» når du er ferdig.`; }
+    save(); return;
+  }
+  if(pin){ e.stopPropagation(); pickCamp(pin.dataset.pc, true); }
+}, true);
+$('#mapUke').addEventListener('click', e => { const pin = e.target.closest('.pin'); if(!pin) return; e.stopPropagation(); showCampInfo(pin.dataset.pc); }, true);
 
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
@@ -3701,7 +3750,7 @@ function transition(y, w){
   const starting = S.campaigns.filter(c=>K(c.y1,c.w1)===K(nx.y,nx.w));
   const ending = S.campaigns.filter(c=>K(c.y2,c.w2)===K(y,w));
   rows.forEach(r=>r.phase='swap'); const pr = printRows(starting);
-  return {nx, rows:pr.concat(rows), noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park), starting, ending};
+  return {nx, rows:pr.concat(rows, pinRows(starting, ending)), noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park && !(c.pins||[]).length), starting, ending};
 }
 const planKey = (y,w) => `${y}-${w}`;
 function planState(y,w){ S.plans = S.plans || {}; const k=planKey(y,w); return S.plans[k] || (S.plans[k] = {done:{}, extra:[]}); }
