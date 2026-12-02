@@ -159,7 +159,7 @@ ul.plain.loglist li{display:block;font-size:14px;line-height:1.4}ul.plain.loglis
 .k-Plakat{background:#7048e8}
 .chkrow{gap:16px;flex-wrap:wrap}.chkrow label{flex-direction:row;display:flex;align-items:center;gap:8px;font-weight:600}.chkrow input{width:22px;min-height:22px;margin:0}
 #campMode{display:inline-flex;gap:0}#campMode button{border-radius:0;margin:0;white-space:nowrap;padding:0 12px}
-@media (max-width:700px){#campSearch{flex:1 1 100%}#campMode{display:flex;flex:1 1 100%}#campMode button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px}}#campMode button:first-child{border-radius:10px 0 0 10px}#campMode button:last-child{border-radius:0 10px 10px 0}
+#campSearch{flex:1 1 100%}#campMode{display:flex;flex:1 1 100%}#campMode button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px}#campMode button:first-child{border-radius:10px 0 0 10px}#campMode button:last-child{border-radius:0 10px 10px 0}
 .ty.park{background:#e9ecef;color:#495057}.ty.open{background:#e6f4ea;color:#1e6b34}.k-Hylle{background:#6b5bd2}
 #planList li.phase{display:block;grid-template-columns:1fr;font-weight:800;background:var(--soft);border:0;padding:8px 10px;margin-top:6px}
 details.adv>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}details.adv>summary::-webkit-details-marker{display:none}
@@ -194,7 +194,7 @@ body.helpon .help[data-for=all]{display:var(--allhelp,block)}
 }
 .pickbox{display:grid;gap:8px;padding:12px;border:1.5px solid var(--acc);border-radius:12px;background:color-mix(in srgb,var(--acc) 8%,transparent)}
 dialog .row>button{flex:1 1 auto}
-#campList li{grid-template-columns:auto minmax(0,1fr) auto}
+#campList li{grid-template-columns:auto minmax(0,1fr)}#campList .acts{grid-column:2;justify-content:flex-start}
 /* PC: lista ruller for seg selv, kartet blir stående */
 @media(min-width:901px){
   #campList,#weekList{max-height:calc(100vh - 140px);overflow-y:auto;padding-right:4px;overscroll-behavior:contain}
