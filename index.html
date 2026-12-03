@@ -235,6 +235,18 @@ body[data-view=uke] #spotPanel #addHere, body[data-view=uke] #spotPanel [data-ed
 .hjb::after{content:'';position:absolute;left:var(--ax,50%);bottom:-8px;width:12px;height:12px;margin-left:-6px;background:inherit;border:1.5px solid #c9a400;border-top:0;border-left:0;transform:rotate(45deg)}
 .hjb.below::after{bottom:auto;top:-8px;transform:rotate(225deg)}
 #expBox{margin:0 0 14px;border-color:#c9a400;background:light-dark(#fff8d6,#2a2506)}
+#evalBox{margin:0 0 14px;border-color:#7048e8;background:light-dark(#f1ecff,#1d1733)}
+#evalBox.shut{padding:8px 12px;min-width:0;overflow:hidden}#evalBox .exphd{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;max-width:100%;overflow:hidden;cursor:pointer;font-weight:800;font-size:16px;min-height:32px}
+#evalBox .exphd::after{content:'▸';margin-left:auto;font-size:18px}#evalBox:not(.shut) .exphd::after{content:'▾'}#evalBox .exphd b{white-space:nowrap}#evalBox .exphd .muted{font-weight:400;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lesson{margin:4px 0;padding:6px 10px;border-radius:8px;background:light-dark(#f1ecff,#231c3d);font-size:14px}.lesson.big{font-size:15px;border-left:4px solid #7048e8}
+#evalDlg .evg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#evalDlg .evg>span{width:100%;font-weight:700;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px;background:var(--card,transparent)}.kpi b{font-size:24px}.kpi span{font-size:13px;color:var(--muted,#5b6560)}
+.kpi.wide{grid-column:1/-1}.bars{display:flex;gap:4px;align-items:flex-end;height:80px;margin-top:6px}.bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bars i{display:block;width:100%;background:#7048e8;border-radius:3px 3px 0 0;min-height:2px}.bars small{font-size:11px;color:var(--muted,#5b6560)}
+.erf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}.erf-grid .panel{display:block;align-self:start}.erf-grid h3{margin:0 0 8px}.erf-grid h4{margin:10px 0 4px}
+.erow{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:start;padding:6px 0;border-bottom:1px solid var(--line)}.erow img,.erow .noph{width:64px;height:48px;object-fit:cover;border-radius:6px;background:#e3e7e5;cursor:zoom-in}
+.etab{width:100%;border-collapse:collapse;font-size:14px}.etab td,.etab th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 #expBox h2{margin:0}
 #expBox.shut{padding:8px 12px;min-width:0;overflow:hidden}#expBox .exphd{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;max-width:100%;overflow:hidden;cursor:pointer;font-weight:800;font-size:16px;min-height:32px}
 #expBox .exphd::after{content:'▸';margin-left:auto;font-size:18px}#expBox:not(.shut) .exphd::after{content:'▾'}#expBox .exphd b{white-space:nowrap}#expBox .exphd .muted{font-weight:400;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -288,6 +300,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     <button data-view="kampanjer">Planlegg</button>
     <button data-view="hylle">Hylle</button>
     <button data-view="oversikt">Oversikt</button>
+    <button data-view="erfaring">Erfaring</button>
     <button data-view="inspo">Inspirasjon</button>
     <button data-view="rapport">Rapport</button>
     <button data-view="plasser" title="Oppsett: plasser, tegning, hyllesoner og lagring">⚙ Oppsett</button>
@@ -423,6 +436,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <section id="v-uke" class="split">
     <div class="side">
       <div id="ukeWarn" class="warnbox" hidden></div>
+      <div id="evalBox" class="warnbox" hidden></div>
       <h2 id="listTitle">Kampanjer</h2>
       <ul class="list" id="weekList"></ul>
       <div class="free" id="freeLine"></div>
@@ -497,12 +511,29 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   </section>
 
   <!-- RAPPORT -->
+  <section id="v-erfaring" hidden>
+    <div class="row" style="align-items:center;gap:12px;margin-bottom:12px">
+      <h2 style="margin:0">Erfaring</h2>
+      <input id="erfQ" type="search" placeholder="Søk: Toro, julebrus …" style="flex:1 1 200px;max-width:360px">
+      <select id="erfSeason" aria-label="Sesong"><option value="">Alle sesonger</option><option>Jul</option><option>Påske</option><option>Sommer</option><option>Øvrig</option></select>
+      <select id="erfType" aria-label="Type"><option value="">Alle typer</option></select>
+    </div>
+    <div class="kpis" id="erfKpi"></div>
+    <div class="erf-grid">
+      <div class="panel"><h3>📝 Evaluer</h3><div id="erfTodo"></div></div>
+      <div class="panel"><h3>Hva funket</h3><div id="erfWork"></div></div>
+      <div class="panel"><h3>Bestilling neste gang</h3><div id="erfOrder"></div></div>
+      <div class="panel"><h3>Tomme plasser neste uke <span class="muted" id="erfInfo" style="font-weight:400;font-size:14px"></span></h3><div id="erfEmpty"></div></div>
+      <div class="panel"><h3>Plassene</h3><div id="erfSpots"></div></div>
+    </div>
+  </section>
   <section id="v-inspo" hidden>
     <div class="row" style="align-items:center;gap:12px;margin-bottom:12px">
       <h2 style="margin:0">Inspirasjon</h2>
       <input id="inspoQ" type="search" placeholder="Søk: Toro, jul, kjøl …" style="flex:1 1 220px;max-width:420px">
       <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="inspoStar"> Bare ★</label>
       <span class="muted" id="inspoInfo"></span>
+      <button type="button" class="pri" id="inspAdd">+ Legg til bilder</button>
     </div>
     <p class="muted" style="margin:0 0 10px">Alle bilder av eksponeringer, også arkiverte. Stjernemerkede vises først – åpne et bilde for å gi stjerner.</p>
     <div class="inspo-grid" id="inspoGrid"></div>
@@ -647,6 +678,26 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <div class="row"><label>Står på plassen fra uke<input id="plFrom" type="number" min="1" max="53"></label><label>til og med uke<input id="plTo" type="number" min="1" max="53"></label></div>
   <p class="err" id="plErr" style="margin:0"></p>
   <div class="row"><button type="button" class="pri" id="plSave">Lagre</button><button type="button" class="ghost" id="plCancel">Avbryt</button></div>
+</div></dialog>
+<dialog id="evalDlg"><div style="display:grid;gap:12px">
+  <h2 id="evTitle" style="margin:0" tabindex="-1" autofocus>Evaluering</h2>
+  <p class="muted" id="evInfo" style="margin:0"></p>
+  <div class="evg"><span>Salg</span><button type="button" class="ghost" data-ev="sales:bra">👍 Bra</button><button type="button" class="ghost" data-ev="sales:ok">👌 OK</button><button type="button" class="ghost" data-ev="sales:svak">👎 Svakt</button></div>
+  <div class="evg"><span>Vare</span><button type="button" class="ghost" data-ev="stock:utsolgt">Utsolgt tidlig</button><button type="button" class="ghost" data-ev="stock:passe">Passe</button><button type="button" class="ghost" data-ev="stock:rest">Mye rest</button></div>
+  <div class="evg"><span>Neste gang</span><button type="button" class="ghost" data-ev="next:mer">⬆ Bestill mer</button><button type="button" class="ghost" data-ev="next:samme">Samme</button><button type="button" class="ghost" data-ev="next:mindre">⬇ Bestill mindre</button></div>
+  <label>Notat (valgfritt)<input id="evNote" placeholder="F.eks. flytt nærmere inngangen, bygg dobbel bredde"></label>
+  <p class="err" id="evErr" style="margin:0"></p>
+  <div class="row"><button type="button" class="pri" id="evSave">Lagre</button><button type="button" class="ghost" id="evCancel">Avbryt</button><span style="flex:1"></span><button type="button" class="ghost danger" id="evDel">Fjern evaluering</button></div>
+</div></dialog>
+<dialog id="inspAddDlg"><div style="display:grid;gap:10px">
+  <h2 style="margin:0" tabindex="-1" autofocus>Legg til bilder</h2>
+  <p class="muted" style="margin:0">Bilder av eksponeringer fra før appen ble tatt i bruk. Navnet gjør at de dukker opp ved lignende kampanjer i «Forrige gang».</p>
+  <label>Navn<input id="iaName" list="iaNames" placeholder="F.eks. Toro 40 %, Julebrus, Grillpølser"></label><datalist id="iaNames"></datalist>
+  <p class="muted" id="iaHint" style="margin:0"></p>
+  <div class="row"><label>Uke (valgfri)<input id="iaW" type="number" min="1" max="53"></label><label>År<input id="iaY" type="number" min="2000" max="2100"></label></div>
+  <label>Plass (valgfri)<select id="iaSpot"></select></label>
+  <p class="err" id="iaErr" style="margin:0"></p>
+  <div class="row"><button type="button" class="pri" id="iaPick">🖼 Velg bilder …</button><button type="button" class="ghost" id="iaCancel">Avbryt</button></div>
 </div></dialog>
 <dialog id="askDlg"><form method="dialog" style="display:grid;gap:12px"><h2 id="askTitle" style="margin:0">Plassen er opptatt</h2><p id="askMsg" style="margin:0"></p><div class="row" id="askBtns"></div></form></dialog>
 <dialog id="storeDlg">
@@ -1344,9 +1395,9 @@ function setView(v){ if(STAFF && !STAFF_VIEWS.includes(v)) v = 'uke'; setTimeout
   if(typeof moveMode!=='undefined' && moveMode) stopMove();
   view = v; sel = null;
   for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.view===v?'page':'false');
-  for(const id of ['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo']) $('#v-'+id).hidden = id!==v;
-  $('#weekbar').hidden = v==='plasser' || v==='inspo';
-  $('#newCamp').hidden = v==='uke' || v==='rapport' || v==='hylle' || v==='inspo' || STAFF;
+  for(const id of ['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring']) $('#v-'+id).hidden = id!==v;
+  $('#weekbar').hidden = v==='plasser' || v==='inspo' || v==='erfaring';
+  $('#newCamp').hidden = v==='uke' || v==='rapport' || v==='hylle' || v==='inspo' || v==='erfaring' || STAFF;
   $('#planBtn').hidden = $('#printBtn').hidden = v==='hylle';
   $('#planBtn').classList.toggle('pri', v==='uke'); $('#planBtn').classList.toggle('ghost', v!=='uke');
   if(full) setTimeout(()=>fit(true),0);
@@ -1373,6 +1424,7 @@ function render(){
   if(view==='hylle') renderHylle();
   if(view==='rapport') renderReport();
   if(view==='inspo') renderInspo();
+  if(view==='erfaring') renderErfaring();
   if(view==='plasser') renderArchInfo();
   if(full) fit(false);
 }
@@ -1485,7 +1537,7 @@ function renderWeek(){
       <span class="tag" style="background:${campColor(c)};color:#fff">${sp.length}</span>
       <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}${gapNote(c)}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(sp.map(x=>x.id))):(c.pins||[]).length?`📍 ${c.pins.length} punkt på kartet`:'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span></span></li>`;}).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.spots.length?'Ingen kampanjer denne uka.':'Ingen kampanjeplasser ennå – gå til «Plasser» for å definere dem.'}</span></li>`;
-  renderUkeWarn();
+  renderUkeWarn(); renderEvalBox();
   $('#freeLine').innerHTML = freeInfoHtml();
   $('#occBox').innerHTML = occupancyHtml(cur.y,cur.w);
   renderSpotPanel();
@@ -2005,10 +2057,11 @@ $('#photoIn').onchange = $('#photoAlb').onchange = async e=>{
   for(const f of files){ if(await addPhoto(f)) n++; }
   if(files.length>1) status(`${n} av ${files.length} bilder lagt til.`);
   if($('#workDlg').open) renderWork();
+  if(view==='inspo') renderInspo();
 };
 async function addPhoto(f){
   try{
-    const blob = await photoFrom(f), id = uid(), meta = {id, camp:photoCtx.campId, spots:photoCtx.spotIds, date:new Date().toISOString()};
+    const blob = await photoFrom(f), id = uid(), meta = {id, camp:photoCtx.campId, spots:photoCtx.spotIds, date:new Date().toISOString(), ...(photoCtx.title ? {title:photoCtx.title, y:photoCtx.y, ...(photoCtx.w?{w:photoCtx.w}:{})} : {})};
     let saved = false;
     if(dir && fileOK){ try{ meta.file = `${id}.jpg`; await writePhotoFile(meta.file, blob); photoUrls[id] = URL.createObjectURL(blob); saved = true; }catch(err){ delete meta.file; } }
     if(!saved) meta.data = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob); });
@@ -2020,10 +2073,10 @@ async function addPhoto(f){
 const photosFor = (campId, spotId) => allPhotos().filter(p=>p.camp===campId && (!spotId || p.spots.includes(spotId))).sort(phSort);
 function thumbs(list){ return list.length ? `<div class="thumbs">${list.map(p=>`<img class="${p.star?'st':''}" src="${photoSrc(p)||PH_EMPTY}" alt="Bilde ${esc(new Date(p.date).toLocaleDateString('nb-NO'))}" title="${photoMissing.has(p.id)?'Bildet finnes ikke i Data/Bilder ennå (ikke synkronisert?)':''}" data-ph="${esc(p.id)}">`).join('')}</div>` : ''; }
 let viewPh = null;
-function showPhoto(id, keep){ const p=allPhotos().find(x=>x.id===id); if(!p) return; viewPh=id; renderStars(p); $('#phDel').hidden = STAFF || !(S.photos||[]).some(x=>x.id===id); const c=allCamps().find(x=>x.id===p.camp);
+function showPhoto(id, keep){ const p=allPhotos().find(x=>x.id===id); if(!p) return; viewPh=id; renderStars(p); $('#phDel').hidden = STAFF || !(S.photos||[]).some(x=>x.id===id); const c=allCamps().find(x=>x.id===p.camp) || (p.title ? freeCamp(p) : null);
   const src = photoSrc(p);
   $('#phImg').src = src || PH_EMPTY;
-  $('#phCap').textContent = `${c?c.name:'Kampanje'} · ${fullSpots(p.spots)} · ${new Date(p.date).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}${p.file?` · Data/Bilder/${p.file}`:''}${!src&&photoMissing.has(p.id)?' · Bildet finnes ikke i mappa ennå – kanskje ikke synkronisert.':''}`;
+  $('#phCap').textContent = `${c?c.name:'Kampanje'}${c&&c.free?' · '+freeSpan(c):''}${p.spots.length?' · '+fullSpots(p.spots):''} · ${new Date(p.date).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}${p.file?` · Data/Bilder/${p.file}`:''}${!src&&photoMissing.has(p.id)?' · Bildet finnes ikke i mappa ennå – kanskje ikke synkronisert.':''}`;
   if(!keep){ $('#phDel').dataset.armed=''; $('#phDel').textContent='Slett bilde'; $('#photoDlg').showModal(); } }
 document.addEventListener('click', e=>{ const im=e.target.closest('img[data-ph]'); if(im){ e.preventDefault(); showPhoto(im.dataset.ph); } });
 $('#phClose').onclick = ()=>$('#photoDlg').close();
@@ -2338,7 +2391,7 @@ $('#fsBtn').onclick = async()=>{
 };
 document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && full) setFull(false); else fit(true); });
 window.addEventListener('resize', ()=>{ if(full) fit(true); });
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo'].includes(h)&&h!==view)setView(h);});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring'].includes(h)&&h!==view)setView(h);});
 
 $('#mapUke').addEventListener('click', e=>{const g=e.target.closest('.spot'); if(moveMode){ if(g) moveTo(g.dataset.id); return; } selSpotView = g ? (selSpotView===g.dataset.id?null:g.dataset.id) : null; renderWeek(); if(selSpotView) $('#spotPanel').scrollIntoView({block:'nearest',behavior:'smooth'});});
 $('#weekList').addEventListener('click', e=>{const li=e.target.closest('li[data-camp]'); if(!li) return; hiCamp = hiCamp===li.dataset.camp ? null : li.dataset.camp; selSpotView=null; renderWeek();
@@ -2522,6 +2575,11 @@ const HJ = [
   ['#pinBtn', 'Plasser fritt', 'For kampanjer uten fast plass, f.eks. boksjokolade i et hjørne. Trykk på kartet der den skal stå – flere punkt går fint. Trykk på et punkt for å fjerne det. Punktene vises bare de ukene kampanjen går.'],
   ['[data-plw]', 'Uker på plassen', 'Velg hvilke uker kampanjen står på akkurat denne plassen. Som standard følger plassen kampanjeperioden.'],
   ['#plFollow', 'Følg kampanjen', 'Plassen gjelder hele kampanjeperioden og flytter med når kampanjen endres.'],
+  ['nav [data-view=erfaring]', 'Erfaring', 'Hva funket, hva bør bestilles mer eller mindre av, hvilke plasser som gir best resultat, og statistikk. Bygger på evalueringene dere gjør når kampanjer slutter.'],
+  ['#evalBox', 'Evaluer kampanjer', 'Kampanjer som har sluttet de siste ukene. Tre raske svar – salg, vare og neste gang – vises neste gang dere planlegger noe lignende.'],
+  ['[data-evalc]', 'Evaluer', 'Hvordan gikk kampanjen? Svaret vises i Forrige gang og i Erfaring.'],
+  ['#erfEmpty', 'Tomme plasser', 'Plasser som står tomme neste uke, med kampanjer som har gått bra der før.'],
+  ['#inspAdd', 'Legg til bilder', 'Last opp bilder av eksponeringer fra før – med navn, og gjerne uke og plass. De vises i Inspirasjon og ved lignende kampanjer i Forrige gang.'],
   ['#doneToggle', 'Vis ferdige', 'Tar med kampanjer som allerede er avsluttet.'],
   ['#campUndo', 'Angre', 'Angrer siste endring.'],
   ['#csvBtn', 'Eksporter til Excel', 'Laster ned alle kampanjer med plasser som en fil som åpnes i Excel.'],
@@ -2728,12 +2786,14 @@ function similarCamps(c, opts={}){
 }
 function prevHtml(o, useFor){
   const ph = photosFor(o.id);
-  return `<div class="prevc"><div class="row" style="align-items:center"><span style="flex:1 1 auto"><b>${esc(o.name)}</b> <span class="muted">${esc(span(o))}${extTxt(o)}${o.type?' · '+esc(o.type):''}</span><br><span class="muted">${o.spots.length?esc(fullSpots(o.spots)):'ingen plasser'}${o.resp?' · '+esc(o.resp):''}${o.note?' · '+esc(o.note):''}</span></span>${useFor&&o.spots.length?`<button type="button" class="ghost mini" data-use="${esc(o.id)}">Bruk samme plasser</button>`:''}</div>${ph.length?thumbs(ph):'<span class="muted" style="font-size:13px">Ingen bilder</span>'}</div>`;
+  return `<div class="prevc">${o.eval && !useFor?evalHtml(o):''}<div class="row" style="align-items:center"><span style="flex:1 1 auto"><b>${esc(o.name)}</b> <span class="muted">${esc(span(o))}${extTxt(o)}${o.type?' · '+esc(o.type):''}</span><br><span class="muted">${o.spots.length?esc(fullSpots(o.spots)):'ingen plasser'}${o.resp?' · '+esc(o.resp):''}${o.note?' · '+esc(o.note):''}</span></span>${useFor&&o.spots.length?`<button type="button" class="ghost mini" data-use="${esc(o.id)}">Bruk samme plasser</button>`:''}</div>${ph.length?thumbs(ph):'<span class="muted" style="font-size:13px">Ingen bilder</span>'}</div>`;
 }
 function renderPrevBox(c){
   const box = $('#prevBox'); const list = similarCamps(c, {limit:4});
-  box.hidden = !list.length; if(!list.length){ box.innerHTML=''; return; }
-  box.innerHTML = `<h2>Forrige gang</h2><p class="muted" style="margin:0">Lignende kampanjer tidligere – med plasser og bilder av eksponeringen.</p>` + list.map(o=>prevHtml(o, c)).join('');
+  const fr = freeSimilar(c);
+  box.hidden = !list.length && !fr.length; if(box.hidden){ box.innerHTML=''; return; }
+  const les = list.filter(o=>o.eval).slice(0,2).map(o=>`<div class="lesson big">🔁 <b>${esc(o.name)}</b> <span class="muted">(${esc(span(o))})</span>: ${esc(evalTxt(o.eval))}${o.eval.next?` → <b>${EV.next[o.eval.next]}</b>`:''}${o.eval.note?` · «${esc(o.eval.note)}»`:''}</div>`).join('');
+  box.innerHTML = `<h2>Forrige gang</h2>${les}<p class="muted" style="margin:0">Lignende kampanjer tidligere – med plasser og bilder av eksponeringen.</p>` + list.map(o=>prevHtml(o, c)).join('') + (fr.length ? `<div class="prevc"><b>Egne bilder</b> <span class="muted">${esc([...new Set(fr.map(p=>p.title))].join(', '))}</span>${thumbs(fr)}</div>` : '');
 }
 $('#prevBox').addEventListener('click', e=>{ const b=e.target.closest('[data-use]'); if(!b) return;
   const c = S.campaigns.find(x=>x.id===selCamp), o = S.campaigns.find(x=>x.id===b.dataset.use); if(!c||!o) return;
@@ -3555,7 +3615,7 @@ $('#hyPlan').addEventListener('click', e=>{ if(e.target.closest('[data-hywork]')
 
 /* ---------- Visningslenke for ansatte ---------- */
 const STAFF = !!(gh && gh.staff);
-const STAFF_VIEWS = ['uke','hylle','inspo','rapport'];
+const STAFF_VIEWS = ['uke','hylle','inspo','rapport','erfaring'];
 document.body.classList.toggle('staff', STAFF);
 function setupLink(staff){ const c = {...gh}; if(staff) c.staff = true; else delete c.staff;
   return location.href.split('#')[0] + '#gh=' + u8ToB64(new TextEncoder().encode(JSON.stringify(c))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
@@ -3618,12 +3678,14 @@ $('#phStars').addEventListener('click', async e=>{
 let inspoQ = '', inspoStar = false;
 function renderInspo(){
   const camps = new Map(allCamps().map(c=>[c.id,c])), q = inspoQ.trim().toLowerCase();
-  let list = allPhotos().filter(p=>camps.has(p.camp)).filter(p=>!inspoStar || p.star).filter(p=>{ if(!q) return true; const c = camps.get(p.camp); return (c.name+' '+(c.type||'')+' '+fullSpots(p.spots)).toLowerCase().includes(q); });
+  allPhotos().filter(p=>!p.camp && p.title).forEach(p=>camps.set('free:'+p.id, freeCamp(p)));
+  const keyOf = p => p.camp || 'free:'+p.id;
+  let list = allPhotos().filter(p=>camps.has(keyOf(p))).filter(p=>!inspoStar || p.star).filter(p=>{ if(!q) return true; const c = camps.get(keyOf(p)); return (c.name+' '+(c.type||'')+' '+fullSpots(p.spots)).toLowerCase().includes(q); });
   list.sort(phSort);
   const n = list.length; list = list.slice(0, 150);
   $('#inspoInfo').textContent = n ? `${n} bilde${n>1?'r':''}${n>150?' – viser de 150 beste':''}${archLoaded?'':' · arkivet lastes …'}` : '';
-  $('#inspoGrid').innerHTML = n ? list.map(p=>{ const c = camps.get(p.camp);
-    return `<figure class="ins"><img src="${photoSrc(p)||PH_EMPTY}" data-ph="${esc(p.id)}" alt="${esc(c.name)}" loading="lazy"><figcaption><b>${esc(c.name)}</b>${p.star?` <span class="stars">${'★'.repeat(p.star)}</span>`:''}<br><span class="muted">${esc(span(c))} · ${esc(fullSpots(p.spots))}${c.arch?' · arkiv':''}</span></figcaption></figure>`; }).join('')
+  $('#inspoGrid').innerHTML = n ? list.map(p=>{ const c = camps.get(keyOf(p));
+    return `<figure class="ins"><img src="${photoSrc(p)||PH_EMPTY}" data-ph="${esc(p.id)}" alt="${esc(c.name)}" loading="lazy"><figcaption><b>${esc(c.name)}</b>${p.star?` <span class="stars">${'★'.repeat(p.star)}</span>`:''}<br><span class="muted">${esc(c.free?freeSpan(c):span(c))}${p.spots.length?' · '+esc(fullSpots(p.spots)):''}${c.arch?' · arkiv':''}${c.free?' · eget bilde':''}</span></figcaption></figure>`; }).join('')
     : `<p class="muted">${allPhotos().length ? 'Ingen bilder passer søket.' : 'Ingen bilder ennå. Ta bilder av eksponeringene i I butikken eller fra handlingsplanen – de samles her.'}</p>`;
 }
 $('#inspoQ').addEventListener('input', e=>{ inspoQ = e.target.value; renderInspo(); });
@@ -3671,6 +3733,7 @@ function showCampInfo(id, spot){
       ${row('Hylle', sh.map(x=>`${esc(zName(zoneById(x.z)))} (${esc(markTxt(x))})`).join(', '))}
       ${row('Ansvarlig', esc(c.resp||''))}
       ${row('Notat', esc(c.note||''))}
+      ${c.eval ? evalHtml(c) : ''}${K(c.y1,c.w1)<=K(now.y,now.w) ? `<div><button type="button" class="ghost mini" data-evalc="${esc(c.id)}">${c.eval?'Endre evaluering':'Evaluer'}</button></div>` : ''}
       ${c.park||c.open ? `<div>${c.park?'<span class="ty park">parkert</span> ':''}${c.open?'<span class="ty open">løpende</span>':''}</div>` : ''}
     </div>${ph.length ? thumbs(ph) : ''}`;
   $('#infoEdit').hidden = STAFF;
@@ -3859,6 +3922,144 @@ function plListHtml(c){
   const ids = c.spots.filter(id=>spotById(id)); if(!ids.length) return '';
   return `<div class="pllist"><b>Plasseringer</b>${ids.map(id=>`<div class="plrow"><span>${esc(spotName(spotById(id)))}</span><span class="muted">${hasPl(c,id) ? `⏱ ${rangeTxt(plRange(c,id))}` : 'følger kampanjen'}</span>${STAFF?'':`<button type="button" class="ghost mini" data-plw="${esc(c.id)}|${esc(id)}">Uker</button>`}</div>`).join('')}</div>`;
 }
+
+/* ---------- Erfaring: evaluering, lærdom, bestilling, plasser og statistikk ---------- */
+const EV = {sales:{bra:'👍 Bra', ok:'👌 OK', svak:'👎 Svakt'}, stock:{utsolgt:'Utsolgt tidlig', passe:'Passe vare', rest:'Mye rest'}, next:{mer:'Bestill mer', samme:'Samme mengde', mindre:'Bestill mindre'}};
+const EVS = {bra:3, ok:2, svak:1};
+const evalTxt = e => [EV.sales[e.sales], EV.stock[e.stock]].filter(Boolean).join(' · ');
+const evalHtml = o => { const e = o.eval; if(!e) return '';
+  return `<div class="lesson">📝 ${esc(evalTxt(e))}${e.next?` → <b>${EV.next[e.next]}</b>`:''}${e.note?` · «${esc(e.note)}»`:''}</div>`; };
+const placed = c => c.spots.length || shelfOf(c).length || (c.pins||[]).length;
+function needsEval(c){ if(c.eval || c.park || !placed(c)) return false;
+  const e = K(c.y2,c.w2), a = K(now.y,now.w), b = (s=>K(s.y,s.w))(step(now.y,now.w,-3)); return e<=a && e>=b; }
+
+/* sesong ut fra startuka; påske regnes ut for hvert år */
+function easterWeek(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const mo=Math.floor((h+l-7*m+114)/31), da=((h+l-7*m+114)%31)+1; return isoWeek(new Date(y, mo-1, da)).w; }
+function seasonOf(c){ const w = c.w1, ew = easterWeek(c.y1);
+  if(w>=ew-3 && w<=ew+1) return 'Påske'; if(w>=44) return 'Jul'; if(w>=24 && w<=33) return 'Sommer'; return 'Øvrig'; }
+
+/* ---- dialog ---- */
+let evC = null, evV = {};
+function openEval(cid){
+  const c = allCamps().find(x=>x.id===cid); if(!c) return; evC = cid; evV = {...(c.eval||{})};
+  $('#evTitle').textContent = `Hvordan gikk «${c.name}»?`; $('#evInfo').textContent = `${span(c)}${c.spots.length?' · '+fullSpots(c.spots):''}`;
+  $('#evNote').value = evV.note || ''; $('#evDel').hidden = !c.eval; renderEvBtns(); $('#evalDlg').showModal();
+}
+function renderEvBtns(){ document.querySelectorAll('#evalDlg [data-ev]').forEach(b=>{ const [k,v] = b.dataset.ev.split(':'), on = evV[k]===v; b.classList.toggle('pri', on); b.classList.toggle('ghost', !on); b.setAttribute('aria-pressed', on); }); }
+$('#evalDlg').addEventListener('click', e=>{ const b = e.target.closest('[data-ev]'); if(!b) return; const [k,v] = b.dataset.ev.split(':'); evV[k] = evV[k]===v ? undefined : v; renderEvBtns(); });
+$('#evCancel').onclick = () => $('#evalDlg').close();
+async function storeEval(c, val){
+  const own = S.campaigns.find(x=>x.id===c.id);
+  if(own){ snapshot(); if(val) own.eval = val; else delete own.eval; save(); return; }
+  const a = archOf().campaigns.find(x=>x.id===c.id); if(!a) return; if(val) a.eval = val; else delete a.eval;
+  try{ await writeArch(); }catch(err){ status('Kunne ikke lagre i arkivet.'); }
+}
+$('#evSave').onclick = async () => { const c = allCamps().find(x=>x.id===evC); if(!c) return;
+  const val = {sales:evV.sales, stock:evV.stock, next:evV.next, note:$('#evNote').value.trim(), ...stamp()};
+  Object.keys(val).forEach(k=>{ if(val[k]===undefined || val[k]==='') delete val[k]; });
+  if(!val.sales && !val.stock && !val.next && !val.note) return $('#evErr').textContent = 'Velg minst ett svar.';
+  $('#evErr').textContent = ''; $('#evalDlg').close(); await storeEval(c, val); status(`Evaluering lagret for «${c.name}»`); render(); };
+$('#evDel').onclick = async () => { const c = allCamps().find(x=>x.id===evC); if(!c) return; $('#evalDlg').close(); await storeEval(c, null); render(); };
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-evalc]'); if(!b) return; e.preventDefault(); e.stopPropagation(); openEval(b.dataset.evalc); }, true);
+
+/* ---- I butikken: kampanjer som skal evalueres ---- */
+let evOpen = false;
+function renderEvalBox(){
+  const box = $('#evalBox'); if(!box) return; const list = S.campaigns.filter(needsEval).sort((a,b)=>K(b.y2,b.w2)-K(a.y2,a.w2));
+  box.hidden = !list.length; if(!list.length){ box.innerHTML = ''; return; }
+  box.classList.toggle('shut', !evOpen);
+  box.innerHTML = `<button type="button" class="exphd" data-evopen aria-expanded="${evOpen}"><b>📝 Evaluer kampanjer (${list.length})</b> <span class="muted">${evOpen?'':esc(list.slice(0,3).map(c=>c.name).join(', '))}</span></button>` +
+    (evOpen ? `<p class="muted" style="margin:0;font-size:14px">Hvordan gikk det? Svaret vises neste gang dere planlegger noe lignende.</p>` + list.map(c=>`<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))}</span></span><button type="button" class="pri mini" data-evalc="${esc(c.id)}">Evaluer</button></div>`).join('') : '');
+}
+$('#evalBox').addEventListener('click', e=>{ if(e.target.closest('[data-evopen]')){ e.stopPropagation(); evOpen = !evOpen; renderEvalBox(); } }, true);
+
+/* ---- statistikk ---- */
+function weeksBack(n){ const out = []; let s = {y:now.y, w:now.w}; for(let i=0;i<n;i++){ s = step(s.y, s.w, -1); out.unshift(s); } return out; }
+function erfStats(){
+  const wks = weeksBack(12), tot = S.spots.length || 1;
+  const occ = wks.map(({y,w})=>{ const u = new Set(); S.campaigns.forEach(c=>spotsAt(c,y,w).forEach(id=>{ if(spotById(id)) u.add(id); })); return {w, used:u.size}; });
+  const beleggPct = Math.round(100*occ.reduce((n,o)=>n+o.used,0)/(tot*wks.length));
+  const empty = occ.reduce((n,o)=>n+(tot-o.used),0);
+  const lim = (s=>K(s.y,s.w))(step(now.y,now.w,-26)), a = K(now.y,now.w);
+  const ended = allCamps().filter(c=>placed(c) && !c.park && K(c.y2,c.w2)<a && K(c.y2,c.w2)>=lim);
+  const ext = ended.filter(c=>c.ext && c.ext.ans==='ja').length, cont = ended.filter(c=>c.ext && c.ext.ans==='fortsetter').length;
+  const withPh = ended.filter(c=>photosFor(c.id).length).length, withStar = ended.filter(c=>photosFor(c.id).some(p=>p.star)).length, evald = ended.filter(c=>c.eval).length;
+  let rows = 0, inTime = 0;
+  weeksBack(8).forEach(({y,w})=>{ const ps = S.plans && S.plans[planKey(y,w)]; if(!ps) return; const t = transition(y,w); const nx = step(y,w,1), dl = mondayOf(nx.y,nx.w).getTime() + 11*3600e3;
+    t.rows.forEach(r=>{ rows++; const d = ps.done[r.key]; if(d && (typeof d!=='object' || !d.t || d.t<=dl)) inTime++; }); });
+  const pct = (x,n) => n ? Math.round(100*x/n)+' %' : '–';
+  return {occ, tot, beleggPct, empty, ended:ended.length, ext:pct(ext,ended.length), cont:pct(cont,ended.length), ph:pct(withPh,ended.length), star:pct(withStar,ended.length), ev:pct(evald,ended.length), time:pct(inTime,rows)};
+}
+
+/* ---- fanen ---- */
+let erfQ = '', erfSeason = '', erfType = '', erfAllSpots = false;
+$('#erfSpots').addEventListener('click', e=>{ if(e.target.closest('[data-erfall]')){ erfAllSpots = !erfAllSpots; renderErfaring(); } });
+function renderErfaring(){
+  const st = erfStats(), mx = Math.max(1, ...st.occ.map(o=>o.used));
+  const tile = (v,l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  $('#erfKpi').innerHTML = tile(st.beleggPct+' %', 'belegg siste 12 uker') + tile(st.empty, 'tomme plass-uker') + tile(st.ext, 'forlenget') + tile(st.cont, 'fortsatte som ny') + tile(st.time, 'handlingsplan i tide') + tile(st.ph, 'med bilde') + tile(st.ev, 'evaluert') +
+    `<div class="kpi wide"><span>Brukte plasser per uke (av ${st.tot})</span><div class="bars">${st.occ.map(o=>`<div title="Uke ${o.w}: ${o.used}"><i style="height:${Math.round(100*o.used/mx)}%"></i><small>${o.w}</small></div>`).join('')}</div></div>`;
+  const types = [...new Set(allCamps().map(c=>c.type).filter(Boolean))].sort();
+  const ts = $('#erfType'); if(ts.options.length !== types.length+1) ts.innerHTML = '<option value="">Alle typer</option>' + types.map(t=>`<option>${esc(t)}</option>`).join(''); ts.value = erfType;
+  const q = erfQ.trim().toLowerCase();
+  const pass = c => (!q || (c.name+' '+(c.type||'')).toLowerCase().includes(q)) && (!erfSeason || seasonOf(c)===erfSeason) && (!erfType || c.type===erfType);
+  const todo = allCamps().filter(c=>!c.arch && needsEval(c));
+  const late = allCamps().filter(c=>!c.eval && !c.park && placed(c) && K(c.y2,c.w2)<K(now.y,now.w) && !needsEval(c) && pass(c)).sort((a,b)=>K(b.y2,b.w2)-K(a.y2,a.w2)).slice(0,8);
+  $('#erfTodo').innerHTML = todo.length || late.length ? todo.concat(late).map(c=>`<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))}</span></span><button type="button" class="${todo.includes(c)?'pri':'ghost'} mini" data-evalc="${esc(c.id)}">Evaluer</button></div>`).join('') : '<p class="muted">Alt er evaluert.</p>';
+  const ev = allCamps().filter(c=>c.eval && pass(c)).sort((a,b)=>(EVS[b.eval.sales]||0)-(EVS[a.eval.sales]||0) || K(b.y2,b.w2)-K(a.y2,a.w2));
+  $('#erfWork').innerHTML = ev.length ? ev.slice(0,40).map(c=>{ const ph = photosFor(c.id)[0];
+    return `<div class="erow">${ph?`<img src="${photoSrc(ph)||PH_EMPTY}" data-ph="${esc(ph.id)}" alt="">`:'<span class="noph"></span>'}<div><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))} · ${seasonOf(c)}</span><br><span class="muted">${esc(c.spots.length?spotSummary(c.spots):'')}</span>${evalHtml(c)}</div><button type="button" class="ghost mini" data-evalc="${esc(c.id)}">Endre</button></div>`; }).join('') : `<p class="muted">${allCamps().some(c=>c.eval) ? 'Ingen evalueringer passer filteret.' : 'Ingen evalueringer ennå. Svar på «Evaluer kampanjer» i I butikken når kampanjer slutter.'}</p>`;
+  const byBase = new Map(); ev.slice().sort((a,b)=>K(b.y2,b.w2)-K(a.y2,a.w2)).forEach(c=>{ const k = baseName(c.name).toLowerCase(); if(!byBase.has(k)) byBase.set(k, c); });
+  const ord = (n, t) => { const l = [...byBase.values()].filter(c=>c.eval.next===n); return `<h4>${t} (${l.length})</h4>` + (l.length ? l.map(c=>`<div>${esc(c.name)} <span class="muted">· ${esc(span(c))}${c.eval.stock?' · '+EV.stock[c.eval.stock]:''}${c.eval.note?' · «'+esc(c.eval.note)+'»':''}</span></div>`).join('') : '<p class="muted" style="margin:0">–</p>'); };
+  $('#erfOrder').innerHTML = ord('mer','⬆ Bestill mer') + ord('mindre','⬇ Bestill mindre');
+  const wks = weeksBack(26);
+  const spotRows = sortSpots(S.spots.slice()).map(s=>{ const used = wks.filter(({y,w})=>campsAt(s.id,y,w).length).length;
+    const evs = allCamps().filter(c=>c.eval && c.spots.includes(s.id) && spotWeeks(c,s.id,c).length).map(c=>EVS[c.eval.sales]).filter(Boolean);
+    const avg = evs.length ? evs.reduce((a,b)=>a+b,0)/evs.length : null; return {s, used, avg, n:evs.length}; })
+    .sort((a,b)=>(b.avg??0)-(a.avg??0) || b.used-a.used);
+  const score = a => a==null ? '<span class="muted">–</span>' : a>=2.5 ? '👍' : a>=1.75 ? '👌' : '👎';
+  $('#erfSpots').innerHTML = `<table class="etab"><thead><tr><th>Plass</th><th>Brukt</th><th>Resultat</th></tr></thead><tbody>${spotRows.slice(0, erfAllSpots ? 999 : 15).map(r=>`<tr><td>${esc(spotName(r.s))}</td><td>${Math.round(100*r.used/wks.length)} %</td><td>${score(r.avg)}${r.n?` <span class="muted">(${r.n})</span>`:''}</td></tr>`).join('')}</tbody></table>${spotRows.length>15?`<button type="button" class="ghost mini" data-erfall>${erfAllSpots?'Vis færre':`Vis alle ${spotRows.length}`}</button>`:''}<p class="muted" style="margin:4px 0 0">Brukt = andel av de siste 26 ukene plassen hadde kampanje. Resultat = snitt av evalueringene.</p>`;
+  const nx = step(now.y,now.w,1), free = freeSpots(nx.y,nx.w);
+  const sugOf = s => allCamps().filter(c=>c.eval && c.eval.sales==='bra' && c.spots.includes(s.id) && !active(c,nx.y,nx.w)).sort((a,b)=>K(b.y2,b.w2)-K(a.y2,a.w2)).slice(0,2);
+  free.sort((a,b)=>sugOf(b).length-sugOf(a).length);
+  $('#erfEmpty').innerHTML = free.length ? free.slice(0,12).map(s=>{ const sug = sugOf(s);
+    return `<div><b>${esc(spotName(s))}</b> <span class="muted">${sug.length ? '· forslag: '+sug.map(c=>`${esc(c.name)} (👍 ${esc(span(c))})`).join(', ') : '· ingen tidligere vinnere her'}</span></div>`; }).join('') + (free.length>12?`<p class="muted">… og ${free.length-12} til</p>`:'') : '<p class="muted">Alle plasser er i bruk neste uke.</p>';
+  $('#erfInfo').textContent = `Uke ${nx.w}`;
+}
+$('#erfQ').addEventListener('input', e=>{ erfQ = e.target.value; renderErfaring(); });
+$('#erfSeason').addEventListener('change', e=>{ erfSeason = e.target.value; renderErfaring(); });
+$('#erfType').addEventListener('change', e=>{ erfType = e.target.value; renderErfaring(); });
+
+/* ---------- Egne bilder i Inspirasjon (uten kampanje i appen) ---------- */
+const freeCamp = p => { const d = new Date(p.date), iw = isoWeek(d), y = p.y || iw.y, w = p.w || null;
+  return {id:'free:'+p.id, name:p.title||'Uten navn', type:'Eget bilde', y1:y, w1:w||1, y2:y, w2:w||52, spots:p.spots||[], free:true, wk:w}; };
+const freeSpan = c => c.wk ? `uke ${c.wk} ${c.y1}` : `${c.y1}`;
+/* egne bilder som ligner en kampanje (samme ord i navnet) */
+function freeSimilar(c, limit=8){
+  const t = new Set(nameTokens(c.name)); if(!t.size) return [];
+  return allPhotos().filter(p=>!p.camp && p.title).map(p=>{ const o = nameTokens(p.title); let sc = 0; o.forEach(w=>{ if(t.has(w)) sc += 3; else if([...t].some(x=>x.length>3 && (x.startsWith(w)||w.startsWith(x)))) sc += 1; }); return {p, sc}; })
+    .filter(x=>x.sc>=3).sort((a,b)=>b.sc-a.sc || phSort(a.p,b.p)).slice(0,limit).map(x=>x.p);
+}
+function openInspAdd(){
+  const names = [...new Set(allCamps().map(c=>c.name))].sort((a,b)=>a.localeCompare(b,'nb'));
+  $('#iaNames').innerHTML = names.map(n=>`<option value="${esc(n)}">`).join('');
+  $('#iaSpot').innerHTML = '<option value="">Ingen bestemt plass</option>' + sortSpots(S.spots.slice()).map(s=>`<option value="${esc(s.id)}">${esc(spotName(s))}</option>`).join('');
+  $('#iaName').value = ''; $('#iaW').value = ''; $('#iaY').value = now.y - 1; $('#iaErr').textContent = ''; $('#iaHint').textContent = '';
+  $('#inspAddDlg').showModal();
+}
+$('#iaName').addEventListener('input', ()=>{ const c = allCamps().find(x=>x.name.toLowerCase()===$('#iaName').value.trim().toLowerCase());
+  $('#iaHint').textContent = c ? `Kobles til kampanjen «${c.name}» (${span(c)}) i appen.` : ''; });
+$('#iaCancel').onclick = () => $('#inspAddDlg').close();
+$('#iaPick').onclick = () => {
+  const name = $('#iaName').value.trim(); if(!name) return $('#iaErr').textContent = 'Skriv et navn, f.eks. «Toro 40 %» – da dukker bildene opp ved lignende kampanjer.';
+  const w = +$('#iaW').value || null, y = +$('#iaY').value || now.y, sp = $('#iaSpot').value;
+  if(w && (w<1 || w>53)) return $('#iaErr').textContent = 'Uke må være 1–53.';
+  const c = allCamps().find(x=>x.name.toLowerCase()===name.toLowerCase());
+  photoCtx = c ? {campId:c.id, spotIds: sp ? [sp] : []} : {campId:null, spotIds: sp ? [sp] : [], title:name, y, w};
+  $('#inspAddDlg').close(); $('#photoAlb').value = ''; $('#photoAlb').click();
+};
+$('#inspAdd').onclick = openInspAdd;
 
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
@@ -4170,8 +4371,8 @@ document.addEventListener('keydown', e=>{
 let keyT=null, autoPlasser=false;
 
 const h0 = location.hash.slice(1);
-autoPlasser = !['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo'].includes(h0) && !S.spots.length;
-setView(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
+autoPlasser = !['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring'].includes(h0) && !S.spots.length;
+setView(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
 }
 </script>
 </body>
