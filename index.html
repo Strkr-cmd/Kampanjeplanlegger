@@ -1480,10 +1480,10 @@ function renderWeek(){
   drawLabels($('#mapUke'), names ? campLabelItems(atWeek(act,cur.y,cur.w)) : []);
   $('#listTitle').textContent = `${act.length} kampanje${act.length===1?'':'r'} i uke ${cur.w}`;
   $('#weekList').innerHTML = act.length ? act.map(c=>{
-    const sp = sortSpots(c.spots.map(spotById).filter(Boolean));
+    const sp = sortSpots(spotsAt(c,cur.y,cur.w).map(spotById).filter(Boolean));
     return `<li data-camp="${esc(c.id)}" class="${hiCamp===c.id?'on':''}" tabindex="0">
       <span class="tag" style="background:${campColor(c)};color:#fff">${sp.length}</span>
-      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}${gapNote(c)}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(c.spots)):(c.pins||[]).length?`📍 ${c.pins.length} punkt på kartet`:'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span></span></li>`;}).join('')
+      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}${gapNote(c)}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(sp.map(x=>x.id))):(c.pins||[]).length?`📍 ${c.pins.length} punkt på kartet`:'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span></span></li>`;}).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.spots.length?'Ingen kampanjer denne uka.':'Ingen kampanjeplasser ennå – gå til «Plasser» for å definere dem.'}</span></li>`;
   renderUkeWarn();
   $('#freeLine').innerHTML = freeInfoHtml();
@@ -1790,8 +1790,9 @@ function showSelOnMap(scrollPage){
 function toggleSpot(id){
   const c = S.campaigns.find(x=>x.id===selCamp); if(!c) return;
   const i = c.spots.indexOf(id);
-  if(i>=0){ snapshot(); c.spots.splice(i,1); if(c.pl){ delete c.pl[id]; if(!Object.keys(c.pl).length) delete c.pl; } save(); return; }
-  askTakeOver(id, c, ()=>{ c.spots.push(id); $('#assignMsg').textContent=''; });
+  const done = msg => { if(!(replQ.length && replQ[0].id===c.id)){ selCamp = null; status(msg); } };
+  if(i>=0){ snapshot(); c.spots.splice(i,1); if(c.pl){ delete c.pl[id]; if(!Object.keys(c.pl).length) delete c.pl; } done(`«${c.name}» er fjernet fra ${spotName(spotById(id))}`); save(); return; }
+  askTakeOver(id, c, ()=>{ c.spots.push(id); $('#assignMsg').textContent=''; done(`«${c.name}» fikk ${spotName(spotById(id))} – trykk på kampanjen igjen for flere plasser`); });
 }
 
 /* ---------- Kampanjedialog ---------- */
@@ -1913,11 +1914,11 @@ function copyCampaign(){
 }
 
 /* 2: ledige plasser */
-function freeSpots(y,w){ const used = new Set(); S.campaigns.filter(c=>active(c,y,w)).forEach(c=>c.spots.forEach(id=>used.add(id))); return sortSpots(S.spots.filter(s=>!used.has(s.id))); }
+function freeSpots(y,w){ const used = new Set(); S.campaigns.filter(c=>active(c,y,w)).forEach(c=>spotsAt(c,y,w).forEach(id=>used.add(id))); return sortSpots(S.spots.filter(s=>!used.has(s.id))); }
 function freeInfoHtml(){
   if(!S.spots.length) return '';
   const fr = freeSpots(cur.y,cur.w), nx = step(cur.y,cur.w,1), frN = new Set(freeSpots(nx.y,nx.w).map(s=>s.id));
-  const usedNow = new Set(); S.campaigns.filter(c=>active(c,cur.y,cur.w)).forEach(c=>c.spots.forEach(id=>usedNow.add(id)));
+  const usedNow = new Set(); S.campaigns.filter(c=>active(c,cur.y,cur.w)).forEach(c=>spotsAt(c,cur.y,cur.w).forEach(id=>usedNow.add(id)));
   const becomeFree = sortSpots(S.spots.filter(s=>usedNow.has(s.id) && frN.has(s.id)));
   return `<b>${fr.length}</b> av ${S.spots.length} plasser er ledige denne uka.`
     + (fr.length ? `<details style="margin-top:4px"><summary style="cursor:pointer">Vis ledige plasser</summary>${esc(fullSpots(fr.map(s=>s.id)))}</details>` : '')
@@ -1926,7 +1927,7 @@ function freeInfoHtml(){
 
 /* 8: belegg per gruppe */
 function occupancyHtml(y,w){
-  const used = new Set(); S.campaigns.filter(c=>active(c,y,w)).forEach(c=>c.spots.forEach(id=>used.add(id)));
+  const used = new Set(); S.campaigns.filter(c=>active(c,y,w)).forEach(c=>spotsAt(c,y,w).forEach(id=>used.add(id)));
   const rows = S.groups.map(g=>{ const all = S.spots.filter(s=>s.group===g.id); if(!all.length) return ''; const u = all.filter(s=>used.has(s.id)).length, p = Math.round(100*u/all.length);
     return `<div class="occ"><span class="occ-n"><i style="background:${esc(g.color)}"></i>${esc(g.name)}</span><span class="occ-bar"><span style="width:${p}%"></span></span><span class="occ-v">${u}/${all.length} · ${p} %</span></div>`; }).join('');
   return rows ? `<h3 class="occ-h">Belegg uke ${w}</h3>${rows}` : '';
@@ -2528,6 +2529,7 @@ const HJ = [
   ['#expBox [data-extto]', 'Til uke …', 'Forleng kampanjen til en bestemt uke.'],
   ['#expBox [data-cont]', 'Fortsetter som …', 'Kampanjen slutter, men varene står videre. Det lages en ny «kampanje» med nytt navn (f.eks. «Toro SSGO» i stedet for «Toro SSGO 40 %»), type Videreføring og de samme plassene. I handlingsplanen blir det bare «ta ned kampanjeplakater».'],
   ['#expBox [data-extno]', 'Nei, avslutt', 'Kampanjen slutter som planlagt, og spørsmålet kommer ikke igjen.'],
+  ['[data-expundo]', 'Angre svar', 'Tar bort svaret (forlenget, avsluttes eller fortsetter), så du kan velge på nytt. En forlengelse settes tilbake til opprinnelig sluttuke.'],
   ['#expBox .exphd', 'Utløper snart', 'Trykk for å åpne eller lukke lista over kampanjer som slutter denne eller neste uke.'],
   ['#expBox', 'Utløper snart', 'Kampanjer med plass som har siste uke denne eller neste uke. Velg om de skal forlenges. Svaret lagres for alle, og opprinnelig sluttuke huskes.'],
   ['#replBar', 'Velg ny plass', 'Kampanjen mistet en plass da en annen ble forlenget. Trykk på en ledig plass i kartet, eller velg plass senere – da står den under «Mangler plass».'],
@@ -2694,11 +2696,11 @@ function rangeText(nums){
 }
 function fullSpots(ids){ const by=new Map(); for(const s of sortSpots(ids.map(spotById).filter(Boolean))){ const n=grp(s.group).name; by.set(n,(by.get(n)||[]).concat(s.num)); } return [...by].map(([n,nums])=>`${n} ${rangeText(nums)}`).join(' · '); }
 function printWeek(){
-  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w) && c.spots.some(id=>spotById(id))).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));   /* bare kampanjer med plasser */
+  const act = S.campaigns.filter(c=>spotsAt(c,cur.y,cur.w).some(id=>spotById(id))).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));   /* bare kampanjer med plasser */
   const bySpot = new Map(); act.forEach(c=>spotsAt(c,cur.y,cur.w).forEach(id=>{ if(!bySpot.has(id)) bySpot.set(id,[]); bySpot.get(id).push(c); }));
   const mon = mondayOf(cur.y,cur.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
-  const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${S.spots.map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),label:''});}).join('')}${labelSvg(campLabelItems(act), 13*VW/1465)}</svg>`;
-  const rows = act.map(c=>`<tr><td><span class="sw" style="background:${campColor(c)}"></span><b>${esc(c.name)}</b></td><td>${esc(c.type||'')}</td><td style="white-space:nowrap">${esc(span(c))}</td><td>${esc(fullSpots(c.spots))}</td><td>${esc(c.note||'')}</td></tr>`).join('');
+  const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${S.spots.map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),label:''});}).join('')}${labelSvg(campLabelItems(atWeek(act,cur.y,cur.w)), 13*VW/1465)}</svg>`;
+  const rows = act.map(c=>`<tr><td><span class="sw" style="background:${campColor(c)}"></span><b>${esc(c.name)}</b></td><td>${esc(c.type||'')}</td><td style="white-space:nowrap">${esc(span(c))}</td><td>${esc(fullSpots(spotsAt(c,cur.y,cur.w)))}</td><td>${esc(c.note||'')}</td></tr>`).join('');
   $('#printArea').innerHTML = `<h1>Kampanjer uke ${cur.w} ${cur.y}</h1><p class="sub">${esc(cs().name)} · ${fmt(mon)} – ${fmt(sun)} ${cur.y} · ${act.length} kampanje${act.length===1?'':'r'} · ${S.spots.length-bySpot.size} av ${S.spots.length} plasser ledige</p>
     <div class="pmap">${map}</div>
     <table><thead><tr><th>Kampanje</th><th>Type</th><th>Periode</th><th>Plasser</th><th>Notat</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Ingen kampanjer med tildelte plasser denne uka.</td></tr>'}</tbody></table>
@@ -2798,7 +2800,7 @@ function printReport(){
   const hist = []; for(let i=7;i>=0;i--){ const wk = step(cur.y,cur.w,-i), st = planStats(wk.y,wk.w); if(st.total) hist.push(`<tr><td>Uke ${wk.w} → ${st.t.nx.w}</td><td>${st.done} av ${st.total}</td><td>${Math.round(100*st.done/st.total)} %</td></tr>`); }
   const end = new Date(mon), byC = new Map(); end.setUTCDate(mon.getUTCDate()+7);
   (S.photos||[]).filter(p=>{ const d=new Date(p.date); return d>=mon && d<end; }).forEach(p=>byC.set(p.camp,(byC.get(p.camp)||[]).concat(p)));
-  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w)), used = new Set(); act.forEach(c=>c.spots.forEach(id=>used.add(id)));
+  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w)), used = new Set(); act.forEach(c=>spotsAt(c,cur.y,cur.w).forEach(id=>used.add(id)));
   $('#printArea').innerHTML = `<h1>Ukerapport uke ${cur.w} · ${esc(cs().name)}</h1>
     <p class="sub">${fmt(mon)} – ${fmt(sun)} ${cur.y} · Handlingsplan uke ${cur.w} → ${t.nx.w}: <b>${done} av ${total} gjort${total?` (${Math.round(100*done/total)} %)`:''}</b> · ${act.length} kampanjer på ${used.size} av ${S.spots.length} plasser${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
     <table><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Oppgave</th><th>Krysset av</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer denne uka.</td></tr>'}</tbody></table>
@@ -2811,7 +2813,7 @@ document.addEventListener('click', e=>{ if(e.target.id==='repPrint') printReport
 /* ---------- 5: nyeste bilde når man trykker på en plass ---------- */
 function spotPhoto(){
   const p = $('#spotPanel'), s = spotById(selSpotView); if(!s || p.hidden || !p.firstElementChild) return;
-  const c0 = S.campaigns.find(c=>c.spots.includes(s.id) && active(c,cur.y,cur.w));
+  const c0 = S.campaigns.find(c=>onSpot(c,s.id,cur.y,cur.w));
   let ph = null, cap = '';
   if(c0){ ph = photosFor(c0.id, s.id).slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(ph) cap = `${c0.name} · ${new Date(ph.date).toLocaleDateString('nb-NO')}`;
@@ -2835,9 +2837,17 @@ function expiring(){
   return S.campaigns.filter(c=>{ const e = K(c.y2,c.w2); return e>=a && e<=b && c.spots.some(id=>spotById(id)) && !(c.ext && c.ext.end===e); })
     .sort((x,y)=>K(x.y2,x.w2)-K(y.y2,y.w2) || x.name.localeCompare(y.name,'nb'));
 }
+function expAnswered(){
+  const a = K(now.y,now.w), nx = step(now.y,now.w,1), b = K(nx.y,nx.w);
+  return S.campaigns.filter(c=>{ if(!c.ext || !c.spots.some(id=>spotById(id))) return false; const e0 = c.orig ? K(c.orig.y2,c.orig.w2) : K(c.y2,c.w2); return e0>=a && e0<=b; });
+}
+const extTxt2 = c => c.ext.ans==='ja' ? `forlenget til uke ${c.w2}` : c.ext.ans==='fortsetter' ? 'fortsetter som ny kampanje' : `avsluttes uke ${c.w2}`;
 function renderExpBox(){
-  const box = $('#expBox'), list = expiring();
-  box.hidden = !list.length; if(!list.length){ box.innerHTML = ''; return; }
+  const box = $('#expBox'), list = expiring(), ans = expAnswered();
+  box.hidden = !list.length && !ans.length; if(box.hidden){ box.innerHTML = ''; return; }
+  if(!list.length){ box.classList.toggle('shut', !expOpen);
+    box.innerHTML = `<button type="button" class="exphd" data-expopen aria-expanded="${expOpen}"><b>⏳ Utløper snart</b> <span class="muted">alt er besvart (${ans.length})</span></button>` + (expOpen ? ans.map(c=>`<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· ${esc(extTxt2(c))}</span></span><button type="button" class="ghost mini" data-expundo="${esc(c.id)}">Angre svar</button></div>`).join('') : '');
+    return; }
   const showN = expAll ? list.length : 5;
   const soon = list.slice(0,3).map(c=>c.name).join(', ') + (list.length>3 ? ' …' : '');
   box.classList.toggle('shut', !expOpen);
@@ -2852,6 +2862,10 @@ function renderExpBox(){
     + (list.length>5 ? `<button type="button" class="ghost mini" data-expall>${expAll?'Vis færre':`Vis alle ${list.length}`}</button>` : '');
 }
 let expAll = false, expOpen = false;
+$('#expBox').addEventListener('click', e=>{ const b = e.target.closest('[data-expundo]'); if(!b) return; e.stopPropagation();
+  const c = S.campaigns.find(x=>x.id===b.dataset.expundo); if(!c) return; snapshot();
+  if(c.ext.ans==='ja' && c.orig){ const oA = K(c.y1,c.w1), oB = K(c.y2,c.w2); c.y2 = c.orig.y2; c.w2 = c.orig.w2; syncPl(c, oA, oB); delete c.orig; }
+  delete c.ext; expOpen = true; save(); status(`Svaret for «${c.name}» er angret – velg på nytt.`); }, true);
 $('#expBox').addEventListener('click', e=>{ if(e.target.closest('[data-expopen]')){ e.stopPropagation(); expOpen = !expOpen; renderExpBox(); } }, true);
 function extendTo(c, y2, w2){
   const v = {...c, y2, w2};
