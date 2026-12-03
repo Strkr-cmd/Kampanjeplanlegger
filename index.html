@@ -2911,7 +2911,7 @@ function renderExpBox(){
   const showN = expAll ? list.length : 5;
   const soon = list.slice(0,3).map(c=>c.name).join(', ') + (list.length>3 ? ' …' : '');
   box.classList.toggle('shut', !expOpen);
-  if(!expOpen){ box.innerHTML = `<button type="button" class="exphd" data-expopen aria-expanded="false"><b>⏳ Utløper snart (${list.length})</b> <span class="muted">${esc(soon)}</span></button>`; return; }
+  if(!expOpen){ box.innerHTML = `<button type="button" class="exphd" data-expopen aria-expanded="false"><b>⏳ Utløper snart (${list.length})</b> <span class="muted">${esc(soon)}${ans.length?` · ${ans.length} besvart`:''}</span></button>`; return; }
   box.innerHTML = `<button type="button" class="exphd" data-expopen aria-expanded="true"><b>⏳ Utløper snart (${list.length})</b></button><p class="muted" style="margin:0;font-size:14px">Skal noen stå lenger enn planlagt? Svaret gjelder for alle.</p>` + list.slice(0, showN).map(c=>{
     const opts = []; for(let i=5;i<=16;i++){ const e = step(c.y2,c.w2,i); opts.push(`<option value="${e.y}-${e.w}">Til uke ${e.w}${e.y!==now.y?' '+e.y:''}</option>`); }
     return `<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· siste uke ${c.w2}${K(c.y2,c.w2)===K(now.y,now.w)?' (denne uka)':' (neste uke)'}${' · '+esc(spotSummary(c.spots))}${extTxt(c)}</span></span>
@@ -2919,8 +2919,10 @@ function renderExpBox(){
       <select data-extto="${esc(c.id)}" aria-label="Forleng til uke"><option value="">Til uke …</option>${opts.join('')}</select>
       <button type="button" class="ghost mini" data-cont="${esc(c.id)}">Fortsetter som …</button>
       <button type="button" class="ghost mini" data-extno="${esc(c.id)}">Nei, avslutt</button></div></div>`; }).join('')
-    + (list.length>5 ? `<button type="button" class="ghost mini" data-expall>${expAll?'Vis færre':`Vis alle ${list.length}`}</button>` : '');
+    + (list.length>5 ? `<button type="button" class="ghost mini" data-expall>${expAll?'Vis færre':`Vis alle ${list.length}`}</button>` : '')
+    + (ans.length ? `<p style="margin:10px 0 0;font-weight:800">Besvart (${ans.length})</p>` + ansHtml(ans) : '');
 }
+const ansHtml = ans => ans.map(c=>`<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· ${esc(extTxt2(c))}${c.ext.by?' · '+esc(c.ext.by):''}</span></span><button type="button" class="ghost mini" data-expundo="${esc(c.id)}">Angre svar</button></div>`).join('');
 let expAll = false, expOpen = false;
 $('#expBox').addEventListener('click', e=>{ const b = e.target.closest('[data-expundo]'); if(!b) return; e.stopPropagation();
   const c = S.campaigns.find(x=>x.id===b.dataset.expundo); if(!c) return; snapshot();
