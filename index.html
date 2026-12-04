@@ -157,6 +157,10 @@ ul.plain.loglist li{display:block;font-size:14px;line-height:1.4}ul.plain.loglis
 .plan .rm{color:var(--warn);font-weight:600}
 .kind{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;color:#fff;background:#555}
 .k-Plakat{background:#7048e8}
+body:not(.isadmin) nav [data-view=tilgang]{display:none!important}body.accesson #ghStaff{display:none!important}
+body.staff [data-plw],body.staff #hyReol,body.staff #hyMerge,body.staff #reolBtn{display:none!important}
+#pinDlg input,#pinSetDlg input{font-size:24px;letter-spacing:.3em;text-align:center}
+.pqr{float:right;text-align:center;font-size:11px;margin:0 0 6px 12px;line-height:1.2}.pqr svg{display:block}
 .pllist{display:grid;gap:4px;margin:4px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .plrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plrow>span:first-child{font-weight:700}.plrow .muted{flex:1;min-width:8em}
 #plDlg .row label{flex:1}
@@ -304,8 +308,10 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     <button data-view="inspo">Inspirasjon</button>
     <button data-view="rapport">Rapport</button>
     <button data-view="plasser" title="Oppsett: plasser, tegning, hyllesoner og lagring">⚙ Oppsett</button>
+    <button data-view="tilgang">🔑 Tilganger</button>
   </nav>
   <span id="status">Laster …</span>
+  <button class="ghost" id="roleBtn" hidden>🔑</button>
   <button class="ghost" id="whoBtn" title="Hvem endrer – vises i endringsloggen og ved avkrysninger">👤</button>
   <button class="ghost" id="syncBtn" title="Lagre og synkronisere mellom PC og mobil">Synk</button>
   <button class="ghost" id="helpBtn" aria-pressed="false" title="Slå hjelpetekster av og på">Hjelp</button>
@@ -511,6 +517,10 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   </section>
 
   <!-- RAPPORT -->
+  <section id="v-tilgang" hidden>
+    <h2 style="margin:0 0 12px">Tilganger</h2>
+    <div id="tgBody"></div>
+  </section>
   <section id="v-erfaring" hidden>
     <div class="row" style="align-items:center;gap:12px;margin-bottom:12px">
       <h2 style="margin:0">Erfaring</h2>
@@ -699,6 +709,19 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <p class="err" id="iaErr" style="margin:0"></p>
   <div class="row"><button type="button" class="pri" id="iaPick">🖼 Velg bilder …</button><button type="button" class="ghost" id="iaCancel">Avbryt</button></div>
 </div></dialog>
+<dialog id="pinDlg"><form id="pinForm" style="display:grid;gap:10px">
+  <h2 style="margin:0">Lås opp</h2><p class="muted" style="margin:0">Skriv PIN-koden din for Planlegger- eller Admin-tilgang i 12 timer.</p>
+  <input id="puPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN">
+  <p class="err" id="puErr" style="margin:0"></p>
+  <div class="row"><button class="pri" type="submit">Lås opp</button><button type="button" class="ghost" id="puCancel">Avbryt</button></div>
+</form></dialog>
+<dialog id="pinSetDlg"><form id="pinSetForm" style="display:grid;gap:10px">
+  <h2 style="margin:0" id="psTitle">PIN</h2><p class="muted" style="margin:0">4–8 siffer. Del den bare med personen selv.</p>
+  <label>PIN<input id="psPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
+  <label>Gjenta<input id="psPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
+  <p class="err" id="psErr" style="margin:0"></p>
+  <div class="row"><button class="pri" type="submit">Lagre</button><button type="button" class="ghost" id="psCancel">Avbryt</button></div>
+</form></dialog>
 <dialog id="askDlg"><form method="dialog" style="display:grid;gap:12px"><h2 id="askTitle" style="margin:0">Plassen er opptatt</h2><p id="askMsg" style="margin:0"></p><div class="row" id="askBtns"></div></form></dialog>
 <dialog id="storeDlg">
   <form id="storeForm" method="dialog">
@@ -789,7 +812,7 @@ let sandboxHit = false, sandboxMsg = '';
 function normalize(d){
   return {groups: Array.isArray(d?.groups)&&d.groups.length ? d.groups : DEFAULT_GROUPS.map(g=>({...g})),
     spots: Array.isArray(d?.spots) ? d.spots : [], campaigns: colorize((Array.isArray(d?.campaigns) ? d.campaigns : []).map(c=>{ const {spot, ...r} = c; return {...r, type:c.type||'', note:c.note||'', spots: Array.isArray(c.spots) ? c.spots : (spot ? [spot] : []), shelf: Array.isArray(c.shelf) ? c.shelf : []}; })), setupDone: !!d?.setupDone, photos: Array.isArray(d?.photos) ? d.photos : [], plans: d?.plans && typeof d.plans==='object' ? d.plans : {},
-    hspots: Array.isArray(d?.hspots) ? d.hspots : [], hgroups: Array.isArray(d?.hgroups) && d.hgroups.length ? d.hgroups : [{id:'hg1', name:'Reol', color:'#6b5bd2'}], hplans: d?.hplans && typeof d.hplans==='object' ? d.hplans : {}};
+    hspots: Array.isArray(d?.hspots) ? d.hspots : [], hgroups: Array.isArray(d?.hgroups) && d.hgroups.length ? d.hgroups : [{id:'hg1', name:'Reol', color:'#6b5bd2'}], hplans: d?.hplans && typeof d.hplans==='object' ? d.hplans : {}, ...(d?.access && typeof d.access==='object' ? {access:d.access} : {})};
 }
 function colorize(list){ for(const c of list.slice().sort((a,b)=>K(a.y1,a.w1)-K(b.y1,b.w1))) if(!c.color) c.color = pickColor(c, list); return list;
 }
@@ -1390,14 +1413,14 @@ function spotSummary(ids){ const by = new Map(); for(const s of ids.map(spotById
 function textColor(hex){const n=parseInt(hex.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>140?'#111':'#fff';}
 
 /* ---------- Visning ---------- */
-function setView(v){ if(STAFF && !STAFF_VIEWS.includes(v)) v = 'uke'; setTimeout(relabelAll, 0);
+function setView(v){ if(STAFF && !STAFF_VIEWS.includes(v)) v = 'uke'; if(v==='tilgang' && ROLE!=='admin') v = 'uke'; setTimeout(relabelAll, 0);
   document.body.dataset.view = v;
   if(typeof moveMode!=='undefined' && moveMode) stopMove();
   view = v; sel = null;
   for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.view===v?'page':'false');
-  for(const id of ['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring']) $('#v-'+id).hidden = id!==v;
-  $('#weekbar').hidden = v==='plasser' || v==='inspo' || v==='erfaring';
-  $('#newCamp').hidden = v==='uke' || v==='rapport' || v==='hylle' || v==='inspo' || v==='erfaring' || STAFF;
+  for(const id of ['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring','tilgang']) $('#v-'+id).hidden = id!==v;
+  $('#weekbar').hidden = v==='plasser' || v==='inspo' || v==='erfaring' || v==='tilgang';
+  $('#newCamp').hidden = v==='uke' || v==='rapport' || v==='hylle' || v==='inspo' || v==='erfaring' || v==='tilgang' || STAFF;
   $('#planBtn').hidden = $('#printBtn').hidden = v==='hylle';
   $('#planBtn').classList.toggle('pri', v==='uke'); $('#planBtn').classList.toggle('ghost', v!=='uke');
   if(full) setTimeout(()=>fit(true),0);
@@ -1405,6 +1428,7 @@ function setView(v){ if(STAFF && !STAFF_VIEWS.includes(v)) v = 'uke'; setTimeout
   render();
 }
 function render(){
+  if(typeof applyRole==='function') applyRole();
   if(S && S.campaigns) S.campaigns.forEach(migrateOff);
   ensureLayer();
   if(typeof applyHelp==='function') applyHelp();
@@ -1425,6 +1449,7 @@ function render(){
   if(view==='rapport') renderReport();
   if(view==='inspo') renderInspo();
   if(view==='erfaring') renderErfaring();
+  if(view==='tilgang') renderTilgang();
   if(view==='plasser') renderArchInfo();
   if(full) fit(false);
 }
@@ -2391,7 +2416,7 @@ $('#fsBtn').onclick = async()=>{
 };
 document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && full) setFull(false); else fit(true); });
 window.addEventListener('resize', ()=>{ if(full) fit(true); });
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring'].includes(h)&&h!==view)setView(h);});
+window.addEventListener('hashchange',()=>{const dl=location.hash.match(/^#(uke|kampanjer|hylle)-(\d{4})-(\d{1,2})$/); if(dl){ cur={y:+dl[2],w:+dl[3]}; setView(dl[1]); return; } const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring','tilgang'].includes(h)&&h!==view)setView(h);});
 
 $('#mapUke').addEventListener('click', e=>{const g=e.target.closest('.spot'); if(moveMode){ if(g) moveTo(g.dataset.id); return; } selSpotView = g ? (selSpotView===g.dataset.id?null:g.dataset.id) : null; renderWeek(); if(selSpotView) $('#spotPanel').scrollIntoView({block:'nearest',behavior:'smooth'});});
 $('#weekList').addEventListener('click', e=>{const li=e.target.closest('li[data-camp]'); if(!li) return; hiCamp = hiCamp===li.dataset.camp ? null : li.dataset.camp; selSpotView=null; renderWeek();
@@ -2580,6 +2605,8 @@ const HJ = [
   ['[data-evalc]', 'Evaluer', 'Hvordan gikk kampanjen? Svaret vises i Forrige gang og i Erfaring.'],
   ['#erfEmpty', 'Tomme plasser', 'Plasser som står tomme neste uke, med kampanjer som har gått bra der før.'],
   ['#inspAdd', 'Legg til bilder', 'Last opp bilder av eksponeringer fra før – med navn, og gjerne uke og plass. De vises i Inspirasjon og ved lignende kampanjer i Forrige gang.'],
+  ['#roleBtn', 'Lås opp / lås', 'Ansatt kan krysse av, ta bilder og evaluere. Skriv PIN-koden din for å planlegge eller administrere. Enheten låses automatisk etter 12 timer.'],
+  ['nav [data-view=tilgang]', 'Tilganger', 'Bare for admin: personer, roller og PIN-koder.'],
   ['#doneToggle', 'Vis ferdige', 'Tar med kampanjer som allerede er avsluttet.'],
   ['#campUndo', 'Angre', 'Angrer siste endring.'],
   ['#csvBtn', 'Eksporter til Excel', 'Laster ned alle kampanjer med plasser som en fil som åpnes i Excel.'],
@@ -2759,7 +2786,7 @@ function printWeek(){
   const mon = mondayOf(cur.y,cur.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
   const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${S.spots.map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),label:''});}).join('')}${labelSvg(campLabelItems(atWeek(act,cur.y,cur.w)), 13*VW/1465)}</svg>`;
   const rows = act.map(c=>`<tr><td><span class="sw" style="background:${campColor(c)}"></span><b>${esc(c.name)}</b></td><td>${esc(c.type||'')}</td><td style="white-space:nowrap">${esc(span(c))}</td><td>${esc(fullSpots(spotsAt(c,cur.y,cur.w)))}</td><td>${esc(c.note||'')}</td></tr>`).join('');
-  $('#printArea').innerHTML = `<h1>Kampanjer uke ${cur.w} ${cur.y}</h1><p class="sub">${esc(cs().name)} · ${fmt(mon)} – ${fmt(sun)} ${cur.y} · ${act.length} kampanje${act.length===1?'':'r'} · ${S.spots.length-bySpot.size} av ${S.spots.length} plasser ledige</p>
+  $('#printArea').innerHTML = `${qrBlock(cur.y,cur.w)}<h1>Kampanjer uke ${cur.w} ${cur.y}</h1><p class="sub">${esc(cs().name)} · ${fmt(mon)} – ${fmt(sun)} ${cur.y} · ${act.length} kampanje${act.length===1?'':'r'} · ${S.spots.length-bySpot.size} av ${S.spots.length} plasser ledige</p>
     <div class="pmap">${map}</div>
     <table><thead><tr><th>Kampanje</th><th>Type</th><th>Periode</th><th>Plasser</th><th>Notat</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Ingen kampanjer med tildelte plasser denne uka.</td></tr>'}</tbody></table>
     <p class="foot">Skrevet ut ${new Date().toLocaleDateString('nb-NO')}</p>`;
@@ -2861,7 +2888,7 @@ function printReport(){
   const end = new Date(mon), byC = new Map(); end.setUTCDate(mon.getUTCDate()+7);
   (S.photos||[]).filter(p=>{ const d=new Date(p.date); return d>=mon && d<end; }).forEach(p=>byC.set(p.camp,(byC.get(p.camp)||[]).concat(p)));
   const act = S.campaigns.filter(c=>active(c,cur.y,cur.w)), used = new Set(); act.forEach(c=>spotsAt(c,cur.y,cur.w).forEach(id=>used.add(id)));
-  $('#printArea').innerHTML = `<h1>Ukerapport uke ${cur.w} · ${esc(cs().name)}</h1>
+  $('#printArea').innerHTML = `${qrBlock(cur.y,cur.w)}<h1>Ukerapport uke ${cur.w} · ${esc(cs().name)}</h1>
     <p class="sub">${fmt(mon)} – ${fmt(sun)} ${cur.y} · Handlingsplan uke ${cur.w} → ${t.nx.w}: <b>${done} av ${total} gjort${total?` (${Math.round(100*done/total)} %)`:''}</b> · ${act.length} kampanjer på ${used.size} av ${S.spots.length} plasser${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
     <table><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Oppgave</th><th>Krysset av</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer denne uka.</td></tr>'}</tbody></table>
     ${byC.size?`<h2>Bilder tatt i uka</h2>${[...byC].map(([cid,list])=>{ const c=S.campaigns.find(x=>x.id===cid); return `<p style="margin:2mm 0 0"><b>${esc(c?c.name:'Slettet kampanje')}</b></p>${phImgs(list)}`; }).join('')}`:''}
@@ -2937,6 +2964,7 @@ function extendTo(c, y2, w2){
     const e = K(y2,w2);
     if(!c.orig) c.orig = {y2:c.y2, w2:c.w2};
     const oA = K(c.y1,c.w1), oB = K(c.y2,c.w2); c.y2 = y2; c.w2 = w2; c.ext = {ans:'ja', end:e, ...stamp()}; syncPl(c, oA, oB);
+    if(later==='free'){ const notes = fitOwn(c); save(); status(`«${c.name}» forlenget til uke ${w2}${notes.length?' – '+notes.map(n=>`${spotName(spotById(n.id))} ${n.r?rangeTxt(n.r):'ikke med'}`).join(', '):''}.`); return; }
     const q = [];
     for(const {o, ids} of hits.values()){ const lost = ids.map(id=>weeksTxt(spotWeeks(o,id,v)))[0]; ids.forEach(id=>takeOver(o,id,v)); q.push({id:o.id, name:o.name, lost:`${spotSummary(ids)} (${lost})`, by:c.name}); }
     save();
@@ -2947,8 +2975,8 @@ function extendTo(c, y2, w2){
   if(!hits.size) return apply(false);
   const lines = [...hits.values()].map(({o,ids})=>`<li><b>${esc(spotSummary(ids))}</b> er tatt av «${esc(o.name)}» fra uke ${o.w1}.</li>`).join('');
   const names = [...hits.values()].map(h=>`«${h.o.name}»`).join(' og ');
-  ask(`Forleng «${c.name}» til uke ${w2}?`, `<ul style="margin:6px 0;padding-left:18px">${lines}</ul>«${esc(c.name)}» beholder alle plassene sine, og ${esc(names)} mister ${hits.size===1&&[...hits.values()][0].ids.length===1?'den':'dem'}.`,
-    [{label:`Forleng og velg ny plass til ${names} nå`, cls:'pri', fn:()=>apply(false)}, {label:'Forleng – velg plass senere', fn:()=>apply(true)}, {label:'Avbryt'}]);
+  ask(`Forleng «${c.name}» til uke ${w2}?`, `<ul style="margin:6px 0;padding-left:18px">${lines}</ul>Du kan forlenge bare der det er ledig, eller ta plassen – da kortes ${esc(names)} ned (kampanjeperioden endres ikke).`,
+    [{label:`Forleng bare der det er ledig – ${names} beholder plassen`, cls:'pri', fn:()=>apply('free')}, {label:`Forleng og ta plassen – velg ny plass til ${names} nå`, fn:()=>apply(false)}, {label:'Forleng og ta plassen – velg plass senere', fn:()=>apply(true)}, {label:'Avbryt'}]);
 }
 $('#expBox').addEventListener('click', e=>{
   if(e.target.closest('[data-expall]')){ expAll = !expAll; renderExpBox(); return; }
@@ -3001,6 +3029,7 @@ function continueAs(c, name, y2, w2){
     const n = {id:uid(), name, y1:st.y, w1:st.w, y2, w2, spots:[...spots], type:'Videreføring', resp:c.resp||'', note:c.note||'', prev:c.id, color:c.color};
     S.campaigns.push(n);
     c.ext = {ans:'fortsetter', end:K(c.y2,c.w2), next:n.id, ...stamp()};
+    if(later==='free'){ const notes = fitOwn(n); save(); status(`«${c.name}» videreført som «${name}» til uke ${w2}${notes.length?' – '+notes.map(x=>`${spotName(spotById(x.id))} ${x.r?rangeTxt(x.r):'ikke med'}`).join(', '):''}.`); return; }
     const q = [];
     for(const {o, ids} of hits.values()){ const lost = ids.map(id=>weeksTxt(spotWeeks(o,id,n)))[0]; ids.forEach(id=>takeOver(o,id,n)); q.push({id:o.id, name:o.name, lost:`${spotSummary(ids)} (${lost})`, by:n.name}); }
     save();
@@ -3011,8 +3040,8 @@ function continueAs(c, name, y2, w2){
   if(!hits.size) return apply(false);
   const lines = [...hits.values()].map(({o,ids})=>`<li><b>${esc(spotSummary(ids))}</b> er tatt av «${esc(o.name)}» fra uke ${o.w1}.</li>`).join('');
   const names = [...hits.values()].map(h=>`«${h.o.name}»`).join(' og ');
-  ask(`Videreføre som «${name}» til uke ${w2}?`, `<ul style="margin:6px 0;padding-left:18px">${lines}</ul>«${esc(name)}» beholder alle plassene, og ${esc(names)} mister ${hits.size===1&&[...hits.values()][0].ids.length===1?'den':'dem'}.`,
-    [{label:`Videreføre og velg ny plass til ${names} nå`, cls:'pri', fn:()=>apply(false)}, {label:'Videreføre – velg plass senere', fn:()=>apply(true)}, {label:'Avbryt'}]);
+  ask(`Videreføre som «${name}» til uke ${w2}?`, `<ul style="margin:6px 0;padding-left:18px">${lines}</ul>Du kan videreføre bare der det er ledig, eller ta plassen – da kortes ${esc(names)} ned (kampanjeperioden endres ikke).`,
+    [{label:`Videreføre bare der det er ledig – ${names} beholder plassen`, cls:'pri', fn:()=>apply('free')}, {label:`Videreføre og ta plassen – velg ny plass til ${names} nå`, fn:()=>apply(false)}, {label:'Videreføre og ta plassen – velg plass senere', fn:()=>apply(true)}, {label:'Avbryt'}]);
 }
 
 
@@ -3616,7 +3645,7 @@ function hyTasks(){ const {rows} = shelfPlan(cur.y,cur.w), ps = hpState(cur.y,cu
 $('#hyPlan').addEventListener('click', e=>{ if(e.target.closest('[data-hywork]')) openWork('hylle'); });
 
 /* ---------- Visningslenke for ansatte ---------- */
-const STAFF = !!(gh && gh.staff);
+let STAFF = !!(gh && gh.staff);
 const STAFF_VIEWS = ['uke','hylle','inspo','rapport','erfaring'];
 document.body.classList.toggle('staff', STAFF);
 function setupLink(staff){ const c = {...gh}; if(staff) c.staff = true; else delete c.staff;
@@ -4063,6 +4092,180 @@ $('#iaPick').onclick = () => {
 };
 $('#inspAdd').onclick = openInspAdd;
 
+/* ---------- QR-kode (byte-modus, feilretting M, versjon 1–10) ---------- */
+const QR = (()=>{
+  const ECC = [-1,10,16,26,18,24,16,18,22,22,26], NB = [-1,1,1,1,2,2,4,4,4,5,5];
+  const rawMods = v => { let r = (16*v+128)*v+64; if(v>=2){ const na = Math.floor(v/7)+2; r -= (25*na-10)*na-55; if(v>=7) r -= 36; } return r; };
+  const dataCw = v => Math.floor(rawMods(v)/8) - ECC[v]*NB[v];
+  const mul = (x,y) => { let z = 0; for(let i=7;i>=0;i--){ z = (z<<1) ^ ((z>>>7)*0x11D); z ^= ((y>>>i)&1)*x; } return z & 0xFF; };
+  const rsDiv = deg => { const r = Array(deg).fill(0); r[deg-1] = 1; let root = 1;
+    for(let i=0;i<deg;i++){ for(let j=0;j<deg;j++){ r[j] = mul(r[j],root); if(j+1<deg) r[j] ^= r[j+1]; } root = mul(root,2); } return r; };
+  const rsRem = (data,div) => { const r = div.map(()=>0); for(const b of data){ const f = b ^ r.shift(); r.push(0); div.forEach((c,i)=>{ r[i] ^= mul(c,f); }); } return r; };
+  const MASK = [(x,y)=>(x+y)%2===0, (x,y)=>y%2===0, (x,y)=>x%3===0, (x,y)=>(x+y)%3===0, (x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,
+    (x,y)=>x*y%2+x*y%3===0, (x,y)=>(x*y%2+x*y%3)%2===0, (x,y)=>((x+y)%2+x*y%3)%2===0];
+  function encode(text){
+    const bytes = [...new TextEncoder().encode(text)];
+    let v = 1; for(; v<=10; v++){ if(4 + (v<10?8:16) + bytes.length*8 <= dataCw(v)*8) break; }
+    if(v>10) throw new Error('Teksten er for lang for QR-koden');
+    const bits = [], put = (val,n) => { for(let i=n-1;i>=0;i--) bits.push((val>>>i)&1); };
+    put(4,4); put(bytes.length, v<10?8:16); bytes.forEach(b=>put(b,8));
+    const cap = dataCw(v)*8; put(0, Math.min(4, cap-bits.length)); put(0, (8-bits.length%8)%8);
+    for(let p=0xEC; bits.length<cap; p ^= 0xEC^0x11) put(p,8);
+    const data = []; for(let i=0;i<bits.length;i+=8){ let b = 0; for(let j=0;j<8;j++) b = (b<<1)|bits[i+j]; data.push(b); }
+    const nb = NB[v], ec = ECC[v], raw = Math.floor(rawMods(v)/8), nShort = nb - raw%nb, shortLen = Math.floor(raw/nb), div = rsDiv(ec), blocks = [];
+    for(let i=0,k=0;i<nb;i++){ const dat = data.slice(k, k+shortLen-ec+(i<nShort?0:1)); k += dat.length; const e = rsRem(dat,div); if(i<nShort) dat.push(0); blocks.push(dat.concat(e)); }
+    const cw = []; for(let i=0;i<blocks[0].length;i++) blocks.forEach((b,j)=>{ if(i!==shortLen-ec || j>=nShort) cw.push(b[i]); });
+    const n = v*4+17, m = [...Array(n)].map(()=>Array(n).fill(false)), fn = [...Array(n)].map(()=>Array(n).fill(false));
+    const set = (x,y,d) => { m[y][x] = d; fn[y][x] = true; };
+    for(let i=0;i<n;i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+    const finder = (x,y) => { for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const d = Math.max(Math.abs(dx),Math.abs(dy)), xx = x+dx, yy = y+dy; if(xx>=0&&xx<n&&yy>=0&&yy<n) set(xx,yy,d!==2&&d!==4); } };
+    finder(3,3); finder(n-4,3); finder(3,n-4);
+    if(v>=2){ const na = Math.floor(v/7)+2, st = Math.ceil((v*4+4)/(na*2-2))*2, pos = [6]; for(let p=n-7; pos.length<na; p-=st) pos.splice(1,0,p);
+      pos.forEach((x,i)=>pos.forEach((y,j)=>{ if((i===0&&j===0)||(i===0&&j===na-1)||(i===na-1&&j===0)) return; for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) set(x+dx,y+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1); })); }
+    const format = mask => { const d = mask; let r = d; for(let i=0;i<10;i++) r = (r<<1) ^ ((r>>>9)*0x537); const b = ((d<<10)|r) ^ 0x5412, g = i => ((b>>>i)&1)!==0;
+      for(let i=0;i<=5;i++) set(8,i,g(i)); set(8,7,g(6)); set(8,8,g(7)); set(7,8,g(8)); for(let i=9;i<15;i++) set(14-i,8,g(i));
+      for(let i=0;i<8;i++) set(n-1-i,8,g(i)); for(let i=8;i<15;i++) set(8,n-15+i,g(i)); set(8,n-8,true); };
+    format(0);
+    if(v>=7){ let r = v; for(let i=0;i<12;i++) r = (r<<1) ^ ((r>>>11)*0x1F25); const b = (v<<12)|r; for(let i=0;i<18;i++){ const bt = ((b>>>i)&1)!==0, a = n-11+i%3, c = Math.floor(i/3); set(a,c,bt); set(c,a,bt); } }
+    let bi = 0; for(let right=n-1; right>=1; right-=2){ if(right===6) right = 5;
+      for(let vert=0; vert<n; vert++) for(let j=0;j<2;j++){ const x = right-j, up = ((right+1)&2)===0, y = up ? n-1-vert : vert;
+        if(!fn[y][x] && bi<cw.length*8){ m[y][x] = ((cw[bi>>>3]>>>(7-(bi&7)))&1)!==0; bi++; } } }
+    const apply = k => { for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(!fn[y][x] && MASK[k](x,y)) m[y][x] = !m[y][x]; };
+    const penalty = () => { let p = 0, dark = 0;
+      for(let y=0;y<n;y++){ let run = 1; for(let x=1;x<=n;x++){ if(x<n && m[y][x]===m[y][x-1]) run++; else { if(run>=5) p += run-2; run = 1; } } }
+      for(let x=0;x<n;x++){ let run = 1; for(let y=1;y<=n;y++){ if(y<n && m[y][x]===m[y-1][x]) run++; else { if(run>=5) p += run-2; run = 1; } } }
+      for(let y=0;y<n-1;y++) for(let x=0;x<n-1;x++){ const c = m[y][x]; if(c===m[y][x+1] && c===m[y+1][x] && c===m[y+1][x+1]) p += 3; }
+      for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(m[y][x]) dark++;
+      return p + Math.floor(Math.abs(dark*20 - n*n*10)/(n*n))*10; };
+    let best = 0, bestP = Infinity;
+    for(let k=0;k<8;k++){ apply(k); format(k); const p = penalty(); if(p<bestP){ bestP = p; best = k; } apply(k); }
+    apply(best); format(best);
+    return m;
+  }
+  function svg(text, size=96){ const m = encode(text), n = m.length, q = 4, t = n+2*q; let d = '';
+    for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(m[y][x]) d += `M${x+q},${y+q}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; }
+  return {encode, svg};
+})();
+
+/* ---------- Tilganger: Ansatt / Planlegger / Admin med PIN per person ---------- */
+const ROLE_NAME = {ansatt:'Ansatt', planner:'Planlegger', admin:'Admin'};
+const UNLOCK_H = 12;
+let ROLE = 'admin';
+const accessOn = () => !!(S && S.access && (S.access.users||[]).length);
+const devRole = () => { try{ return JSON.parse(localStorage.getItem('kp_role')||'null'); }catch(e){ return null; } };
+const setDevRole = r => { try{ r ? localStorage.setItem('kp_role', JSON.stringify(r)) : localStorage.removeItem('kp_role'); }catch(e){} };
+function computeRole(){
+  if(!accessOn()) return gh && gh.staff ? 'ansatt' : 'admin';
+  const r = devRole(); if(!r || r.store!==storeId || r.until < Date.now()) return 'ansatt';
+  const u = S.access.users.find(x=>x.id===r.uid); if(!u || u.v!==r.v) return 'ansatt';
+  return u.role==='admin' ? 'admin' : 'planner';
+}
+function applyRole(){
+  const r = computeRole(), changed = r!==ROLE; ROLE = r; STAFF = r==='ansatt';
+  document.body.classList.toggle('staff', STAFF); document.body.classList.toggle('isadmin', r==='admin'); document.body.classList.toggle('accesson', accessOn());
+  const b = $('#roleBtn');
+  if(b){ const d = devRole();
+    b.textContent = !accessOn() ? '🔑 Tilganger' : STAFF ? '🔒 Lås opp' : `🔓 ${ROLE_NAME[r]}`;
+    b.title = !accessOn() ? 'Tilgangsstyring er ikke slått på' : STAFF ? 'Skriv PIN for å få Planlegger- eller Admin-tilgang' : `Låst opp til kl. ${new Date(d.until).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})} – trykk for å låse`;
+    b.hidden = !accessOn() && STAFF; }
+  if(changed && ((STAFF && !STAFF_VIEWS.includes(view)) || (view==='tilgang' && r!=='admin'))) setTimeout(()=>setView('uke'), 0);
+  return changed;
+}
+setInterval(()=>{ if(applyRole()){ status('Låst – appen er tilbake i Ansatt-modus.'); render(); } }, 60000);
+
+async function pinHash(pin, salt){
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt+':'+pin));
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const pinOk = p => /^\d{4,8}$/.test(p);
+async function pinTaken(pin, exceptId){ for(const u of (S.access?.users||[])){ if(u.id!==exceptId && await pinHash(pin, u.salt)===u.hash) return u; } return null; }
+async function makeUser(name, role, pin){ const salt = uid()+uid(); return {id:uid(), name, role, salt, hash:await pinHash(pin, salt), v:1, created:Date.now()}; }
+const logAccess = (name, what) => { const a = S.access; (a.log ||= []).unshift({name, what, t:Date.now()}); a.log = a.log.slice(0,40); };
+
+/* lås opp */
+let pinFails = 0, pinWait = 0;
+function openUnlock(){ $('#puPin').value = ''; $('#puErr').textContent = ''; $('#pinDlg').showModal(); setTimeout(()=>$('#puPin').focus(), 50); }
+$('#puCancel').onclick = () => $('#pinDlg').close();
+$('#pinForm').addEventListener('submit', async e=>{
+  e.preventDefault(); if(Date.now() < pinWait) return $('#puErr').textContent = `For mange forsøk – vent ${Math.ceil((pinWait-Date.now())/1000)} sekunder.`;
+  const pin = $('#puPin').value.trim(), u = pinOk(pin) && await (async()=>{ for(const x of S.access.users){ if(await pinHash(pin, x.salt)===x.hash) return x; } return null; })();
+  if(!u){ pinFails++; if(pinFails>=5){ pinWait = Date.now()+30000; pinFails = 0; } $('#puErr').textContent = 'Feil PIN.'; $('#puPin').select(); return; }
+  pinFails = 0; setDevRole({store:storeId, uid:u.id, v:u.v, until:Date.now()+UNLOCK_H*3600e3});
+  if(typeof setUser==='function') setUser(u.name);
+  logAccess(u.name, `låste opp som ${ROLE_NAME[u.role]}`); $('#pinDlg').close(); applyRole(); save(); render();
+  status(`Låst opp som ${ROLE_NAME[ROLE]} i ${UNLOCK_H} timer.`);
+});
+$('#roleBtn').addEventListener('click', ()=>{
+  if(!accessOn()) return setView('tilgang');
+  if(STAFF) return openUnlock();
+  const d = devRole();
+  ask(`${ROLE_NAME[ROLE]}`, `Denne enheten er låst opp til kl. ${new Date(d.until).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}. Lås den før du gir den fra deg.`,
+    [{label:'🔒 Lås nå', cls:'pri', fn:()=>{ setDevRole(null); applyRole(); render(); status('Låst – Ansatt-modus.'); }}, {label:'Avbryt'}]);
+});
+
+/* sett/endre PIN */
+let pinSetCb = null;
+function openPinSet(title, cb){ pinSetCb = cb; $('#psTitle').textContent = title; $('#psPin').value = ''; $('#psPin2').value = ''; $('#psErr').textContent = ''; $('#pinSetDlg').showModal(); }
+$('#psCancel').onclick = () => $('#pinSetDlg').close();
+$('#pinSetForm').addEventListener('submit', async e=>{
+  e.preventDefault(); const p = $('#psPin').value.trim();
+  if(!pinOk(p)) return $('#psErr').textContent = 'PIN må være 4–8 siffer.';
+  if(p!==$('#psPin2').value.trim()) return $('#psErr').textContent = 'PIN-kodene er ikke like.';
+  const err = await pinSetCb(p); if(err) return $('#psErr').textContent = err;
+  $('#pinSetDlg').close();
+});
+
+/* fanen Tilganger */
+function renderTilgang(){
+  const el = $('#tgBody');
+  if(!accessOn()){
+    el.innerHTML = `<div class="panel" style="max-width:640px"><h3 style="margin-top:0">Slå på tilgangsstyring</h3>
+      <p>Tre roller: <b>Ansatt</b> (I butikken, Hylle, Erfaring, Inspirasjon og Rapport – krysse av, ta bilder, evaluere), <b>Planlegger</b> (alt unntatt tilganger) og <b>Admin</b> (alt, også denne siden).</p>
+      <p>Når den slås på, starter alle enheter som Ansatt. Den som skriver PIN-koden sin, låses opp i ${UNLOCK_H} timer. Alle bruker samme lenke.</p>
+      <p class="muted">PIN-koden stopper uhell, ikke noen som vil inn: den som har lenken, har tilgang til dataene.</p>
+      <form id="tgFirst" class="row" style="align-items:end"><label>Ditt navn<input id="tgFName" required value="${esc(userName||'')}"></label><button class="pri" type="submit">Lag admin-PIN …</button></form></div>`;
+    return;
+  }
+  const a = S.access, me = devRole()?.uid, admins = a.users.filter(u=>u.role==='admin').length;
+  el.innerHTML = `<div class="erf-grid">
+    <div class="panel"><h3 style="margin-top:0">Personer</h3>
+      <table class="etab"><thead><tr><th>Navn</th><th>Rolle</th><th></th></tr></thead><tbody>${a.users.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.id===me?' <span class="muted">(deg)</span>':''}</td>
+        <td><select data-tgrole="${esc(u.id)}" ${u.role==='admin'&&admins===1?'disabled title="Det må være minst én admin"':''}><option value="planner" ${u.role!=='admin'?'selected':''}>Planlegger</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select></td>
+        <td style="white-space:nowrap"><button type="button" class="ghost mini" data-tgpin="${esc(u.id)}">Ny PIN</button> <button type="button" class="ghost mini danger" data-tgdel="${esc(u.id)}" ${u.role==='admin'&&admins===1?'disabled':''}>Fjern</button></td></tr>`).join('')}</tbody></table>
+      <form id="tgAdd" class="row" style="align-items:end;margin-top:10px"><label>Navn<input id="tgName" required placeholder="F.eks. Kari"></label><label>Rolle<select id="tgRole"><option value="planner">Planlegger</option><option value="admin">Admin</option></select></label><button class="pri" type="submit">Legg til …</button></form>
+      <p class="muted" style="margin-bottom:0">Ansatte trenger ingen PIN – alle enheter er Ansatt til noen låser opp.</p></div>
+    <div class="panel"><h3 style="margin-top:0">Sikkerhet</h3>
+      <p>Enheter låses automatisk etter ${UNLOCK_H} timer. Ny PIN for en person låser alle enhetene den personen har låst opp.</p>
+      <div class="row"><button type="button" class="ghost" id="tgLockAll">Lås alle enheter nå</button><button type="button" class="ghost danger" id="tgOff">Slå av tilgangsstyring</button></div>
+      <h4>Siste hendelser</h4>${(a.log||[]).slice(0,15).map(l=>`<div><b>${esc(l.name)}</b> <span class="muted">${esc(l.what)} · ${new Date(l.t).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}</span></div>`).join('') || '<p class="muted">Ingen ennå.</p>'}</div></div>`;
+}
+document.addEventListener('submit', e=>{
+  if(e.target.id==='tgFirst'){ e.preventDefault(); const name = $('#tgFName').value.trim(); if(!name) return;
+    openPinSet(`Admin-PIN for ${name}`, async pin=>{ const u = await makeUser(name, 'admin', pin); snapshot(); S.access = {users:[u], log:[]}; logAccess(name, 'slo på tilgangsstyring');
+      setDevRole({store:storeId, uid:u.id, v:u.v, until:Date.now()+UNLOCK_H*3600e3}); if(typeof setUser==='function') setUser(name); applyRole(); save(); render(); status('Tilgangsstyring er på. Du er låst opp som Admin.'); }); }
+  if(e.target.id==='tgAdd'){ e.preventDefault(); const name = $('#tgName').value.trim(), role = $('#tgRole').value; if(!name) return;
+    if(S.access.users.some(u=>u.name.toLowerCase()===name.toLowerCase())) return status(`${name} finnes allerede.`);
+    openPinSet(`PIN for ${name} (${ROLE_NAME[role]})`, async pin=>{ if(await pinTaken(pin)) return 'Den PIN-koden er allerede i bruk – velg en annen.';
+      const u = await makeUser(name, role, pin); snapshot(); S.access.users.push(u); logAccess(userName||'Admin', `la til ${name} som ${ROLE_NAME[role]}`); save(); render(); status(`${name} er lagt til. Gi PIN-koden til ${name}.`); }); }
+}, true);
+document.addEventListener('click', e=>{
+  const p = e.target.closest('[data-tgpin]'), d = e.target.closest('[data-tgdel]');
+  if(p){ const u = S.access.users.find(x=>x.id===p.dataset.tgpin); if(!u) return;
+    openPinSet(`Ny PIN for ${u.name}`, async pin=>{ if(await pinTaken(pin, u.id)) return 'Den PIN-koden er allerede i bruk – velg en annen.';
+      snapshot(); u.salt = uid()+uid(); u.hash = await pinHash(pin, u.salt); u.v = (u.v||1)+1; logAccess(userName||'Admin', `ga ${u.name} ny PIN`);
+      const r = devRole(); if(r && r.uid===u.id) setDevRole({...r, v:u.v}); save(); render(); status(`Ny PIN for ${u.name}. Enheter med den gamle er låst.`); }); }
+  if(d){ const u = S.access.users.find(x=>x.id===d.dataset.tgdel); if(!u) return;
+    ask(`Fjerne ${u.name}?`, `${u.name} kan ikke lenger låse opp, og enheter som er låst opp av ${u.name} blir Ansatt.`, [{label:'Fjern', cls:'pri', fn:()=>{ snapshot(); S.access.users = S.access.users.filter(x=>x.id!==u.id); logAccess(userName||'Admin', `fjernet ${u.name}`); save(); render(); }}, {label:'Avbryt'}]); }
+  if(e.target.id==='tgLockAll'){ ask('Lås alle enheter?', 'Alle enheter blir Ansatt, også denne. Alle må skrive PIN-koden sin på nytt.', [{label:'Lås alle', cls:'pri', fn:()=>{ snapshot(); S.access.users.forEach(u=>u.v=(u.v||1)+1); logAccess(userName||'Admin','låste alle enheter'); setDevRole(null); save(); applyRole(); render(); }}, {label:'Avbryt'}]); }
+  if(e.target.id==='tgOff'){ ask('Slå av tilgangsstyring?', 'Alle med lenken får full tilgang igjen, og personene og PIN-kodene slettes.', [{label:'Slå av', cls:'pri', fn:()=>{ snapshot(); delete S.access; setDevRole(null); save(); applyRole(); render(); }}, {label:'Avbryt'}]); }
+});
+document.addEventListener('change', e=>{ const s = e.target.closest('[data-tgrole]'); if(!s) return; const u = S.access.users.find(x=>x.id===s.dataset.tgrole); if(!u) return;
+  snapshot(); u.role = s.value; logAccess(userName||'Admin', `endret ${u.name} til ${ROLE_NAME[u.role]}`); save(); render(); });
+
+/* QR-kode på utskrifter: appens adresse, åpner riktig uke */
+const qrBlock = (y, w) => { try{ const url = `${location.origin}${location.pathname}#uke-${y}-${w}`; return `<div class="pqr">${QR.svg(url, 104)}<span>Skann for uke ${w}</span></div>`; }catch(e){ return ''; } };
+
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
   const total = t.rows.length + ps.extra.length, done = t.rows.filter(r=>ps.done[r.key]).length + ps.extra.filter(x=>x.done).length;
@@ -4175,7 +4378,7 @@ function printPlan(){
   const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.4)}${S.spots.map(s=>{ const r=changed.get(s.id); return r ? spotSvg(s,{on:true, fill:r.b?campColor(r.b):'#9aa3a0'}) : spotSvg(s,{dim:true}); }).join('')}${t.rows.filter(r=>r.b).map(r=>clusterLabels({...r.b, spots:r.spots.map(s=>s.id)})).join('')}</svg>`;
   const rows = t.rows.map((r,i,arr)=>{ const rp=(r.b&&r.b.resp)||(r.a&&r.a.resp)||''; const ex=[r.extra, rp?'Ansvarlig: '+rp:''].filter(Boolean).join(' · '); return phHead(r,arr[i-1],'tr')+`<tr><td class="cb">${ps.done[r.key]?'☑':'☐'}</td><td><b>${esc(r.label)}</b></td><td>${r.kind}</td><td>${r.steps.map(s=>esc(s.charAt(0).toUpperCase()+s.slice(1))).join(' → ')}${ex?`<br><span style="color:#555">${esc(ex)}</span>`:''}</td></tr>`; }).join('')
     + ps.extra.map(x=>`<tr><td class="cb">${x.done?'☑':'☐'}</td><td colspan="2"><b>Egen oppgave</b></td><td>${esc(x.text)}</td></tr>`).join('');
-  $('#printArea').innerHTML = `<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
+  $('#printArea').innerHTML = `${qrBlock(cur.y,cur.w)}<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
     <table style="font-size:12pt"><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Endring</th><th>Oppgave</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer.</td></tr>'}</tbody></table>
     <div class="pmap" style="margin-top:4mm;break-before:page">${map}</div>
     <p class="foot">Farget = ny kampanje fra uke ${t.nx.w} · grå = ryddes, ingen ny kampanje · Skrevet ut ${new Date().toLocaleDateString('nb-NO')}</p>`;
@@ -4372,9 +4575,10 @@ document.addEventListener('keydown', e=>{
 });
 let keyT=null, autoPlasser=false;
 
-const h0 = location.hash.slice(1);
-autoPlasser = !['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring'].includes(h0) && !S.spots.length;
-setView(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
+const dl0 = location.hash.match(/^#(uke|kampanjer|hylle)-(\d{4})-(\d{1,2})$/); if(dl0) cur = {y:+dl0[2], w:+dl0[3]};
+const h0 = dl0 ? dl0[1] : location.hash.slice(1);
+autoPlasser = !['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring','tilgang'].includes(h0) && !S.spots.length;
+setView(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring','tilgang'].includes(h0) ? h0 : (S.spots.length ? 'uke' : 'plasser'));
 }
 </script>
 </body>
