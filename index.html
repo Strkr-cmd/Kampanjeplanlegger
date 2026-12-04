@@ -160,7 +160,7 @@ ul.plain.loglist li{display:block;font-size:14px;line-height:1.4}ul.plain.loglis
 body:not(.isadmin) nav [data-view=tilgang]{display:none!important}body.accesson #ghStaff{display:none!important}
 body.staff #ghQr,body.staff [data-plw],body.staff #hyReol,body.staff #hyMerge,body.staff #reolBtn{display:none!important}
 #pinDlg input,#pinSetDlg input{font-size:24px;letter-spacing:.3em;text-align:center}
-.pqr{float:right;text-align:center;font-size:11px;margin:0 0 6px 12px;line-height:1.2}.pqr svg{display:block}
+.pqr{float:right;display:flex;align-items:center;gap:3mm;font-size:11px;margin:0 0 6px 12px;line-height:1.25}.pqr svg{display:block}.pqrt{display:flex;flex-direction:column;align-items:flex-start;gap:1.5mm;max-width:30mm}.pqrt b{font-size:13px;line-height:1.2}#printArea .pqr>svg{width:27mm!important;height:27mm!important;max-height:none!important}#printArea .pqrt svg{width:6mm!important;height:10mm!important;max-height:none!important}
 .pllist{display:grid;gap:4px;margin:4px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .plrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plrow>span:first-child{font-weight:700}.plrow .muted{flex:1;min-width:8em}
 #plDlg .row label{flex:1}
@@ -4276,7 +4276,7 @@ $('#ghQr').onclick = () => {
   ask('Skann med den nye mobilen', `<div style="display:grid;justify-items:center;gap:8px">${q}<p class="muted" style="margin:0">Åpne kameraet på den nye mobilen og skann koden. Den kobles til datalageret${accessOn()?' og starter som Ansatt – lås opp med PIN':''}.</p><p class="err" style="margin:0">Koden gir tilgang til dataene. Ikke ta bilde av den, skriv den ut eller del den.</p></div>`, [{label:'Ferdig', cls:'pri'}]);
 };
 /* QR-kode på utskrifter: appens adresse, åpner riktig uke */
-const qrBlock = (y, w) => { try{ const url = `${location.origin}${location.pathname}#uke-${y}-${w}`; return `<div class="pqr">${QR.svg(url, 104)}<span>Skann for uke ${w}</span></div>`; }catch(e){ return ''; } };
+const qrBlock = (y, w) => { try{ const url = `${location.origin}${location.pathname}#uke-${y}-${w}`; return `<div class="pqr">${QR.svg(url, 104)}<div class="pqrt"><svg viewBox="0 0 24 40" width="26" height="43" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="37" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><rect x="5" y="7" width="14" height="22" rx="1" fill="#111" opacity=".15"/><circle cx="12" cy="33.5" r="2" fill="#111"/><rect x="9" y="3.8" width="6" height="1.4" rx=".7" fill="#111"/></svg><b>Finnes også på jobbtelefonen</b><span>Skann for uke ${w}</span></div></div>`; }catch(e){ return ''; } };
 
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
