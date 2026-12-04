@@ -158,7 +158,7 @@ ul.plain.loglist li{display:block;font-size:14px;line-height:1.4}ul.plain.loglis
 .kind{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;color:#fff;background:#555}
 .k-Plakat{background:#7048e8}
 body:not(.isadmin) nav [data-view=tilgang]{display:none!important}body.accesson #ghStaff{display:none!important}
-body.staff [data-plw],body.staff #hyReol,body.staff #hyMerge,body.staff #reolBtn{display:none!important}
+body.staff #ghQr,body.staff [data-plw],body.staff #hyReol,body.staff #hyMerge,body.staff #reolBtn{display:none!important}
 #pinDlg input,#pinSetDlg input{font-size:24px;letter-spacing:.3em;text-align:center}
 .pqr{float:right;text-align:center;font-size:11px;margin:0 0 6px 12px;line-height:1.2}.pqr svg{display:block}
 .pllist{display:grid;gap:4px;margin:4px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
@@ -192,7 +192,7 @@ body.helpon .help[data-for=all]{display:var(--allhelp,block)}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block;font:11pt/1.35 "Segoe UI",Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #printArea h1{font-size:20pt;margin:0}#printArea .sub{margin:0 0 4mm;color:#444}
-  #printArea .pmap{border:1px solid #111}#printArea .pmap svg{display:block;width:100%;height:auto;max-height:165mm}
+  #printArea .pmap{border:1px solid #111;position:relative}#printArea .pmap .pqr{position:absolute;right:2mm;bottom:2mm;float:none;margin:0;background:#fff;padding:1.5mm;border:1px solid #111;border-radius:2mm}#printArea .pmap svg{display:block;width:100%;height:auto;max-height:165mm}
   #printArea table{width:100%;border-collapse:collapse;margin-top:4mm;font-size:10pt;break-before:auto}
   #printArea th,#printArea td{border-bottom:1px solid #bbb;padding:2mm 2mm;text-align:left;vertical-align:top}
   #printArea th{border-bottom:1.5px solid #111}#printArea tr{break-inside:avoid}
@@ -364,6 +364,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
     </div>
     <div id="ghShare" hidden style="display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px">
       <button type="button" class="ghost" id="ghCopy">Kopier oppsettlenke</button>
+      <button type="button" class="ghost" id="ghQr">📱 Vis QR for ny mobil</button>
       <button type="button" class="ghost" id="ghStaff" title="Lenke som bare åpner I butikken, Hylle, Inspirasjon og Rapport – ansatte kan krysse av og ta bilder, men ikke endre plasser eller kampanjer">Kopier lenke for ansatte</button>
       <p class="muted" style="margin:0">Åpne lenken på mobilen eller en annen PC, så kobles den til uten å skrive inn noe. Lenken inneholder nøkkelen – del den bare med dem som skal ha tilgang.</p>
       <button type="button" class="ghost" id="ghImport">Hent inn datafil (.json) …</button>
@@ -2605,6 +2606,7 @@ const HJ = [
   ['[data-evalc]', 'Evaluer', 'Hvordan gikk kampanjen? Svaret vises i Forrige gang og i Erfaring.'],
   ['#erfEmpty', 'Tomme plasser', 'Plasser som står tomme neste uke, med kampanjer som har gått bra der før.'],
   ['#inspAdd', 'Legg til bilder', 'Last opp bilder av eksponeringer fra før – med navn, og gjerne uke og plass. De vises i Inspirasjon og ved lignende kampanjer i Forrige gang.'],
+  ['#ghQr', 'QR for ny mobil', 'Viser en QR-kode på skjermen. Skann den med den nye mobilen, så er den koblet til – uten å skrive inn token. Ikke skriv den ut.'],
   ['#roleBtn', 'Lås opp / lås', 'Ansatt kan krysse av, ta bilder og evaluere. Skriv PIN-koden din for å planlegge eller administrere. Enheten låses automatisk etter 12 timer.'],
   ['nav [data-view=tilgang]', 'Tilganger', 'Bare for admin: personer, roller og PIN-koder.'],
   ['#doneToggle', 'Vis ferdige', 'Tar med kampanjer som allerede er avsluttet.'],
@@ -2786,8 +2788,8 @@ function printWeek(){
   const mon = mondayOf(cur.y,cur.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
   const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${S.spots.map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),label:''});}).join('')}${labelSvg(campLabelItems(atWeek(act,cur.y,cur.w)), 13*VW/1465)}</svg>`;
   const rows = act.map(c=>`<tr><td><span class="sw" style="background:${campColor(c)}"></span><b>${esc(c.name)}</b></td><td>${esc(c.type||'')}</td><td style="white-space:nowrap">${esc(span(c))}</td><td>${esc(fullSpots(spotsAt(c,cur.y,cur.w)))}</td><td>${esc(c.note||'')}</td></tr>`).join('');
-  $('#printArea').innerHTML = `${qrBlock(cur.y,cur.w)}<h1>Kampanjer uke ${cur.w} ${cur.y}</h1><p class="sub">${esc(cs().name)} · ${fmt(mon)} – ${fmt(sun)} ${cur.y} · ${act.length} kampanje${act.length===1?'':'r'} · ${S.spots.length-bySpot.size} av ${S.spots.length} plasser ledige</p>
-    <div class="pmap">${map}</div>
+  $('#printArea').innerHTML = `<h1>Kampanjer uke ${cur.w} ${cur.y}</h1><p class="sub">${esc(cs().name)} · ${fmt(mon)} – ${fmt(sun)} ${cur.y} · ${act.length} kampanje${act.length===1?'':'r'} · ${S.spots.length-bySpot.size} av ${S.spots.length} plasser ledige</p>
+    <div class="pmap">${map}${qrBlock(cur.y,cur.w)}</div>
     <table><thead><tr><th>Kampanje</th><th>Type</th><th>Periode</th><th>Plasser</th><th>Notat</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Ingen kampanjer med tildelte plasser denne uka.</td></tr>'}</tbody></table>
     <p class="foot">Skrevet ut ${new Date().toLocaleDateString('nb-NO')}</p>`;
   setTimeout(()=>{ try{ window.print(); }catch(e){ status('Utskrift er ikke tillatt i denne visningen.'); } }, 50);
@@ -4092,9 +4094,9 @@ $('#iaPick').onclick = () => {
 };
 $('#inspAdd').onclick = openInspAdd;
 
-/* ---------- QR-kode (byte-modus, feilretting M, versjon 1–10) ---------- */
+/* ---------- QR-kode (byte-modus, feilretting M, versjon 1–20) ---------- */
 const QR = (()=>{
-  const ECC = [-1,10,16,26,18,24,16,18,22,22,26], NB = [-1,1,1,1,2,2,4,4,4,5,5];
+  const ECC = [-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26], NB = [-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16];
   const rawMods = v => { let r = (16*v+128)*v+64; if(v>=2){ const na = Math.floor(v/7)+2; r -= (25*na-10)*na-55; if(v>=7) r -= 36; } return r; };
   const dataCw = v => Math.floor(rawMods(v)/8) - ECC[v]*NB[v];
   const mul = (x,y) => { let z = 0; for(let i=7;i>=0;i--){ z = (z<<1) ^ ((z>>>7)*0x11D); z ^= ((y>>>i)&1)*x; } return z & 0xFF; };
@@ -4105,8 +4107,8 @@ const QR = (()=>{
     (x,y)=>x*y%2+x*y%3===0, (x,y)=>(x*y%2+x*y%3)%2===0, (x,y)=>((x+y)%2+x*y%3)%2===0];
   function encode(text){
     const bytes = [...new TextEncoder().encode(text)];
-    let v = 1; for(; v<=10; v++){ if(4 + (v<10?8:16) + bytes.length*8 <= dataCw(v)*8) break; }
-    if(v>10) throw new Error('Teksten er for lang for QR-koden');
+    let v = 1; for(; v<=20; v++){ if(4 + (v<10?8:16) + bytes.length*8 <= dataCw(v)*8) break; }
+    if(v>20) throw new Error('Teksten er for lang for QR-koden');
     const bits = [], put = (val,n) => { for(let i=n-1;i>=0;i--) bits.push((val>>>i)&1); };
     put(4,4); put(bytes.length, v<10?8:16); bytes.forEach(b=>put(b,8));
     const cap = dataCw(v)*8; put(0, Math.min(4, cap-bits.length)); put(0, (8-bits.length%8)%8);
@@ -4135,6 +4137,9 @@ const QR = (()=>{
       for(let y=0;y<n;y++){ let run = 1; for(let x=1;x<=n;x++){ if(x<n && m[y][x]===m[y][x-1]) run++; else { if(run>=5) p += run-2; run = 1; } } }
       for(let x=0;x<n;x++){ let run = 1; for(let y=1;y<=n;y++){ if(y<n && m[y][x]===m[y-1][x]) run++; else { if(run>=5) p += run-2; run = 1; } } }
       for(let y=0;y<n-1;y++) for(let x=0;x<n-1;x++){ const c = m[y][x]; if(c===m[y][x+1] && c===m[y+1][x] && c===m[y+1][x+1]) p += 3; }
+      const at = (x,y) => x>=0&&y>=0&&x<n&&y<n&&m[y][x], P = [1,0,1,1,1,0,1];
+      const fin = get => { let c = 0; for(let i=-4;i<n;i++){ if(P.every((v,k)=>!!get(i+k)===!!v)){ const l = [1,2,3,4].every(k=>!get(i-k)), r = [7,8,9,10].every(k=>!get(i+k)); if(l||r) c++; } } return c; };
+      for(let y=0;y<n;y++) p += 40*fin(x=>at(x,y)); for(let x=0;x<n;x++) p += 40*fin(y=>at(x,y));
       for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(m[y][x]) dark++;
       return p + Math.floor(Math.abs(dark*20 - n*n*10)/(n*n))*10; };
     let best = 0, bestP = Infinity;
@@ -4168,7 +4173,7 @@ function applyRole(){
   if(b){ const d = devRole();
     b.textContent = !accessOn() ? '🔑 Tilganger' : STAFF ? '🔒 Lås opp' : `🔓 ${ROLE_NAME[r]}`;
     b.title = !accessOn() ? 'Tilgangsstyring er ikke slått på' : STAFF ? 'Skriv PIN for å få Planlegger- eller Admin-tilgang' : `Låst opp til kl. ${new Date(d.until).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})} – trykk for å låse`;
-    b.hidden = !accessOn() && STAFF; }
+    b.hidden = (!accessOn() && STAFF) || !fileOK; }
   if(changed && ((STAFF && !STAFF_VIEWS.includes(view)) || (view==='tilgang' && r!=='admin'))) setTimeout(()=>setView('uke'), 0);
   return changed;
 }
@@ -4219,6 +4224,7 @@ $('#pinSetForm').addEventListener('submit', async e=>{
 /* fanen Tilganger */
 function renderTilgang(){
   const el = $('#tgBody');
+  if(!fileOK){ el.innerHTML = '<p class="muted">Koble til datalageret først (Synk).</p>'; return; }
   if(!accessOn()){
     el.innerHTML = `<div class="panel" style="max-width:640px"><h3 style="margin-top:0">Slå på tilgangsstyring</h3>
       <p>Tre roller: <b>Ansatt</b> (I butikken, Hylle, Erfaring, Inspirasjon og Rapport – krysse av, ta bilder, evaluere), <b>Planlegger</b> (alt unntatt tilganger) og <b>Admin</b> (alt, også denne siden).</p>
@@ -4263,6 +4269,12 @@ document.addEventListener('click', e=>{
 document.addEventListener('change', e=>{ const s = e.target.closest('[data-tgrole]'); if(!s) return; const u = S.access.users.find(x=>x.id===s.dataset.tgrole); if(!u) return;
   snapshot(); u.role = s.value; logAccess(userName||'Admin', `endret ${u.name} til ${ROLE_NAME[u.role]}`); save(); render(); });
 
+/* oppsett-QR på skjermen: ny mobil skanner og er koblet til (starter som Ansatt når tilgangsstyring er på) */
+$('#ghQr').onclick = () => {
+  if(!gh) return status('Synk er ikke satt opp på denne enheten.');
+  let q = ''; try{ q = QR.svg(setupLink(false), 280); }catch(e){ return status('Klarte ikke å lage QR-koden.'); }
+  ask('Skann med den nye mobilen', `<div style="display:grid;justify-items:center;gap:8px">${q}<p class="muted" style="margin:0">Åpne kameraet på den nye mobilen og skann koden. Den kobles til datalageret${accessOn()?' og starter som Ansatt – lås opp med PIN':''}.</p><p class="err" style="margin:0">Koden gir tilgang til dataene. Ikke ta bilde av den, skriv den ut eller del den.</p></div>`, [{label:'Ferdig', cls:'pri'}]);
+};
 /* QR-kode på utskrifter: appens adresse, åpner riktig uke */
 const qrBlock = (y, w) => { try{ const url = `${location.origin}${location.pathname}#uke-${y}-${w}`; return `<div class="pqr">${QR.svg(url, 104)}<span>Skann for uke ${w}</span></div>`; }catch(e){ return ''; } };
 
@@ -4378,9 +4390,9 @@ function printPlan(){
   const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.4)}${S.spots.map(s=>{ const r=changed.get(s.id); return r ? spotSvg(s,{on:true, fill:r.b?campColor(r.b):'#9aa3a0'}) : spotSvg(s,{dim:true}); }).join('')}${t.rows.filter(r=>r.b).map(r=>clusterLabels({...r.b, spots:r.spots.map(s=>s.id)})).join('')}</svg>`;
   const rows = t.rows.map((r,i,arr)=>{ const rp=(r.b&&r.b.resp)||(r.a&&r.a.resp)||''; const ex=[r.extra, rp?'Ansvarlig: '+rp:''].filter(Boolean).join(' · '); return phHead(r,arr[i-1],'tr')+`<tr><td class="cb">${ps.done[r.key]?'☑':'☐'}</td><td><b>${esc(r.label)}</b></td><td>${r.kind}</td><td>${r.steps.map(s=>esc(s.charAt(0).toUpperCase()+s.slice(1))).join(' → ')}${ex?`<br><span style="color:#555">${esc(ex)}</span>`:''}</td></tr>`; }).join('')
     + ps.extra.map(x=>`<tr><td class="cb">${x.done?'☑':'☐'}</td><td colspan="2"><b>Egen oppgave</b></td><td>${esc(x.text)}</td></tr>`).join('');
-  $('#printArea').innerHTML = `${qrBlock(cur.y,cur.w)}<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
+  $('#printArea').innerHTML = `<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
     <table style="font-size:12pt"><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Endring</th><th>Oppgave</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer.</td></tr>'}</tbody></table>
-    <div class="pmap" style="margin-top:4mm;break-before:page">${map}</div>
+    <div class="pmap" style="margin-top:4mm;break-before:page">${map}${qrBlock(cur.y,cur.w)}</div>
     <p class="foot">Farget = ny kampanje fra uke ${t.nx.w} · grå = ryddes, ingen ny kampanje · Skrevet ut ${new Date().toLocaleDateString('nb-NO')}</p>`;
   $('#planDlg').close();
   setTimeout(()=>{ try{ window.print(); }catch(e){ status('Utskrift er ikke tillatt i denne visningen.'); } }, 50);
