@@ -293,6 +293,27 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
 #nmChips button{min-height:40px}
 #syncBtn.on{border-color:var(--acc);color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){.pulse{animation:p .9s ease 2}@keyframes p{50%{opacity:.25}}}
+.k-Fast{background:#0b7a75}
+.plan li.miss{border-color:var(--warn)}
+#planTasks .plan,#taskBox .plan{max-height:none;overflow:visible}
+.tday{border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin:0 0 6px}
+.tday summary{cursor:pointer;padding:6px 0;font-size:15px}
+.tday.today{border-color:#0b7a75;border-width:2px}
+.tday .plan{margin:2px 0 8px}
+.tbox{border-color:#0b7a75;background:light-dark(#e6f5f3,#08241f)}
+#taskBox.shut{padding:8px 12px;min-width:0;overflow:hidden}#taskBox .exphd{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;cursor:pointer;font-size:16px;min-height:32px;padding-right:22px;position:relative}
+#taskBox .exphd::after{content:'▸';position:absolute;right:0;top:4px;font-size:18px}#taskBox:not(.shut) .exphd::after{content:'▾'}#taskBox .exphd .rm{font-size:14px}
+#taskBox .plan li{background:var(--bg)}
+.ftasks{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ftasks summary{cursor:pointer;min-height:28px;line-height:1.35}.ftasks[open] .sumC,.ftasks:not([open]) .sumO{display:none}.ftasks .sumC{font-size:14px}
+.fted{display:grid;gap:8px;margin-top:8px}
+.row.chips{gap:6px;align-items:center}.row.chips>button,dialog .row.chips>button{flex:0 0 auto;min-width:44px}
+ul.plain.ftl{margin-top:8px;max-height:none}ul.plain.ftl li{padding:6px 8px}ul.plain.ftl li>span{flex:1 1 auto;min-width:0}ul.plain.ftl li.on{background:var(--soft)}
+ul.plain.ttl li>span{flex:1 1 auto;min-width:0}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600}label.chk input{width:20px;min-height:20px}
+.ftype{display:grid;gap:4px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:light-dark(#e6f5f3,#08241f)}.ftype.off>div{opacity:.45;text-decoration:line-through}
+label.ttype{margin-top:6px;font-size:13px}label.ttype input{margin-top:2px}
+#printArea .tgrid td,#printArea .tgrid th{padding:1.5mm 2mm}
 </style>
 </head>
 <body>
@@ -443,6 +464,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <section id="v-uke" class="split">
     <div class="side">
       <div id="ukeWarn" class="warnbox" hidden></div>
+      <div id="taskBox" class="warnbox tbox" hidden></div>
       <div id="evalBox" class="warnbox" hidden></div>
       <h2 id="listTitle">Kampanjer</h2>
       <ul class="list" id="weekList"></ul>
@@ -590,6 +612,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
         <p class="muted" style="margin:0 0 8px">Velg gruppa nye plasser skal få. Endre navn og farge her.</p>
         <div class="groups" id="groups"></div>
         <div class="row" style="margin-top:8px"><button class="ghost" id="addGroup">+ Gruppe</button></div>
+        <details class="panel adv" id="ttplPanel"><summary><h2 style="margin:0">Oppgavemaler</h2><span class="muted">faste oppgaver du kan hente inn på kampanjer</span></summary><ul class="plain ttl" id="ttplList"></ul></details>
         <div class="panel" id="editPanel">
           <p class="muted" style="margin:0">Trykk «Tegn ny» og dra på kartet for å lage en plass. Trykk på en plass for å velge, dra for å flytte, dra i hjørnet for å endre størrelse. Piltaster flytter, Delete sletter.</p>
         </div>
@@ -644,6 +667,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
   <p id="planSub" class="muted" style="margin:0"></p>
   <p id="planWarn" class="err" style="margin:0" hidden></p>
   <ul class="plan" id="planList"></ul>
+  <div id="planTasks" hidden></div>
   <div class="row"><input id="planExtra" placeholder="Egen oppgave, f.eks. «Hent pallegaffel fra lager»" aria-label="Egen oppgave"><button type="button" class="ghost" id="planAdd" style="flex:0 0 auto">Legg til</button></div>
   <div class="row"><label style="flex:0 1 220px">Vis oppgaver for<select id="planWho"></select></label><span style="flex:1"></span><button type="button" class="ghost" id="planClose">Lukk</button><button type="button" class="ghost" id="planWork" title="Stor, enkel visning – én oppgave om gangen">Arbeidsmodus</button><button type="button" class="pri" id="planPrint">Skriv ut</button></div>
 </form></dialog>
@@ -756,6 +780,7 @@ button.del.armed{background:var(--warn);border-color:var(--warn);color:#fff}
       <label title="Trenger ingen plass – vises ikke under «Mangler plass»"><input type="checkbox" id="fPark"> Parkert – trenger ingen plass</label>
     </div>
     <div id="fPlaces"></div>
+    <div id="fTasks"></div>
     <label>Kampanjetype<input id="fType" list="typeList" maxlength="40" placeholder="F.eks. Ukens tilbud"></label>
     <label>Ansvarlig<input id="fResp" list="respList" maxlength="40" placeholder="Hvem bygger og rydder"></label><datalist id="respList"></datalist>
     <label>Notat<input id="fNote" maxlength="200" placeholder="Leverandør, varer, ansvarlig …"></label>
@@ -813,7 +838,7 @@ let sandboxHit = false, sandboxMsg = '';
 function normalize(d){
   return {groups: Array.isArray(d?.groups)&&d.groups.length ? d.groups : DEFAULT_GROUPS.map(g=>({...g})),
     spots: Array.isArray(d?.spots) ? d.spots : [], campaigns: colorize((Array.isArray(d?.campaigns) ? d.campaigns : []).map(c=>{ const {spot, ...r} = c; return {...r, type:c.type||'', note:c.note||'', spots: Array.isArray(c.spots) ? c.spots : (spot ? [spot] : []), shelf: Array.isArray(c.shelf) ? c.shelf : []}; })), setupDone: !!d?.setupDone, photos: Array.isArray(d?.photos) ? d.photos : [], plans: d?.plans && typeof d.plans==='object' ? d.plans : {},
-    hspots: Array.isArray(d?.hspots) ? d.hspots : [], hgroups: Array.isArray(d?.hgroups) && d.hgroups.length ? d.hgroups : [{id:'hg1', name:'Reol', color:'#6b5bd2'}], hplans: d?.hplans && typeof d.hplans==='object' ? d.hplans : {}, ...(d?.access && typeof d.access==='object' ? {access:d.access} : {})};
+    hspots: Array.isArray(d?.hspots) ? d.hspots : [], hgroups: Array.isArray(d?.hgroups) && d.hgroups.length ? d.hgroups : [{id:'hg1', name:'Reol', color:'#6b5bd2'}], hplans: d?.hplans && typeof d.hplans==='object' ? d.hplans : {}, tlog: Array.isArray(d?.tlog) ? d.tlog : [], ttpl: Array.isArray(d?.ttpl) ? d.ttpl : [], ...(d?.access && typeof d.access==='object' ? {access:d.access} : {})};
 }
 function colorize(list){ for(const c of list.slice().sort((a,b)=>K(a.y1,a.w1)-K(b.y1,b.w1))) if(!c.color) c.color = pickColor(c, list); return list;
 }
@@ -1563,7 +1588,7 @@ function renderWeek(){
       <span class="tag" style="background:${campColor(c)};color:#fff">${sp.length}</span>
       <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}${gapNote(c)}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(sp.map(x=>x.id))):(c.pins||[]).length?`📍 ${c.pins.length} punkt på kartet`:'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span></span></li>`;}).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.spots.length?'Ingen kampanjer denne uka.':'Ingen kampanjeplasser ennå – gå til «Plasser» for å definere dem.'}</span></li>`;
-  renderUkeWarn(); renderEvalBox();
+  renderUkeWarn(); renderEvalBox(); renderTaskBox(); renderTplPanel();
   $('#freeLine').innerHTML = freeInfoHtml();
   $('#occBox').innerHTML = occupancyHtml(cur.y,cur.w);
   renderSpotPanel();
@@ -1898,6 +1923,7 @@ function openCamp(c, preset={}){
   $('#fW1').value=d.w1; $('#fY1').value=d.y1; $('#fW2').value=d.w2; $('#fY2').value=d.y2;
   $('#fOpen').checked = !!d.open; $('#fPark').checked = !!d.park; syncOpen();
   $('#fPlaces').innerHTML = c ? plListHtml(c) : '';
+  fTasks = ((c && c.tasks) || []).map(t=>({...t, d:[...(t.d||[])], tod:[...(t.tod||[])]})); fNoType = !!(c && c.noTypeTasks); ftReset(); renderFTasks(true);
   const sp = c ? c.spots : presetSpots;
   $('#fSpots').textContent = sp.length ? `Plasser: ${spotSummary(sp)}` : 'Ingen plasser ennå – tildeles i «Planlegg».';
   $('#fDel').hidden = !c; $('#fErr').textContent='';
@@ -1974,6 +2000,9 @@ function renderSuggest(c){
 function readForm(){
   const v = {name:$('#fName').value.trim(), type:$('#fType').value.trim(), resp:$('#fResp').value.trim(), note:$('#fNote').value.trim(), w1:+$('#fW1').value, y1:+$('#fY1').value, w2:+$('#fW2').value, y2:+$('#fY2').value, open:$('#fOpen').checked, park:$('#fPark').checked};
   if(v.open){ v.y2 = OPEN_Y; v.w2 = 52; }
+  { const ft = $('#ftText'); if(ft && ft.value.trim() && fTd.length && fTaskEdit<0){ fTasks.push({id:uid(), t:ft.value.trim(), d:[...fTd], tod:TTODO.filter(x=>x && fTt.includes(x)), from:todayKey()}); ft.value = ''; } }
+  v.noTypeTasks = fNoType || undefined;
+  v.tasks = fTasks.length ? fTasks.map(t=>({...t, d:[...t.d], tod:[...(t.tod||[])]})) : undefined;
   const err = m => { $('#fErr').textContent = m; return null; };
   if(!v.name) return err('Gi kampanjen et navn.');
   if(!(v.w1>=1) || v.w1>weeksIn(v.y1)) return err(`${v.y1} har bare ${weeksIn(v.y1)} uker.`);
@@ -2702,6 +2731,7 @@ const HJ = [
   ['#fTpl', 'Bruk som mal', 'Lignende kampanjer fra før. Trykk for å hente type, ansvarlig, notat og plasser. Plassene sjekkes mot ukene du lagrer med.'],
   ['#fPick, #fPickBtn', 'Velg fra lista', 'Sett en eksisterende kampanje på plassen i stedet for å lage en ny.'],
   ['#fResp', 'Ansvarlig', 'Hvem som har ansvar for kampanjen. Vises i handlingsplanen og rapporten.'],
+  ['#fTasks', 'Faste oppgaver', 'Oppgaver som gjentas mens kampanjen står ute, f.eks. «Fyll på» Ma–Lø morgen og kveld. Vises per dag i handlingsplanen og under «I dag» i I butikken. Lagre som mal for å bruke på andre kampanjer.'],
   ['#fType', 'Type', 'F.eks. Kjede, Lokal eller Sesong. Brukes til filter og forslag.'],
   ['#fCopy', 'Lagre som kopi', 'Lager en ny kampanje med samme plasser for perioden du har skrevet inn – fint for faste kampanjer.'],
   ['#fDel', 'Slett', 'Sletter kampanjen.'],
@@ -2865,7 +2895,7 @@ function renderTpl(){
 }
 $('#fName').addEventListener('input', ()=>{ clearTimeout(tplT); tplT = setTimeout(renderTpl, 250); });
 $('#fTpl').addEventListener('click', e=>{ const b=e.target.closest('[data-tpl]'); if(!b) return; const o = S.campaigns.find(x=>x.id===b.dataset.tpl); if(!o) return;
-  if(o.type) $('#fType').value = o.type; if(o.resp) $('#fResp').value = o.resp; if(o.note) $('#fNote').value = o.note;
+  if(o.type) $('#fType').value = o.type; if(o.resp) $('#fResp').value = o.resp; if(o.note) $('#fNote').value = o.note; if((o.tasks||[]).length && !fTasks.length){ fTasks = cloneTasks(o.tasks); renderFTasks(); }
   if(o.orig){ const n = weeksLen(o), y1 = +$('#fY1').value || now.y, w1 = +$('#fW1').value || now.w, e = step(y1, w1, n-1);
     $('#fY2').value = e.y; $('#fW2').value = e.w; status(`Varighet satt til ${n} uker – «${o.name}» ble forlenget sist.`); }
   tplSpots = o.spots.filter(id=>spotById(id)); tplFrom = o; tplText();
@@ -3028,7 +3058,7 @@ function continueAs(c, name, y2, w2){
   const hits = collisions(v, spots, [c.id]);
   const apply = later => {
     snapshot();
-    const n = {id:uid(), name, y1:st.y, w1:st.w, y2, w2, spots:[...spots], type:'Videreføring', resp:c.resp||'', note:c.note||'', prev:c.id, color:c.color};
+    const n = {id:uid(), name, y1:st.y, w1:st.w, y2, w2, spots:[...spots], type:'Videreføring', resp:c.resp||'', note:c.note||'', prev:c.id, color:c.color, ...((c.tasks||[]).length ? {tasks:cloneTasks(c.tasks)} : {})};
     S.campaigns.push(n);
     c.ext = {ans:'fortsetter', end:K(c.y2,c.w2), next:n.id, ...stamp()};
     if(later==='free'){ const notes = fitOwn(n); save(); status(`«${c.name}» videreført som «${name}» til uke ${w2}${notes.length?' – '+notes.map(x=>`${spotName(spotById(x.id))} ${x.r?rangeTxt(x.r):'ikke med'}`).join(', '):''}.`); return; }
@@ -4031,7 +4061,7 @@ $('#erfSpots').addEventListener('click', e=>{ if(e.target.closest('[data-erfall]
 function renderErfaring(){
   const st = erfStats(), mx = Math.max(1, ...st.occ.map(o=>o.used));
   const tile = (v,l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-  $('#erfKpi').innerHTML = tile(st.beleggPct+' %', 'belegg siste 12 uker') + tile(st.empty, 'tomme plass-uker') + tile(st.ext, 'forlenget') + tile(st.cont, 'fortsatte som ny') + tile(st.time, 'handlingsplan i tide') + tile(st.ph, 'med bilde') + tile(st.ev, 'evaluert') +
+  $('#erfKpi').innerHTML = tile(st.beleggPct+' %', 'belegg siste 12 uker') + tile(st.empty, 'tomme plass-uker') + tile(st.ext, 'forlenget') + tile(st.cont, 'fortsatte som ny') + tile(st.time, 'handlingsplan i tide') + tile(st.ph, 'med bilde') + tile(st.ev, 'evaluert') + tile(taskKpi(), 'faste oppgaver gjort (8 uker)') +
     `<div class="kpi wide"><span>Brukte plasser per uke (av ${st.tot})</span><div class="bars">${st.occ.map(o=>`<div title="Uke ${o.w}: ${o.used}"><i style="height:${Math.round(100*o.used/mx)}%"></i><small>${o.w}</small></div>`).join('')}</div></div>`;
   const types = [...new Set(allCamps().map(c=>c.type).filter(Boolean))].sort();
   const ts = $('#erfType'); if(ts.options.length !== types.length+1) ts.innerHTML = '<option value="">Alle typer</option>' + types.map(t=>`<option>${esc(t)}</option>`).join(''); ts.value = erfType;
@@ -4042,7 +4072,7 @@ function renderErfaring(){
   $('#erfTodo').innerHTML = todo.length || late.length ? todo.concat(late).map(c=>`<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))}</span></span><button type="button" class="${todo.includes(c)?'pri':'ghost'} mini" data-evalc="${esc(c.id)}">Evaluer</button></div>`).join('') : '<p class="muted">Alt er evaluert.</p>';
   const ev = allCamps().filter(c=>c.eval && pass(c)).sort((a,b)=>(EVS[b.eval.sales]||0)-(EVS[a.eval.sales]||0) || K(b.y2,b.w2)-K(a.y2,a.w2));
   $('#erfWork').innerHTML = ev.length ? ev.slice(0,40).map(c=>{ const ph = photosFor(c.id)[0];
-    return `<div class="erow">${ph?`<img src="${photoSrc(ph)||PH_EMPTY}" data-ph="${esc(ph.id)}" alt="">`:'<span class="noph"></span>'}<div><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))} · ${seasonOf(c)}</span><br><span class="muted">${esc(c.spots.length?spotSummary(c.spots):'')}</span>${evalHtml(c)}</div><button type="button" class="ghost mini" data-evalc="${esc(c.id)}">Endre</button></div>`; }).join('') : `<p class="muted">${allCamps().some(c=>c.eval) ? 'Ingen evalueringer passer filteret.' : 'Ingen evalueringer ennå. Svar på «Evaluer kampanjer» i I butikken når kampanjer slutter.'}</p>`;
+    return `<div class="erow">${ph?`<img src="${photoSrc(ph)||PH_EMPTY}" data-ph="${esc(ph.id)}" alt="">`:'<span class="noph"></span>'}<div><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))} · ${seasonOf(c)}</span><br><span class="muted">${esc(c.spots.length?spotSummary(c.spots):'')}</span>${evalHtml(c)}${taskStatHtml(c)}</div><button type="button" class="ghost mini" data-evalc="${esc(c.id)}">Endre</button></div>`; }).join('') : `<p class="muted">${allCamps().some(c=>c.eval) ? 'Ingen evalueringer passer filteret.' : 'Ingen evalueringer ennå. Svar på «Evaluer kampanjer» i I butikken når kampanjer slutter.'}</p>`;
   const byBase = new Map(); ev.slice().sort((a,b)=>K(b.y2,b.w2)-K(a.y2,a.w2)).forEach(c=>{ const k = baseName(c.name).toLowerCase(); if(!byBase.has(k)) byBase.set(k, c); });
   const ord = (n, t) => { const l = [...byBase.values()].filter(c=>c.eval.next===n); return `<h4>${t} (${l.length})</h4>` + (l.length ? l.map(c=>`<div>${esc(c.name)} <span class="muted">· ${esc(span(c))}${c.eval.stock?' · '+EV.stock[c.eval.stock]:''}${c.eval.note?' · «'+esc(c.eval.note)+'»':''}</span></div>`).join('') : '<p class="muted" style="margin:0">–</p>'); };
   $('#erfOrder').innerHTML = ord('mer','⬆ Bestill mer') + ord('mindre','⬇ Bestill mindre');
@@ -4278,6 +4308,183 @@ $('#ghQr').onclick = () => {
 /* QR-kode på utskrifter: appens adresse, åpner riktig uke */
 const qrBlock = (y, w) => { try{ const url = `${location.origin}${location.pathname}#uke-${y}-${w}`; return `<div class="pqr">${QR.svg(url, 104)}<div class="pqrt"><svg viewBox="0 0 24 40" width="26" height="43" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="37" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><rect x="5" y="7" width="14" height="22" rx="1" fill="#111" opacity=".15"/><circle cx="12" cy="33.5" r="2" fill="#111"/><rect x="9" y="3.8" width="6" height="1.4" rx=".7" fill="#111"/></svg><b>Finnes også på jobbtelefonen</b><span>Skann for uke ${w}</span></div></div>`; }catch(e){ return ''; } };
 
+/* ---------- Faste oppgaver på kampanjer (daglig / valgte dager) ---------- */
+const TDAYS = ['Ma','Ti','On','To','Fr','Lø','Sø'], TDAYL = ['Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag','Søndag'];
+const TTOD = {m:'Morgen', d:'Midt på dagen', k:'Kveld'}, TTODO = ['m','d','k',''];
+const TSUG = ['Fyll på','Rydd og fronte','Datokontroll','Sjekk prisskilt','Sjekk plakater','Fyll på fra lager','Tøm og vask'];
+let fNoType = false, fTasks = [], fTaskEdit = -1, fTd = [], fTt = [], tbOpen = true;
+const dKey = d => d.toISOString().slice(0,10);
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const dayTxt = d => { const a = [...new Set(d||[])].sort(); if(a.length===7) return 'Hver dag'; if(!a.length) return 'Ingen dager';
+  const run = a.every((x,i)=>!i || x===a[i-1]+1); return run && a.length>2 ? `${TDAYS[a[0]]}–${TDAYS[a[a.length-1]]}` : a.map(i=>TDAYS[i]).join(', '); };
+const todTxt = t => (t||[]).length ? TTODO.filter(x=>x && t.includes(x)).map(x=>TTOD[x].toLowerCase()).join(' og ') : '';
+const taskTxt = t => [dayTxt(t.d), todTxt(t.tod)].filter(Boolean).join(' · ');
+const cloneTasks = l => (l||[]).map(t=>({id:uid(), t:t.t, d:[...(t.d||[])], tod:[...(t.tod||[])], from:todayKey()}));
+
+/* kampanjens oppgaver = egne + fra maler koblet til kampanjetypen */
+const normT = v => (v||'').trim().toLowerCase();
+const typeTpls = c => c.noTypeTasks || !normT(c.type) ? [] : (S.ttpl||[]).filter(m=>normT(m.type)===normT(c.type));
+function campTasks(c){
+  const own = c.tasks||[], seen = new Set(own.map(t=>normT(t.t)));
+  const out = own.map(t=>({...t, src:''}));
+  typeTpls(c).forEach(m=>m.tasks.forEach(t=>{ if(seen.has(normT(t.t))) return; seen.add(normT(t.t));
+    out.push({...t, id:`T${m.id}.${t.id}`, from:[t.from||'', m.since||''].sort().pop(), src:m.name}); }));
+  return out;
+}
+/* når står kampanjen ute denne uka? */
+const taskOn = (c,y,w) => !c.park && active(c,y,w) && (spotsAt(c,y,w).length>0 || (c.pins||[]).length>0 || shelfOf(c).length>0);
+function taskOcc(y, w){
+  const mon = mondayOf(y,w), out = [];
+  S.campaigns.filter(c=>campTasks(c).length && taskOn(c,y,w)).forEach(c=>{
+    const sp = spotsAt(c,y,w);
+    campTasks(c).forEach(t=>(t.d||[]).forEach(di=>{ const dt = new Date(mon); dt.setUTCDate(mon.getUTCDate()+di); const day = dKey(dt); if(t.from && day<t.from) return;
+      ((t.tod||[]).length ? t.tod : ['']).forEach(tod=>out.push({id:`${day}|${c.id}|${t.id}|${tod}`, day, di, tod, c, t, sp})); }));
+  });
+  return out.sort((a,b)=>a.di-b.di || TTODO.indexOf(a.tod)-TTODO.indexOf(b.tod) || a.c.name.localeCompare(b.c.name,'nb') || a.t.t.localeCompare(b.t.t,'nb'));
+}
+const tLog = () => (S.tlog = Array.isArray(S.tlog) ? S.tlog : []);
+const tDone = id => tLog().find(x=>x.id===id);
+function tToggle(id, on){
+  const l = tLog().filter(x=>x.id!==id);
+  if(on){ const o = stamp(); o.id = id; l.push(o); }
+  const lim = Date.now() - 400*864e5; S.tlog = l.filter(x=>!x.t || x.t>lim);
+  save();
+}
+const isMissed = o => o.day < todayKey() && !tDone(o.id);
+function taskLi(o, opt={}){
+  const d = tDone(o.id), miss = !d && isMissed(o);
+  return `<li class="tk${d?' done':''}${miss?' miss':''}"><label><input type="checkbox" data-tk="${esc(o.id)}" ${d?'checked':''}>
+    <span>${o.tod?`<span class="kind k-Fast">${esc(TTOD[o.tod])}</span> `:''}<b>${esc(o.t.t)}</b> · ${esc(o.c.name)}${opt.day?` <span class="muted">· ${TDAYL[o.di]}</span>`:''}<br>
+    <span class="muted">${esc(o.sp.length?fullSpots(o.sp):(o.c.pins||[]).length?'fri plassering':'hylle')}${d?' · ✓ '+esc(whenTxt(d)):''}</span>${miss?' <span class="rm">· ikke gjort</span>':''}</span></label></li>`;
+}
+
+/* --- handlingsplanen: blokk per dag --- */
+function renderPlanTasks(){
+  const box = $('#planTasks'); if(!box) return;
+  const who = $('#planWho').value, occ = taskOcc(cur.y,cur.w).filter(o=>!who || o.c.resp===who);
+  if(!occ.length){ box.innerHTML = ''; box.hidden = true; return; }
+  box.hidden = false;
+  const open = new Set([...box.querySelectorAll('details[open]')].map(x=>x.dataset.day)), first = !box.dataset.wk || box.dataset.wk!==`${cur.y}-${cur.w}`;
+  box.dataset.wk = `${cur.y}-${cur.w}`;
+  const days = [...new Set(occ.map(o=>o.day))], tk = todayKey(), done = occ.filter(o=>tDone(o.id)).length;
+  const openDef = days.includes(tk) ? [tk] : days.some(d=>d>tk) ? [days.find(d=>d>tk)] : days.filter(d=>occ.some(o=>o.day===d && isMissed(o)));
+  box.innerHTML = `<h3 style="margin:4px 0 6px">Faste oppgaver uke ${cur.w} <span class="muted" style="font-weight:400">· ${done} av ${occ.length} gjort</span></h3>` + days.map(day=>{
+    const l = occ.filter(o=>o.day===day), dn = l.filter(o=>tDone(o.id)).length, ms = l.filter(isMissed).length, di = l[0].di;
+    const isOpen = first ? openDef.includes(day) : open.has(day);
+    return `<details class="tday${day===tk?' today':''}" data-day="${day}"${isOpen?' open':''}><summary><b>${TDAYL[di]}${day===tk?' (i dag)':''}</b> <span class="muted">${+day.slice(8)}.${+day.slice(5,7)} · ${dn} av ${l.length}</span>${ms?` <span class="rm">· ${ms} ikke gjort</span>`:''}</summary><ul class="plan">${l.map(o=>taskLi(o)).join('')}</ul></details>`;
+  }).join('');
+}
+document.addEventListener('change', e=>{ const id = e.target.dataset && e.target.dataset.tk; if(!id) return;
+  tToggle(id, e.target.checked); renderPlanTasks(); renderTaskBox(); });
+
+/* --- I butikken: «I dag» --- */
+function renderTaskBox(){
+  const box = $('#taskBox'); if(!box) return;
+  const isNow = K(cur.y,cur.w)===K(now.y,now.w), occ = isNow ? taskOcc(cur.y,cur.w) : [], tk = todayKey();
+  const today = occ.filter(o=>o.day===tk), miss = occ.filter(o=>o.day<tk && isMissed(o));
+  box.hidden = !today.length && !miss.length; if(box.hidden){ box.innerHTML = ''; return; }
+  const dn = today.filter(o=>tDone(o.id)).length;
+  box.classList.toggle('shut', !tbOpen);
+  box.innerHTML = `<button type="button" class="exphd" data-tbopen aria-expanded="${tbOpen}"><b>✅ I dag: faste oppgaver (${dn} av ${today.length})</b>${!tbOpen&&miss.length?` <span class="rm">· ${miss.length} ikke gjort før</span>`:''}</button>` +
+    (tbOpen ? (today.length?'':'<p class="muted" style="margin:4px 0 0">Ingen faste oppgaver i dag.</p>') + `<ul class="plan" style="max-height:none">${today.map(o=>taskLi(o)).join('')}</ul><div class="row" style="align-items:center;margin-top:6px">${miss.length?`<span class="rm" style="flex:1 1 auto">${miss.length} ikke gjort tidligere i uka</span>`:''}<button type="button" class="ghost mini" data-tbplan>Hele uka i handlingsplanen</button></div>` : '');
+}
+document.addEventListener('click', e=>{
+  if(e.target.closest('[data-tbopen]')){ tbOpen = !tbOpen; renderTaskBox(); }
+  if(e.target.closest('[data-tbplan]')){ openPlan(); setTimeout(()=>{ const b = $('#planTasks'); if(b && !b.hidden) b.scrollIntoView({block:'start', behavior:'smooth'}); }, 60); }
+});
+
+/* --- utskrift: rutenett oppgave × dag --- */
+function printTaskGrid(y, w){
+  const occ = taskOcc(y,w); if(!occ.length) return '';
+  const dis = [...new Set(occ.map(o=>o.di))].sort(), rows = new Map();
+  occ.forEach(o=>{ const k = `${o.c.id}|${o.t.id}|${o.tod}`; if(!rows.has(k)) rows.set(k, {o, cells:{}}); rows.get(k).cells[o.di] = o; });
+  return `<h2 style="margin:5mm 0 2mm;font-size:14pt">Faste oppgaver uke ${w}</h2><table class="tgrid" style="font-size:11pt"><thead><tr><th>Kampanje</th><th>Oppgave</th><th>Tid</th>${dis.map(i=>`<th style="width:11mm;text-align:center">${TDAYS[i]}</th>`).join('')}</tr></thead><tbody>${[...rows.values()].map(({o, cells})=>
+    `<tr><td><b>${esc(o.c.name)}</b><br><span style="color:#555">${esc(o.sp.length?fullSpots(o.sp):'')}</span></td><td>${esc(o.t.t)}</td><td>${esc(o.tod?TTOD[o.tod]:'')}</td>${dis.map(i=>`<td style="text-align:center;font-size:14pt">${cells[i]?(tDone(cells[i].id)?'☑':'☐'):''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+/* --- kampanjeskjemaet --- */
+function renderFTasks(fresh){
+  const box = $('#fTasks'); if(!box) return; const pd = box.querySelector('details.ftasks'), op = !fresh && pd ? pd.open : false;
+  const tpl = (S.ttpl||[]);
+  const chip = (on, attr, txt) => `<button type="button" class="mini ${on?'pri':'ghost'}" ${attr}>${txt}</button>`;
+  const ty = $('#fType').value.trim(), tt = ty ? tpl.filter(m=>normT(m.type)===normT(ty)) : [], nT = tt.reduce((n,m)=>n+m.tasks.length,0);
+  const sumL = fTasks.map(t=>`${t.t} (${taskTxt(t).replace(' · ',', ')})`).concat(fNoType ? [] : tt.flatMap(m=>m.tasks.map(t=>`${t.t} (${taskTxt(t).replace(' · ',', ')}) fra ${ty}`)));
+  const sumTxt = esc(sumL.length ? '· '+sumL.join(' · ') : '– f.eks. påfyll daglig');
+  box.innerHTML = `<details class="ftasks"${op?' open':''}><summary><b>Faste oppgaver</b> <span class="muted sumO">${fTasks.length+(fNoType?0:nT)?`(${fTasks.length+(fNoType?0:nT)})`:''}</span><span class="muted sumC">${sumTxt}</span></summary>
+    ${tt.length?`<div class="ftype${fNoType?' off':''}"><label class="chk"><input type="checkbox" id="ftUseType" ${fNoType?'':'checked'}> Fra kampanjetype «${esc(ty)}»</label>${tt.map(m=>m.tasks.map(t=>`<div><b>${esc(t.t)}</b> <span class="muted">· ${esc(taskTxt(t))}</span></div>`).join('')).join('')}<span class="muted" style="font-size:13px">Endres under ⚙ Oppsett → Oppgavemaler.</span></div>`:''}
+    ${fTasks.length?`<ul class="plain ftl">${fTasks.map((t,i)=>`<li${i===fTaskEdit?' class="on"':''}><span><b>${esc(t.t)}</b> <span class="muted">· ${esc(taskTxt(t))}</span></span><button type="button" class="ghost mini" data-fte="${i}">Endre</button><button type="button" class="mini del" data-ftd="${i}">Fjern</button></li>`).join('')}</ul>`:''}
+    <div class="fted">
+      <input id="ftText" list="ftSug" maxlength="60" placeholder="Oppgave, f.eks. Fyll på" aria-label="Oppgave"><datalist id="ftSug">${TSUG.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+      <div class="row chips">${TDAYS.map((d,i)=>chip(fTd.includes(i), `data-ftday="${i}" aria-pressed="${fTd.includes(i)}"`, d)).join('')}${chip(false,'data-ftall="6"','Ma–Lø')}${chip(false,'data-ftall="7"','Hver dag')}</div>
+      <div class="row chips">${['m','d','k'].map(x=>chip(fTt.includes(x), `data-fttod="${x}" aria-pressed="${fTt.includes(x)}"`, TTOD[x])).join('')}<span class="muted" style="font-size:13px;align-self:center">${fTt.length>1?`${fTt.length} ganger per dag`:fTt.length?'':'valgfritt'}</span></div>
+      <div class="row"><button type="button" class="ghost" id="ftAdd">${fTaskEdit>=0?'Oppdater oppgave':'+ Legg til oppgave'}</button>${fTaskEdit>=0?'<button type="button" class="ghost" id="ftCancel">Avbryt endring</button>':''}</div>
+      <p class="err" id="ftErr" style="margin:0"></p>
+    </div>
+    <div class="row chips" style="align-items:center">${tpl.length?`<span class="muted" style="font-size:13px">Fra mal:</span>${tpl.map(m=>`<button type="button" class="ghost mini" data-ftpl="${esc(m.id)}" title="${esc(m.tasks.map(t=>t.t+' ('+taskTxt(t)+')').join(', '))}">${esc(m.name)}</button>`).join('')}`:''}
+      ${fTasks.length?`<span style="flex:1"></span><span id="ftSaveBox"><button type="button" class="ghost mini" id="ftSaveTpl">Lagre som mal …</button></span>`:''}</div>
+  </details>`;
+}
+function ftReset(){ fTaskEdit = -1; fTd = []; fTt = []; }
+document.addEventListener('click', e=>{
+  const box = e.target.closest('#fTasks'); if(!box) return;
+  const b = e.target.closest('button'); if(!b) return;
+  const keepText = () => { const v = $('#ftText') ? $('#ftText').value : ''; renderFTasks(); const i = $('#ftText'); if(i){ i.value = v; } };
+  if(b.dataset.ftday!=null){ const i = +b.dataset.ftday; fTd = fTd.includes(i) ? fTd.filter(x=>x!==i) : [...fTd, i].sort(); return keepText(); }
+  if(b.dataset.ftall){ fTd = [...Array(+b.dataset.ftall).keys()]; return keepText(); }
+  if(b.dataset.fttod){ const x = b.dataset.fttod; fTt = fTt.includes(x) ? fTt.filter(y=>y!==x) : [...fTt, x]; return keepText(); }
+  if(b.id==='ftAdd'){ const t = $('#ftText').value.trim(), err = m => $('#ftErr').textContent = m;
+    if(!t) return err('Skriv hva som skal gjøres.'); if(!fTd.length) return err('Velg minst én dag.');
+    const o = {id: fTaskEdit>=0 ? fTasks[fTaskEdit].id : uid(), t, d:[...fTd], tod:TTODO.filter(x=>x && fTt.includes(x)), from: fTaskEdit>=0 ? fTasks[fTaskEdit].from : todayKey()};
+    if(fTaskEdit>=0) fTasks[fTaskEdit] = o; else fTasks.push(o);
+    ftReset(); renderFTasks(); return; }
+  if(b.id==='ftCancel'){ ftReset(); renderFTasks(); return; }
+  if(b.dataset.fte!=null){ const i = +b.dataset.fte, t = fTasks[i]; fTaskEdit = i; fTd = [...t.d]; fTt = [...(t.tod||[])]; renderFTasks(); $('#ftText').value = t.t; $('#ftText').focus(); return; }
+  if(b.dataset.ftd!=null){ fTasks.splice(+b.dataset.ftd, 1); ftReset(); renderFTasks(); return; }
+  if(b.dataset.ftpl){ const m = (S.ttpl||[]).find(x=>x.id===b.dataset.ftpl); if(!m) return;
+    const has = new Set(fTasks.map(t=>t.t.toLowerCase()+'|'+t.d.join()+'|'+(t.tod||[]).join()));
+    cloneTasks(m.tasks).forEach(t=>{ if(!has.has(t.t.toLowerCase()+'|'+t.d.join()+'|'+t.tod.join())) fTasks.push(t); });
+    renderFTasks(); return; }
+  if(b.id==='ftSaveTpl'){ const ty = $('#fType').value.trim(); $('#ftSaveBox').innerHTML = `<input id="ftTplName" maxlength="40" placeholder="Navn på mal, f.eks. Kjølekampanje" style="min-width:200px"> <button type="button" class="pri mini" id="ftTplOk">Lagre</button>${ty?`<label class="chk" style="flex:0 0 100%"><input type="checkbox" id="ftTplType"> Bruk automatisk på alle «${esc(ty)}»-kampanjer</label>`:''}`; $('#ftTplName').value = $('#fType').value.trim(); $('#ftTplName').focus(); return; }
+  if(b.id==='ftTplOk'){ const n = $('#ftTplName').value.trim(); if(!n) return $('#ftTplName').focus();
+    S.ttpl = Array.isArray(S.ttpl) ? S.ttpl : []; const ex = S.ttpl.find(m=>m.name.toLowerCase()===n.toLowerCase());
+    const m = ex || {id:uid(), name:n}; m.tasks = cloneTasks(fTasks); if(!ex) S.ttpl.push(m);
+    const ty = $('#fType').value.trim(), link = ty && $('#ftTplType') && $('#ftTplType').checked;
+    if(link){ if(normT(m.type)!==normT(ty)) m.since = todayKey(); m.type = ty;
+      const tn = new Set(m.tasks.map(t=>normT(t.t))); fTasks = fTasks.filter(t=>!tn.has(normT(t.t))); fNoType = false; }
+    save(); renderFTasks(); status(link ? `Malen «${n}» gjelder nå alle «${ty}»-kampanjer (${S.campaigns.filter(c=>normT(c.type)===normT(ty)).length} stk).` : `Malen «${n}» er lagret – finnes i alle kampanjeskjemaer.`); return; }
+});
+document.addEventListener('change', e=>{ if(e.target.id==='ftUseType'){ fNoType = !e.target.checked; renderFTasks(); } });
+document.addEventListener('input', e=>{ if(e.target.id==='fType' && $('#dlg').open){ clearTimeout(e.target._tt); e.target._tt = setTimeout(()=>{ if($('#ftTplName')) return; const v = $('#ftText') ? $('#ftText').value : ''; renderFTasks(); if($('#ftText')) $('#ftText').value = v; }, 250); } });
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && (e.target.id==='ftText' || e.target.id==='ftTplName')){ e.preventDefault(); $(e.target.id==='ftText'?'#ftAdd':'#ftTplOk').click(); } });
+
+/* --- Oppsett: administrer maler --- */
+function renderTplPanel(){
+  const box = $('#ttplList'); if(!box) return; const l = S.ttpl||[];
+  box.innerHTML = l.length ? l.map(m=>{ const n = m.type ? S.campaigns.filter(c=>normT(c.type)===normT(m.type) && !c.noTypeTasks && K(c.y2,c.w2)>=K(now.y,now.w)).length : 0;
+    return `<li><span><b>${esc(m.name)}</b><br><span class="muted">${esc(m.tasks.map(t=>`${t.t} (${taskTxt(t)})`).join(' · '))}</span>
+      <label class="ttype">Gjelder automatisk kampanjetype<input data-tttype="${esc(m.id)}" list="typeList" value="${esc(m.type||'')}" placeholder="Ingen – bare manuelt"></label>${m.type?`<span class="muted" style="font-size:13px">${n} aktuelle kampanje${n===1?'':'r'} har typen «${esc(m.type)}»</span>`:''}</span><button type="button" class="mini del" data-ttdel="${esc(m.id)}">Slett</button></li>`; }).join('')
+    : '<li class="muted">Ingen maler ennå. Lag faste oppgaver på en kampanje og trykk «Lagre som mal …».</li>';
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-ttdel]'); if(!b) return;
+  if(b.dataset.armed!=='1'){ b.dataset.armed = '1'; b.textContent = 'Trykk igjen'; return; }
+  S.ttpl = (S.ttpl||[]).filter(m=>m.id!==b.dataset.ttdel); save(); renderTplPanel(); });
+
+document.addEventListener('change', e=>{ const id = e.target.dataset && e.target.dataset.tttype; if(!id) return;
+  const m = (S.ttpl||[]).find(x=>x.id===id); if(!m) return; const v = e.target.value.trim();
+  if(normT(v)!==normT(m.type)) m.since = todayKey(); if(v) m.type = v; else delete m.type; save(); renderTplPanel(); });
+/* --- Erfaring: andel gjort --- */
+function taskStat(c){
+  const ct = campTasks(c); if(!ct.length) return null; const tk = todayKey(); let n = 0, d = 0;
+  for(let k = {y:c.y1, w:c.w1}, i = 0; K(k.y,k.w)<=Math.min(K(c.y2,c.w2), K(now.y,now.w)) && i<60; k = step(k.y,k.w,1), i++){
+    if(!taskOn(c,k.y,k.w)) continue; const mon = mondayOf(k.y,k.w);
+    ct.forEach(t=>(t.d||[]).forEach(di=>{ const dt = new Date(mon); dt.setUTCDate(mon.getUTCDate()+di); const day = dKey(dt); if(day>tk || (t.from && day<t.from)) return;
+      ((t.tod||[]).length ? t.tod : ['']).forEach(tod=>{ n++; if(tDone(`${day}|${c.id}|${t.id}|${tod}`)) d++; }); }));
+  }
+  return n ? {n, d, pct:Math.round(100*d/n)} : null;
+}
+const taskStatHtml = c => { const s = taskStat(c); return s ? `<br><span class="muted">Faste oppgaver: ${s.d} av ${s.n} gjort (${s.pct} %)</span>` : ''; };
+function taskKpi(){ let n = 0, d = 0; weeksBack(7).concat([{y:now.y,w:now.w}]).forEach(({y,w})=>taskOcc(y,w).forEach(o=>{ if(o.day>todayKey()) return; n++; if(tDone(o.id)) d++; })); return n ? Math.round(100*d/n)+' %' : '–'; }
+
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
   const total = t.rows.length + ps.extra.length, done = t.rows.filter(r=>ps.done[r.key]).length + ps.extra.filter(x=>x.done).length;
@@ -4382,6 +4589,7 @@ function renderPlan(){
       ${r.extra||(r.b&&r.b.resp)||(r.a&&!r.b&&r.a.resp)?`<br><span class="muted">${esc([r.extra, (r.b&&r.b.resp)?'Ansvarlig: '+r.b.resp:(r.a&&r.a.resp?'Ansvarlig: '+r.a.resp:'')].filter(Boolean).join(' · '))}</span>`:''}</span></label></li>`).join('')
     + ps.extra.map((x,i)=>`<li class="${x.done?'done':''}"><label><input type="checkbox" data-x="${i}" ${x.done?'checked':''}><span><span class="kind k-Egen">Egen</span> ${esc(x.text)}</span></label><button type="button" class="mini del" data-xr="${i}" aria-label="Fjern oppgave">Fjern</button></li>`).join('')
     : `<li class="muted" style="grid-template-columns:1fr">Ingen endringer på plassene mellom uke ${cur.w} og ${t.nx.w}.</li>`;
+  renderPlanTasks();
 }
 function openPlan(){ renderPlan(); $('#planDlg').showModal(); }
 function printPlan(){
@@ -4391,7 +4599,7 @@ function printPlan(){
   const rows = t.rows.map((r,i,arr)=>{ const rp=(r.b&&r.b.resp)||(r.a&&r.a.resp)||''; const ex=[r.extra, rp?'Ansvarlig: '+rp:''].filter(Boolean).join(' · '); return phHead(r,arr[i-1],'tr')+`<tr><td class="cb">${ps.done[r.key]?'☑':'☐'}</td><td><b>${esc(r.label)}</b></td><td>${r.kind}</td><td>${r.steps.map(s=>esc(s.charAt(0).toUpperCase()+s.slice(1))).join(' → ')}${ex?`<br><span style="color:#555">${esc(ex)}</span>`:''}</td></tr>`; }).join('')
     + ps.extra.map(x=>`<tr><td class="cb">${x.done?'☑':'☐'}</td><td colspan="2"><b>Egen oppgave</b></td><td>${esc(x.text)}</td></tr>`).join('');
   $('#printArea').innerHTML = `<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
-    <table style="font-size:12pt"><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Endring</th><th>Oppgave</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer.</td></tr>'}</tbody></table>
+    <table style="font-size:12pt"><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Endring</th><th>Oppgave</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer.</td></tr>'}</tbody></table>${printTaskGrid(cur.y,cur.w)}
     <div class="pmap" style="margin-top:4mm;break-before:page">${map}${qrBlock(cur.y,cur.w)}</div>
     <p class="foot">Farget = ny kampanje fra uke ${t.nx.w} · grå = ryddes, ingen ny kampanje · Skrevet ut ${new Date().toLocaleDateString('nb-NO')}</p>`;
   $('#planDlg').close();
