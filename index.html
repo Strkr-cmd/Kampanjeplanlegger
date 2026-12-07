@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#00a86b">
+<script>try{var t=localStorage.getItem('kp_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kampanjeplan">
@@ -16,6 +17,7 @@
    LAYOUT: ukelinje øverst, liste til venstre og kart til høyre; stables under 900px. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#111,#eaf3ee);--mut:light-dark(#5b6560,#9fb0a7);--line:light-dark(#e3e7e5,#1d3529);--soft:light-dark(#f4f6f5,#0b2118);--acc:#00a86b;--acc2:light-dark(#ffd6e0,#5a2735);--warn:#d4363b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#111;--mut:#5b6560;--line:#e3e7e5;--soft:#f4f6f5;--acc2:#ffd6e0}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -314,6 +316,8 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:6
 .ftype{display:grid;gap:4px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:light-dark(#e6f5f3,#08241f)}.ftype.off>div{opacity:.45;text-decoration:line-through}
 label.ttype{margin-top:6px;font-size:13px}label.ttype input{margin-top:2px}
 #printArea .tgrid td,#printArea .tgrid th{padding:1.5mm 2mm}
+.goon{display:inline-block;margin-top:3px;font-weight:600;color:light-dark(#8a4b00,#ffc46b)}
+body:not(.isadmin) .adminonly{display:none!important}
 </style>
 </head>
 <body>
@@ -337,6 +341,7 @@ label.ttype{margin-top:6px;font-size:13px}label.ttype input{margin-top:2px}
   <button class="ghost" id="syncBtn" title="Lagre og synkronisere mellom PC og mobil">Synk</button>
   <button class="ghost" id="helpBtn" aria-pressed="false" title="Slå hjelpetekster av og på">Hjelp</button>
   <button class="ghost" id="fsBtn" title="Fyll hele vinduet (Esc for å gå ut)">Fullskjerm</button>
+  <button class="ghost" id="themeBtn" title="Velg lys eller mørk visning">◐ Auto</button>
 </header>
 <div class="weekbar" id="weekbar">
   <button id="prev" aria-label="Forrige uke">‹</button>
@@ -633,7 +638,7 @@ label.ttype{margin-top:6px;font-size:13px}label.ttype input{margin-top:2px}
           <p class="muted" id="archInfo" style="margin:0"></p><button class="ghost" id="archBtn" hidden>Arkiver gamle kampanjer</button>
           <label>Ditt navn (vises i endringsloggen)<input id="userName" maxlength="40" placeholder="F.eks. Runar"></label>
           <p class="err" id="jsonMsg"></p>
-          <button class="danger" id="resetSpots">Slett alle plasser</button>
+          <button class="danger adminonly" id="resetSpots">Slett alle plasser</button>
         </div>
       </div>
       <div>
@@ -2155,7 +2160,7 @@ function renderWork(){
   else {
     const r = t.r; $('#wkTitle').textContent = r.label;
     $('#wkSteps').innerHTML = r.steps.map((s,i)=>`<li class="${i===0&&r.a?'rm':''}">${esc(s.charAt(0).toUpperCase()+s.slice(1))}</li>`).join('');
-    $('#wkMeta').textContent = [r.phase?PHASE[r.phase].s:'', r.kind, r.extra, r.b&&r.b.resp?`Ansvarlig: ${r.b.resp}`:'', r.a&&r.a.resp&&!r.b?`Ansvarlig: ${r.a.resp}`:''].filter(Boolean).join(' · ');
+    $('#wkMeta').textContent = [r.phase?PHASE[r.phase].s:'', r.kind, r.warn?'⚠ '+r.warn:'', r.extra, r.b&&r.b.resp?`Ansvarlig: ${r.b.resp}`:'', r.a&&r.a.resp&&!r.b?`Ansvarlig: ${r.a.resp}`:''].filter(Boolean).join(' · ');
     const q = 30*VW/1465, pp = (r.pins||[]).map(p=>({x:p.x-q, y:p.y-q, w:2*q, h:2*q}));
     const b = r.spots.length ? bboxOf(r.spots) : pp.length ? bboxOf(pp) : {x:0,y:0,w:VW,h:VH}; const pad = Math.max(b.w,b.h)*.6;
     const vb = {x:Math.max(0,b.x-pad), y:Math.max(0,b.y-pad), w:Math.min(VW,b.w+2*pad), h:Math.min(VH,b.h+2*pad)};
@@ -2876,9 +2881,10 @@ function renderUkeWarn(){
   const nowNo = S.campaigns.filter(c=>active(c,cur.y,cur.w) && !spotsAt(c,cur.y,cur.w).some(id=>spotById(id)) && !shelfOf(c).length && !c.park && !(c.pins||[]).length);
   const parts = [];
   if(nowNo.length) parts.push(`<b>Uten plass nå:</b> ${nowNo.map(c=>esc(c.name)).join(', ')}`);
+  if(t.lost.length) parts.push(`<b>Mister plassen fra uke ${t.nx.w}:</b> ${t.lost.map(c=>`${esc(c.name)} (varer ${esc(untilTxt(c))})`).join(', ')}`);
   if(t.noSpot.length) parts.push(`<b>Starter uke ${t.nx.w} uten plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`);
   box.hidden = !parts.length;
-  box.innerHTML = parts.length ? `⚠ ${parts.join('<br>')}<div class="row" style="margin-top:6px"><button type="button" class="ghost mini" data-gomiss="${esc((t.noSpot[0]||nowNo[0]).id)}">Gi dem plass i Planlegg</button></div>` : '';
+  box.innerHTML = parts.length ? `⚠ ${parts.join('<br>')}<div class="row" style="margin-top:6px"><button type="button" class="ghost mini" data-gomiss="${esc((t.noSpot[0]||t.lost[0]||nowNo[0]).id)}">Gi dem plass i Planlegg</button></div>` : '';
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-gomiss]'); if(!b) return; setView('kampanjer'); pickCamp(b.dataset.gomiss, true); });
 /* ---------- 3: mal fra forrige gang ---------- */
@@ -2921,7 +2927,7 @@ function printReport(){
   (S.photos||[]).filter(p=>{ const d=new Date(p.date); return d>=mon && d<end; }).forEach(p=>byC.set(p.camp,(byC.get(p.camp)||[]).concat(p)));
   const act = S.campaigns.filter(c=>active(c,cur.y,cur.w)), used = new Set(); act.forEach(c=>spotsAt(c,cur.y,cur.w).forEach(id=>used.add(id)));
   $('#printArea').innerHTML = `${qrBlock(cur.y,cur.w)}<h1>Ukerapport uke ${cur.w} · ${esc(cs().name)}</h1>
-    <p class="sub">${fmt(mon)} – ${fmt(sun)} ${cur.y} · Handlingsplan uke ${cur.w} → ${t.nx.w}: <b>${done} av ${total} gjort${total?` (${Math.round(100*done/total)} %)`:''}</b> · ${act.length} kampanjer på ${used.size} av ${S.spots.length} plasser${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
+    <p class="sub">${fmt(mon)} – ${fmt(sun)} ${cur.y} · Handlingsplan uke ${cur.w} → ${t.nx.w}: <b>${done} av ${total} gjort${total?` (${Math.round(100*done/total)} %)`:''}</b> · ${act.length} kampanjer på ${used.size} av ${S.spots.length} plasser${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}${t.lost.length?` · <b>Mister plassen:</b> ${t.lost.map(c=>`${esc(c.name)} (varer ${esc(untilTxt(c))})`).join(', ')}`:''}</p>
     <table><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Oppgave</th><th>Krysset av</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer denne uka.</td></tr>'}</tbody></table>
     ${byC.size?`<h2>Bilder tatt i uka</h2>${[...byC].map(([cid,list])=>{ const c=S.campaigns.find(x=>x.id===cid); return `<p style="margin:2mm 0 0"><b>${esc(c?c.name:'Slettet kampanje')}</b></p>${phImgs(list)}`; }).join('')}`:''}
     ${hist.length?`<h2>Siste uker</h2><table style="width:auto"><tbody>${hist.join('')}</tbody></table>`:''}
@@ -4485,6 +4491,19 @@ function taskStat(c){
 const taskStatHtml = c => { const s = taskStat(c); return s ? `<br><span class="muted">Faste oppgaver: ${s.d} av ${s.n} gjort (${s.pct} %)</span>` : ''; };
 function taskKpi(){ let n = 0, d = 0; weeksBack(7).concat([{y:now.y,w:now.w}]).forEach(({y,w})=>taskOcc(y,w).forEach(o=>{ if(o.day>todayKey()) return; n++; if(tDone(o.id)) d++; })); return n ? Math.round(100*d/n)+' %' : '–'; }
 
+/* ---------- Lys / mørk ---------- */
+const THEMES = [['auto','◐ Auto','Følger telefonen'],['light','☀ Lys','Alltid lys'],['dark','☾ Mørk','Alltid mørk']];
+function applyTheme(){
+  let t = 'auto'; try{ t = localStorage.getItem('kp_theme') || 'auto'; }catch(e){}
+  if(t==='auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const th = THEMES.find(x=>x[0]===t) || THEMES[0], b = $('#themeBtn');
+  if(b){ b.textContent = th[1]; b.title = `${th[2]} – trykk for å bytte`; }
+}
+$('#themeBtn').onclick = ()=>{ let t = 'auto'; try{ t = localStorage.getItem('kp_theme') || 'auto'; }catch(e){}
+  const nx = THEMES[(THEMES.findIndex(x=>x[0]===t)+1) % THEMES.length];
+  try{ localStorage.setItem('kp_theme', nx[0]); }catch(e){}
+  applyTheme(); status(`Visning: ${nx[1].slice(2)} – ${nx[2].toLowerCase()}.`); };
+applyTheme();
 /* ---------- Rapport ---------- */
 function planStats(y,w){ const t = transition(y,w), ps = (S.plans||{})[planKey(y,w)] || {done:{}, extra:[]};
   const total = t.rows.length + ps.extra.length, done = t.rows.filter(r=>ps.done[r.key]).length + ps.extra.filter(x=>x.done).length;
@@ -4532,6 +4551,16 @@ document.addEventListener('click', e=>{ if(e.target.id==='repOpen') openPlan(); 
 
 /* ---------- Handlingsplan: hva må gjøres før neste uke ---------- */
 const OVERSKUDD = 'fyll overskuddsvarer i hylla';
+const untilTxt = c => K(c.y2,c.w2)>=K(OPEN_Y,1) ? 'løpende' : `t.o.m. uke ${c.w2}${c.y2!==now.y?' '+c.y2:''}`;
+/* tas ned fra disse plassene – men fortsetter kampanjen? */
+function goesOn(c, nx, gone){
+  if(!active(c,nx.y,nx.w) || c.park) return '';
+  const other = spotsAt(c,nx.y,nx.w).filter(id=>spotById(id) && !gone.some(s=>s.id===id));
+  if(other.length) return `${c.name} fortsetter på ${fullSpots(other)} ${untilTxt(c)} – ikke ta ned plakatene der.`;
+  if((c.pins||[]).length) return `${c.name} fortsetter fritt plassert ${untilTxt(c)} – ikke ta ned plakatene der.`;
+  if(shelfOf(c).length) return `${c.name} fortsetter i hylla ${untilTxt(c)}.`;
+  return `${c.name} mister kampanjeplassen, men kampanjen varer ${untilTxt(c)}. Ta vare på plakatene.`;
+}
 function transition(y, w){
   const nx = step(y,w,1);
   const at = (yy,ww) => { const m=new Map(); S.campaigns.filter(c=>active(c,yy,ww)).forEach(c=>spotsAt(c,yy,ww).forEach(id=>{ if(!m.has(id)) m.set(id,[]); m.get(id).push(c); })); return m; };
@@ -4560,11 +4589,13 @@ function transition(y, w){
     if(r.a) r.steps.push(`fjern ${r.a.name}`, OVERSKUDD);
     if(r.b) r.steps.push(`bygg ${r.b.name}${from.length?` (flyttes fra ${fullSpots(from.map(s=>s.id))})`:''}`);
     r.extra = [r.b?.type, r.b?.note, stayTxt].filter(Boolean).join(' · ');
+    if(r.a) r.warn = goesOn(r.a, nx, r.spots);
   });
   const starting = S.campaigns.filter(c=>K(c.y1,c.w1)===K(nx.y,nx.w));
   const ending = S.campaigns.filter(c=>K(c.y2,c.w2)===K(y,w));
+  const lost = [...new Map(rows.filter(r=>r.a && active(r.a,nx.y,nx.w) && !r.a.park && !spotsAt(r.a,nx.y,nx.w).some(id=>spotById(id)) && !(r.a.pins||[]).length && !shelfOf(r.a).length).map(r=>[r.a.id, r.a])).values()];
   rows.forEach(r=>r.phase='swap'); const pr = printRows(starting);
-  return {nx, rows:pr.concat(rows, pinRows(starting, ending)), noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park && !(c.pins||[]).length), starting, ending};
+  return {nx, lost, rows:pr.concat(rows, pinRows(starting, ending)), noSpot: starting.filter(c=>!c.spots.some(id=>spotById(id)) && !shelfOf(c).length && !c.park && !(c.pins||[]).length), starting, ending};
 }
 const planKey = (y,w) => `${y}-${w}`;
 function planState(y,w){ S.plans = S.plans || {}; const k=planKey(y,w); return S.plans[k] || (S.plans[k] = {done:{}, extra:[]}); }
@@ -4580,12 +4611,13 @@ function renderPlan(){
   $('#planTitle').textContent = `Handlingsplan: uke ${cur.w} → uke ${t.nx.w}`;
   $('#planSub').innerHTML = `Gjøres før mandag ${fmt(mon)} · ${t.rows.filter(r=>r.a).length} plassgrupper ryddes, ${t.rows.filter(r=>r.b).length} bygges. <b>${done} av ${total}</b> gjort.`;
   const emptied = t0.rows.filter(r=>r.a && !r.b).flatMap(r=>r.spots.map(s=>s.id));
-  const warn = [t.noSpot.length ? `<b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')} starter uke ${t.nx.w} uten tildelt plass.` : '', emptied.length ? `<b>Står tomme fra uke ${t.nx.w}:</b> ${esc(fullSpots(emptied))}.` : ''].filter(Boolean);
+  const warn = [t.lost.length ? `<b>Mister plassen fra uke ${t.nx.w}:</b> ${t.lost.map(c=>`${esc(c.name)} (varer ${esc(untilTxt(c))})`).join(', ')}. Gi ny plass i Planlegg hvis den fortsatt skal eksponeres.` : '', t.noSpot.length ? `<b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')} starter uke ${t.nx.w} uten tildelt plass.` : '', emptied.length ? `<b>Står tomme fra uke ${t.nx.w}:</b> ${esc(fullSpots(emptied))}.` : ''].filter(Boolean);
   $('#planWarn').innerHTML = warn.join('<br>'); $('#planWarn').hidden = !warn.length;
   $('#planList').innerHTML = t.rows.length || ps.extra.length ? t.rows.map((r,i,arr)=>`${phHead(r,arr[i-1])}
     <li class="${ps.done[r.key]?'done':''}"><label><input type="checkbox" data-k="${esc(r.key)}" ${ps.done[r.key]?'checked':''}>
       <span><span class="kind k-${r.kind}">${r.kind}</span> <b>${esc(r.label)}</b><br>
       ${r.steps.map((s,i)=>`<span class="${i===0&&r.a?'rm':''}">${esc(s.charAt(0).toUpperCase()+s.slice(1))}</span>`).join(' → ')}
+      ${r.warn?`<br><span class="goon">⚠ ${esc(r.warn)}</span>`:''}
       ${r.extra||(r.b&&r.b.resp)||(r.a&&!r.b&&r.a.resp)?`<br><span class="muted">${esc([r.extra, (r.b&&r.b.resp)?'Ansvarlig: '+r.b.resp:(r.a&&r.a.resp?'Ansvarlig: '+r.a.resp:'')].filter(Boolean).join(' · '))}</span>`:''}</span></label></li>`).join('')
     + ps.extra.map((x,i)=>`<li class="${x.done?'done':''}"><label><input type="checkbox" data-x="${i}" ${x.done?'checked':''}><span><span class="kind k-Egen">Egen</span> ${esc(x.text)}</span></label><button type="button" class="mini del" data-xr="${i}" aria-label="Fjern oppgave">Fjern</button></li>`).join('')
     : `<li class="muted" style="grid-template-columns:1fr">Ingen endringer på plassene mellom uke ${cur.w} og ${t.nx.w}.</li>`;
@@ -4596,9 +4628,9 @@ function printPlan(){
   const t = transition(cur.y,cur.w), ps = planState(cur.y,cur.w), mon = mondayOf(t.nx.y,t.nx.w);
   const changed = new Map(); t.rows.forEach(r=>r.spots.forEach(s=>changed.set(s.id,r)));
   const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.4)}${S.spots.map(s=>{ const r=changed.get(s.id); return r ? spotSvg(s,{on:true, fill:r.b?campColor(r.b):'#9aa3a0'}) : spotSvg(s,{dim:true}); }).join('')}${t.rows.filter(r=>r.b).map(r=>clusterLabels({...r.b, spots:r.spots.map(s=>s.id)})).join('')}</svg>`;
-  const rows = t.rows.map((r,i,arr)=>{ const rp=(r.b&&r.b.resp)||(r.a&&r.a.resp)||''; const ex=[r.extra, rp?'Ansvarlig: '+rp:''].filter(Boolean).join(' · '); return phHead(r,arr[i-1],'tr')+`<tr><td class="cb">${ps.done[r.key]?'☑':'☐'}</td><td><b>${esc(r.label)}</b></td><td>${r.kind}</td><td>${r.steps.map(s=>esc(s.charAt(0).toUpperCase()+s.slice(1))).join(' → ')}${ex?`<br><span style="color:#555">${esc(ex)}</span>`:''}</td></tr>`; }).join('')
+  const rows = t.rows.map((r,i,arr)=>{ const rp=(r.b&&r.b.resp)||(r.a&&r.a.resp)||''; const ex=[r.extra, rp?'Ansvarlig: '+rp:''].filter(Boolean).join(' · '); return phHead(r,arr[i-1],'tr')+`<tr><td class="cb">${ps.done[r.key]?'☑':'☐'}</td><td><b>${esc(r.label)}</b></td><td>${r.kind}</td><td>${r.steps.map(s=>esc(s.charAt(0).toUpperCase()+s.slice(1))).join(' → ')}${r.warn?`<br><b>⚠ ${esc(r.warn)}</b>`:''}${ex?`<br><span style="color:#555">${esc(ex)}</span>`:''}</td></tr>`; }).join('')
     + ps.extra.map(x=>`<tr><td class="cb">${x.done?'☑':'☐'}</td><td colspan="2"><b>Egen oppgave</b></td><td>${esc(x.text)}</td></tr>`).join('');
-  $('#printArea').innerHTML = `<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}</p>
+  $('#printArea').innerHTML = `<h1>Handlingsplan uke ${cur.w} → ${t.nx.w}</h1><p class="sub">${esc(cs().name)} · gjøres før mandag ${fmt(mon)} ${t.nx.y}${t.noSpot.length?` · <b>Mangler plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`:''}${t.lost.length?` · <b>Mister plassen:</b> ${t.lost.map(c=>`${esc(c.name)} (varer ${esc(untilTxt(c))})`).join(', ')}`:''}</p>
     <table style="font-size:12pt"><thead><tr><th style="width:8mm"></th><th>Plass</th><th>Endring</th><th>Oppgave</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Ingen endringer.</td></tr>'}</tbody></table>${printTaskGrid(cur.y,cur.w)}
     <div class="pmap" style="margin-top:4mm;break-before:page">${map}${qrBlock(cur.y,cur.w)}</div>
     <p class="foot">Farget = ny kampanje fra uke ${t.nx.w} · grå = ryddes, ingen ny kampanje · Skrevet ut ${new Date().toLocaleDateString('nb-NO')}</p>`;
@@ -4689,7 +4721,7 @@ $('#equalize').onclick = ()=>{ if(equalizeGroup(curGroup)) save(); };
 $('#autoBtn').onclick = ()=>autoDetect();
 $('#snapChk').checked = snapOn;
 $('#snapChk').onchange = e=>{ snapOn = e.target.checked; try{localStorage.setItem('kp_snap', snapOn?'1':'0');}catch(err){} };
-$('#resetSpots').onclick = e=>{const b=e.target; if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Trykk igjen – sletter alle plasser';setTimeout(()=>{b.dataset.armed='';b.textContent='Slett alle plasser';},4000);return;}
+$('#resetSpots').onclick = e=>{const b=e.target; if(ROLE!=='admin'){ status('Bare admin kan slette alle plasser.'); return; } if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Trykk igjen – sletter alle plasser';setTimeout(()=>{b.dataset.armed='';b.textContent='Slett alle plasser';},4000);return;}
   snapshot(); S.spots=[]; sel=null; b.dataset.armed=''; b.textContent='Slett alle plasser'; save();};
 $('#swapFile').onclick = ()=>{ if(gh) openGhDlg(); else if(FS_API) pickFolder(); else $('#viewIn').click(); };
 $('#dlCopy').onclick = ()=>{ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(pack())],{type:'application/json'})); a.download=`kampanjeplan-kopi-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); $('#jsonMsg').textContent='Kopi lastet ned.'; }catch(e){ $('#jsonMsg').textContent='Nedlasting er ikke tillatt her.'; } };
