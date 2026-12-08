@@ -318,6 +318,15 @@ label.ttype{margin-top:6px;font-size:13px}label.ttype input{margin-top:2px}
 #printArea .tgrid td,#printArea .tgrid th{padding:1.5mm 2mm}
 .goon{display:inline-block;margin-top:3px;font-weight:600;color:light-dark(#8a4b00,#ffc46b)}
 body:not(.isadmin) .adminonly{display:none!important}
+.archtag{display:inline-block;margin-top:4px;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mut)}
+.phspots{display:grid;gap:6px;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--soft)}.phspots label.chk{font-weight:500}
+#weekList .lact{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.keepgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:62vh;overflow:auto}
+.ktile{all:unset;position:relative;cursor:pointer;border-radius:10px;overflow:hidden;border:3px solid transparent;background:var(--soft);aspect-ratio:1;display:block}
+.ktile img{width:100%;height:100%;object-fit:cover;display:block}.ktile.on{border-color:var(--acc)}.ktile:not(.on) img{opacity:.35;filter:grayscale(1)}
+.ktile .kmark{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:#c62828}.ktile.on .kmark{background:var(--acc)}
+.ktile .knew,.ktile .kstar{position:absolute;top:6px;left:6px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#111;color:#fff}.ktile .kstar{left:auto;right:40px;background:#f5b400;color:#111}
+.ktile .kcap{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))}
 </style>
 </head>
 <body>
@@ -617,6 +626,7 @@ body:not(.isadmin) .adminonly{display:none!important}
         <p class="muted" style="margin:0 0 8px">Velg gruppa nye plasser skal få. Endre navn og farge her.</p>
         <div class="groups" id="groups"></div>
         <div class="row" style="margin-top:8px"><button class="ghost" id="addGroup">+ Gruppe</button></div>
+        <details class="panel adv" id="oldSpotPanel" hidden><summary><h2 style="margin:0">Nedlagte plasser</h2><span class="muted">vises bare i ukene før de ble lagt ned</span></summary><ul class="plain ttl" id="oldSpotList"></ul></details>
         <details class="panel adv" id="ttplPanel"><summary><h2 style="margin:0">Oppgavemaler</h2><span class="muted">faste oppgaver du kan hente inn på kampanjer</span></summary><ul class="plain ttl" id="ttplList"></ul></details>
         <div class="panel" id="editPanel">
           <p class="muted" style="margin:0">Trykk «Tegn ny» og dra på kartet for å lage en plass. Trykk på en plass for å velge, dra for å flytte, dra i hjørnet for å endre størrelse. Piltaster flytter, Delete sletter.</p>
@@ -635,7 +645,7 @@ body:not(.isadmin) .adminonly{display:none!important}
           <p class="muted" style="margin:0" id="fileInfo"></p>
           <div class="row"><button class="ghost" id="swapFile">Bytt lagringsmappe</button><button class="ghost" id="dlCopy">Last ned kopi</button></div>
           <div class="row"><button class="ghost" id="bkBtn">Sikkerhetskopier</button><button class="ghost" id="logBtn">Endringslogg</button></div>
-          <p class="muted" id="archInfo" style="margin:0"></p><button class="ghost" id="archBtn" hidden>Arkiver gamle kampanjer</button>
+          <p class="muted" id="archInfo" style="margin:0"></p><button class="ghost" id="archBtn" hidden>Arkiver kampanjer eldre enn ett år</button>
           <label>Ditt navn (vises i endringsloggen)<input id="userName" maxlength="40" placeholder="F.eks. Runar"></label>
           <p class="err" id="jsonMsg"></p>
           <button class="danger adminonly" id="resetSpots">Slett alle plasser</button>
@@ -689,7 +699,8 @@ body:not(.isadmin) .adminonly{display:none!important}
   <div class="row wkbtns"><button type="button" class="ghost" id="wkPrev">‹ Forrige</button><button type="button" class="ghost" id="wkPhoto">Legg til bilde</button><button type="button" class="ghost" id="wkNext">Neste ›</button></div>
   <button type="button" class="pri" id="wkDone" style="min-height:60px;font-size:20px">Ferdig ✓</button>
 </form></dialog>
-<dialog id="photoDlg"><form method="dialog" style="display:grid;gap:10px"><img id="phImg" alt="" style="width:100%;border-radius:10px"><p id="phCap" class="muted" style="margin:0"></p><div id="phStars" class="row"></div><div class="row"><button type="button" class="danger" id="phDel">Slett bilde</button><span style="flex:1"></span><button type="button" class="ghost" id="phClose">Lukk</button></div></form></dialog>
+<dialog id="keepDlg"><form method="dialog" style="display:grid;gap:10px"><h2 style="margin:0">Hvilke bilder vil du beholde?</h2><p class="muted" id="keepTxt" style="margin:0"></p><div id="keepGrid" class="keepgrid"></div><div class="row"><button type="button" class="pri" id="keepOk">Behold valgte</button><button type="button" class="ghost" id="keepAll">Behold alle</button></div></form></dialog>
+<dialog id="photoDlg"><form method="dialog" style="display:grid;gap:10px"><img id="phImg" alt="" style="width:100%;border-radius:10px"><p id="phCap" class="muted" style="margin:0"></p><div id="phStars" class="row"></div><div class="row"><button type="button" class="danger" id="phDel">Slett bilde</button><button type="button" class="ghost" id="phSpots">Plasser …</button><span style="flex:1"></span><button type="button" class="ghost" id="phClose">Lukk</button></div></form></dialog>
 <dialog id="bkDlg"><form method="dialog" style="display:grid;gap:10px"><h2 style="margin:0">Sikkerhetskopier</h2><p class="muted" style="margin:0">Lages automatisk én gang per dag i Data/Sikkerhetskopi. De 30 siste beholdes.</p><ul id="bkList" class="plain"></ul><div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="bkClose">Lukk</button></div></form></dialog>
 <dialog id="logDlg"><form method="dialog" style="display:grid;gap:10px"><h2 style="margin:0">Endringslogg</h2><label style="flex-direction:row;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="logOnly" checked style="width:20px;min-height:20px"> Bare denne butikken</label><ul id="logList" class="plain loglist"></ul><div class="row"><span style="flex:1"></span><button type="button" class="ghost" id="logClose">Lukk</button></div></form></dialog>
 <dialog id="alnDlg">
@@ -843,7 +854,7 @@ let sandboxHit = false, sandboxMsg = '';
 function normalize(d){
   return {groups: Array.isArray(d?.groups)&&d.groups.length ? d.groups : DEFAULT_GROUPS.map(g=>({...g})),
     spots: Array.isArray(d?.spots) ? d.spots : [], campaigns: colorize((Array.isArray(d?.campaigns) ? d.campaigns : []).map(c=>{ const {spot, ...r} = c; return {...r, type:c.type||'', note:c.note||'', spots: Array.isArray(c.spots) ? c.spots : (spot ? [spot] : []), shelf: Array.isArray(c.shelf) ? c.shelf : []}; })), setupDone: !!d?.setupDone, photos: Array.isArray(d?.photos) ? d.photos : [], plans: d?.plans && typeof d.plans==='object' ? d.plans : {},
-    hspots: Array.isArray(d?.hspots) ? d.hspots : [], hgroups: Array.isArray(d?.hgroups) && d.hgroups.length ? d.hgroups : [{id:'hg1', name:'Reol', color:'#6b5bd2'}], hplans: d?.hplans && typeof d.hplans==='object' ? d.hplans : {}, tlog: Array.isArray(d?.tlog) ? d.tlog : [], ttpl: Array.isArray(d?.ttpl) ? d.ttpl : [], ...(d?.access && typeof d.access==='object' ? {access:d.access} : {})};
+    hspots: Array.isArray(d?.hspots) ? d.hspots : [], hgroups: Array.isArray(d?.hgroups) && d.hgroups.length ? d.hgroups : [{id:'hg1', name:'Reol', color:'#6b5bd2'}], hplans: d?.hplans && typeof d.hplans==='object' ? d.hplans : {}, tlog: Array.isArray(d?.tlog) ? d.tlog : [], oldSpots: Array.isArray(d?.oldSpots) ? d.oldSpots : [], ttpl: Array.isArray(d?.ttpl) ? d.ttpl : [], ...(d?.access && typeof d.access==='object' ? {access:d.access} : {})};
 }
 function colorize(list){ for(const c of list.slice().sort((a,b)=>K(a.y1,a.w1)-K(b.y1,b.w1))) if(!c.color) c.color = pickColor(c, list); return list;
 }
@@ -1432,8 +1443,13 @@ function equalizeGroup(gid){
 }
 
 /* ---------- Hjelpere ---------- */
-const grp = id => S.groups.find(g=>g.id===id) || {name:'?',color:'#ccc'};
-const spotById = id => S.spots.find(s=>s.id===id);
+const grp = id => S.groups.find(g=>g.id===id) || (typeof archOf==='function' && (archOf().groups||[]).find(g=>g.id===id)) || {name:'?',color:'#ccc'};
+const spotById = id => S.spots.find(s=>s.id===id) || (!S.__sw && (S.oldSpots||[]).find(s=>s.id===id)) || (typeof archSpot==='function' ? archSpot(id) : undefined) || undefined;
+const goneK = id => { if(S.__sw) return 0; const o = (S.oldSpots||[]).find(s=>s.id===id); return o ? o.gone : 0; };
+const spotsFor = (y,w) => { if(S.__sw) return S.spots; const l = S.spots.concat((S.oldSpots||[]).filter(s=>K(y,w)<s.gone));
+  if(typeof isArchWeek==='function' && isArchWeek(y,w)){ const have = new Set(l.map(s=>s.id)), used = new Set(allCamps().filter(c=>c.arch && active(c,y,w)).flatMap(c=>c.spots));
+    (archOf().spots||[]).forEach(s=>{ if(!have.has(s.id) && used.has(s.id)) l.push(s); }); }
+  return l; };
 const spotName = s => s ? `${grp(s.group).name} ${s.num}` : 'Slettet plass';
 const sortSpots = arr => arr.slice().sort((a,b)=> S.groups.findIndex(g=>g.id===a.group)-S.groups.findIndex(g=>g.id===b.group) || (parseFloat(a.num)||0)-(parseFloat(b.num)||0) || String(a.num).localeCompare(String(b.num)));
 const active = (c,y,w) => K(c.y1,c.w1) <= K(y,w) && K(y,w) <= K(c.y2,c.w2);
@@ -1579,21 +1595,23 @@ function relabelAll(){ clearTimeout(_relblT); _relblT = setTimeout(()=>document.
 addEventListener('resize', relabelAll);
 
 function renderWeek(){
-  const act = S.campaigns.filter(c=>active(c,cur.y,cur.w) && (c.spots.length || !shelfOf(c).length)).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
+  const act = weekCamps(cur.y,cur.w).filter(c=>active(c,cur.y,cur.w) && (c.spots.length || !shelfOf(c).length)).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
   const bySpot = new Map(); act.forEach(c=>spotsAt(c,cur.y,cur.w).forEach(id=>{ if(!bySpot.has(id)) bySpot.set(id,[]); bySpot.get(id).push(c); }));
   const names = $('#showNames').checked;
   $('#mapUke').innerHTML = bgImage(.5) +
-    S.spots.map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),sel:selSpotView===s.id,label:'',pulse:hiCamp&&l.some(x=>x.id===hiCamp)});}).join('');
+    spotsFor(cur.y,cur.w).map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),sel:selSpotView===s.id,label:'',pulse:hiCamp&&l.some(x=>x.id===hiCamp)});}).join('');
   $('#mapUke')._pins = pinItems(act);
   drawLabels($('#mapUke'), names ? campLabelItems(atWeek(act,cur.y,cur.w)) : []);
-  $('#listTitle').textContent = `${act.length} kampanje${act.length===1?'':'r'} i uke ${cur.w}`;
+  $('#listTitle').innerHTML = `${act.length} kampanje${act.length===1?'':'r'} i uke ${cur.w}` + (isArchWeek(cur.y,cur.w) ? ` ${cur.y}<br><span class="archtag">🗄 Eldre enn ett år – ${archLoaded ? 'fra arkivet, kun visning' : 'henter arkivet …'}</span>` : '');
+  if(isArchWeek(cur.y,cur.w) && !archLoaded) loadArch();
+  const phRow = c => hiCamp===c.id && !c.arch ? `<span class="lact"><button type="button" class="pri mini" data-phcamp="${esc(c.id)}">📷 Legg til bilde</button>${ROLE!=='ansatt'?`<button type="button" class="ghost mini" data-infocamp="${esc(c.id)}">Endre</button>`:''}</span>` : '';
   $('#weekList').innerHTML = act.length ? act.map(c=>{
     const sp = sortSpots(spotsAt(c,cur.y,cur.w).map(spotById).filter(Boolean));
     return `<li data-camp="${esc(c.id)}" class="${hiCamp===c.id?'on':''}" tabindex="0">
       <span class="tag" style="background:${campColor(c)};color:#fff">${sp.length}</span>
-      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}${gapNote(c)}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(sp.map(x=>x.id))):(c.pins||[]).length?`📍 ${c.pins.length} punkt på kartet`:'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span></span></li>`;}).join('')
+      <span><span class="t">${esc(c.name)}</span>${c.type?` <span class="ty">${esc(c.type)}</span>`:''}${c.park?' <span class="ty park">parkert</span>':''}${c.open?' <span class="ty open">løpende</span>':''}${gapNote(c)}<br><span class="s">${esc(span(c))} · ${sp.length?esc(spotSummary(sp.map(x=>x.id))):(c.pins||[]).length?`📍 ${c.pins.length} punkt på kartet`:'ingen plasser tildelt'}${(()=>{ const sh=[...new Set(c.spots.flatMap(id=>(bySpot.get(id)||[]).filter(o=>o.id!==c.id).map(o=>o.name)))]; return sh.length?` · deler plass med ${esc(sh.join(', '))}`:''; })()}</span>${phRow(c)}</span></li>`;}).join('')
     : `<li style="cursor:default;grid-template-columns:1fr"><span class="muted">${S.spots.length?'Ingen kampanjer denne uka.':'Ingen kampanjeplasser ennå – gå til «Plasser» for å definere dem.'}</span></li>`;
-  renderUkeWarn(); renderEvalBox(); renderTaskBox(); renderTplPanel();
+  renderUkeWarn(); renderEvalBox(); renderTaskBox(); renderTplPanel(); renderOldSpots();
   $('#freeLine').innerHTML = freeInfoHtml();
   $('#occBox').innerHTML = occupancyHtml(cur.y,cur.w);
   renderSpotPanel();
@@ -1639,7 +1657,7 @@ function renderGantt(){
   const wks = Array.from({length:n},(_,i)=>i+1);
   const head = `<div class="g-row g-head"><div class="lab">Plass</div><div class="g-track" style="width:${n*cw}px">${wks.map(w=>`<div class="g-wk ${K(y,w)===nowK?'g-now':''}" style="left:${(w-1)*cw}px;width:${cw}px">${w}</div>`).join('')}</div></div>`;
   renderGanttFilters();
-  const vSpots = sortSpots(S.spots.filter(s=>!gFilterGroup || s.group===gFilterGroup)), vCamps = S.campaigns.filter(c=>!gFilterType || c.type===gFilterType);
+  const vSpots = sortSpots(S.spots.concat(S.__sw ? [] : (S.oldSpots||[])).filter(s=>!gFilterGroup || s.group===gFilterGroup)), vCamps = S.campaigns.filter(c=>!gFilterType || c.type===gFilterType);
   const occ = `<div class="g-row g-occ"><div class="lab">Belegg</div><div class="g-track" style="width:${n*cw}px">${wks.map(w=>{ const used=new Set(); vCamps.filter(c=>active(c,y,w)).forEach(c=>spotsAt(c,y,w).forEach(id=>used.add(id))); const u=vSpots.filter(s=>used.has(s.id)).length, p=vSpots.length?Math.round(100*u/vSpots.length):0;
       return `<div class="g-wk" title="Uke ${w}: ${u} av ${vSpots.length} plasser (${p} %)" style="left:${(w-1)*cw}px;width:${cw}px;background:color-mix(in srgb,var(--acc) ${Math.round(p*.6)}%,transparent)">${p}</div>`; }).join('')}</div></div>`;
   const rows = vSpots.map(s=>{
@@ -1841,7 +1859,7 @@ function renderAssign(){
     const mon = mondayOf(pw.y,pw.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
     const nAct = S.campaigns.filter(o=>active(o, pw.y, pw.w)).length;
     head.innerHTML = `<p style="margin:6px 0 0"><b>${nAct} kampanje${nAct===1?'':'r'} på ${used} av ${S.spots.length} plasser.</b> <span class="muted">Trykk på en plass for å åpne kampanjen som står der, eller på en ledig plass for ny kampanje fra uke ${pw.w}. Velg en kampanje i lista for å tildele plasser.</span></p>`;
-    $('#mapKamp').innerHTML = bgImage(.5) + S.spots.map(s=>{ const l = campsAt(s.id, pw.y, pw.w); return l.length ? spotSvg(s,{on:true, fill:campColor(l[0]), fills:l.map(campColor), label:''}) : spotSvg(s,{}); }).join('');
+    $('#mapKamp').innerHTML = bgImage(.5) + spotsFor(pw.y,pw.w).map(s=>{ const l = campsAt(s.id, pw.y, pw.w); return l.length ? spotSvg(s,{on:true, fill:campColor(l[0]), fills:l.map(campColor), label:''}) : spotSvg(s,{}); }).join('');
     if(pinMode) setPinMode(false);
     $('#plPanel').innerHTML = '';
     $('#mapKamp')._pins = pinItems(S.campaigns.filter(o=>active(o, pw.y, pw.w)));
@@ -1899,7 +1917,9 @@ function toggleSpot(id){
   const c = S.campaigns.find(x=>x.id===selCamp); if(!c) return;
   const i = c.spots.indexOf(id);
   const done = msg => { if(!(replQ.length && replQ[0].id===c.id)){ selCamp = null; status(msg); } };
-  if(i>=0){ snapshot(); c.spots.splice(i,1); if(c.pl){ delete c.pl[id]; if(!Object.keys(c.pl).length) delete c.pl; } done(`«${c.name}» er fjernet fra ${spotName(spotById(id))}`); save(); return; }
+  if(i>=0){ snapshot(); const h = lockFrom(c), [a] = plRange(c,id);
+    if(a<h){ setPl(c, id, a, Math.min(plRange(c,id)[1], prevK(h))); done(`«${c.name}» er fjernet fra ${spotName(spotById(id))} fra uke ${now.w} – tidligere uker står i historikken`); save(); return; }
+    c.spots.splice(i,1); if(c.pl){ delete c.pl[id]; if(!Object.keys(c.pl).length) delete c.pl; } done(`«${c.name}» er fjernet fra ${spotName(spotById(id))}`); save(); return; }
   askTakeOver(id, c, ()=>{ c.spots.push(id); $('#assignMsg').textContent=''; done(`«${c.name}» fikk ${spotName(spotById(id))} – trykk på kampanjen igjen for flere plasser`); });
 }
 
@@ -1935,7 +1955,12 @@ function openCamp(c, preset={}){
   tplSpots = []; tplFrom = null; renderTpl();
   $('#dlg').showModal(); if(!c) $('#fName').focus();
 }
-let splitAsked = false;
+let splitAsked = false, histAsked = false;
+const hasPlace = c => c.spots.length || (c.pins||[]).length || shelfOf(c).length;
+function histDiff(oldR, newR){ const h = K(now.y,now.w), past = r => expandK([[r[0], Math.min(r[1], prevK(h))]]).filter(k=>k<h);
+  const o = new Set(past(oldR)), n = new Set(past(newR)); return {lost:[...o].filter(k=>!n.has(k)), gained:[...n].filter(k=>!o.has(k))}; }
+function histMsg(name, d){ return [d.lost.length ? `«${esc(name)}» forsvinner fra kartet i <b>${weeksTxt(d.lost)}</b>, som allerede har vært.` : '',
+  d.gained.length ? `«${esc(name)}» legges inn i <b>${weeksTxt(d.gained)}</b>, som allerede har vært – kartet for de ukene vil da ikke lenger vise det som faktisk sto der.` : ''].filter(Boolean).join('<br><br>'); }
 let fitC = null;
 $('#campForm').addEventListener('submit', e=>{
   e.preventDefault();
@@ -1954,7 +1979,10 @@ $('#campForm').addEventListener('submit', e=>{
           delete n.ext; delete n.orig; n.color = pickColor(n, S.campaigns); const oA = K(c.y1,c.w1), oB = K(c.y2,c.w2); c.y2 = e.y; c.w2 = e.w; c.open = false; syncPl(c, oA, oB);
           extra.forEach(id=>{ if(!n.spots.includes(id)) n.spots.push(id); }); S.campaigns.push(n); tplSpots = []; $('#dlg').close(); save(); status(`«${c.name}» avsluttes uke ${e.w} – «${n.name}» starter uke ${n.w1}`); }},
         {label:'Nei, bare endre denne', fn:()=>{ splitAsked = true; $('#campForm').requestSubmit(); }}, {label:'Avbryt'}]); }
-    splitAsked = false; const oA = K(c.y1,c.w1), oB = K(c.y2,c.w2); Object.assign(c, v); syncPl(c, oA, oB); extra.forEach(id=>{ if(!c.spots.includes(id)) c.spots.push(id); }); fitC = c; }
+    if(!histAsked && hasPlace(c)){ const d = histDiff(campK(c), [K(v.y1,v.w1), K(v.y2,v.w2)]); if(d.lost.length || d.gained.length)
+      return ask('Endre historikken?', histMsg(v.name||c.name, d) + '<br><br>Er det feilregistrert, er det riktig å endre. Er kampanjen bare flyttet eller forkortet fra nå, endre heller fra inneværende uke.', [
+        {label:'Ja, endre historikken', fn:()=>{ histAsked = true; splitAsked = true; $('#campForm').requestSubmit(); }}, {label:'Avbryt', cls:'pri'}]); }
+    histAsked = false; splitAsked = false; const oA = K(c.y1,c.w1), oB = K(c.y2,c.w2); Object.assign(c, v); syncPl(c, oA, oB); extra.forEach(id=>{ if(!c.spots.includes(id)) c.spots.push(id); }); fitC = c; }
   else { const n={id:uid(), ...v, spots:[...new Set([...presetSpots, ...extra])]}; n.color=pickColor(n,S.campaigns); S.campaigns.push(n); selCamp=n.id; fitC = n; }
   tplSpots = [];
   const notes = fitC ? fitOwn(fitC) : []; const fc = fitC; fitC = null;
@@ -1968,8 +1996,19 @@ $('#fPickBtn').onclick = ()=>{
   $('#dlg').close();
   askTakeOver(ctxSpot, k, ()=>{ if(!k.spots.includes(ctxSpot)) k.spots.push(ctxSpot); });
 };
+/* kampanjer som har stått ute, slettes ikke uten videre – de avsluttes */
+function guardDel(c, del){
+  const h = K(now.y,now.w); if(K(c.y1,c.w1) >= h || !hasPlace(c)) return del();
+  const end = step(now.y,now.w,-1), running = K(c.y2,c.w2) >= h;
+  const btns = [];
+  if(running) btns.push({label:`Avslutt etter uke ${end.w} – behold historikken`, cls:'pri', fn:()=>{ snapshot(); const oA = K(c.y1,c.w1), oB = K(c.y2,c.w2); c.y2 = end.y; c.w2 = end.w; c.open = false; syncPl(c, oA, oB); $('#dlg').open && $('#dlg').close(); save(); status(`«${c.name}» er avsluttet etter uke ${end.w}. Historikken er beholdt.`); }});
+  if(ROLE==='admin') btns.push({label:'Slett helt, også historikken (admin)', cls:'danger', fn:del});
+  btns.push({label: running ? 'Avbryt' : 'Behold', cls: running ? '' : 'pri'});
+  ask(`«${c.name}» har stått ute`, `Kampanjen har vært på kartet siden uke ${c.w1}${c.y1!==now.y?' '+c.y1:''}. Sletter du den, forsvinner den også fra tidligere uker, «Forrige gang» og Erfaring.${running?' Skal den ikke stå lenger, avslutt den i stedet.':' Den er allerede avsluttet og påvirker ikke planen fremover.'}`, btns);
+}
 $('#fDel').onclick = ()=>{ if($('#fDel').dataset.armed!=='1'){$('#fDel').dataset.armed='1';$('#fDel').textContent='Trykk igjen for å slette';return;}
-  snapshot(); S.campaigns = S.campaigns.filter(c=>c.id!==editing); $('#dlg').close(); save(); };
+  const c = S.campaigns.find(x=>x.id===editing); if(!c) return;
+  guardDel(c, ()=>{ snapshot(); S.campaigns = S.campaigns.filter(x=>x.id!==c.id); $('#dlg').open && $('#dlg').close(); save(); }); };
 $('#dlg').addEventListener('close',()=>{$('#fDel').dataset.armed='';$('#fDel').textContent='Slett';});
 
 /* =========================================================
@@ -2026,7 +2065,7 @@ function copyCampaign(){
 }
 
 /* 2: ledige plasser */
-function freeSpots(y,w){ const used = new Set(); S.campaigns.filter(c=>active(c,y,w)).forEach(c=>spotsAt(c,y,w).forEach(id=>used.add(id))); return sortSpots(S.spots.filter(s=>!used.has(s.id))); }
+function freeSpots(y,w){ const used = new Set(); weekCamps(y,w).filter(c=>active(c,y,w)).forEach(c=>spotsAt(c,y,w).forEach(id=>used.add(id))); return sortSpots(S.spots.filter(s=>!used.has(s.id))); }
 function freeInfoHtml(){
   if(!S.spots.length) return '';
   const fr = freeSpots(cur.y,cur.w), nx = step(cur.y,cur.w,1), frN = new Set(freeSpots(nx.y,nx.w).map(s=>s.id));
@@ -2039,7 +2078,7 @@ function freeInfoHtml(){
 
 /* 8: belegg per gruppe */
 function occupancyHtml(y,w){
-  const used = new Set(); S.campaigns.filter(c=>active(c,y,w)).forEach(c=>spotsAt(c,y,w).forEach(id=>used.add(id)));
+  const used = new Set(); weekCamps(y,w).filter(c=>active(c,y,w)).forEach(c=>spotsAt(c,y,w).forEach(id=>used.add(id)));
   const rows = S.groups.map(g=>{ const all = S.spots.filter(s=>s.group===g.id); if(!all.length) return ''; const u = all.filter(s=>used.has(s.id)).length, p = Math.round(100*u/all.length);
     return `<div class="occ"><span class="occ-n"><i style="background:${esc(g.color)}"></i>${esc(g.name)}</span><span class="occ-bar"><span style="width:${p}%"></span></span><span class="occ-v">${u}/${all.length} · ${p} %</span></div>`; }).join('');
   return rows ? `<h3 class="occ-h">Belegg uke ${w}</h3>${rows}` : '';
@@ -2104,18 +2143,51 @@ async function migratePhotos(){   /* flytt bilder som ligger i datafila ut i Dat
 }
 let photoCtx = null;
 /* mode: 'cam' = kamera, 'alb' = album/filer, ellers spør */
+/* plasser kampanjen har nå (eller alle den har hatt) – til avkrysning */
+function photoSpotChoices(campId, pre){
+  const c = allCamps().find(x=>x.id===campId); if(!c) return [];
+  const nowS = spotsAt(c,cur.y,cur.w), all = sortSpots([...new Set([...nowS, ...(pre||[]), ...(nowS.length?[]:c.spots)])].map(spotById).filter(Boolean));
+  return all;
+}
+const spotChk = (list, on) => list.length > 1 ? `<div class="phspots"><b>Hvilke plasser viser bildet?</b>${list.map(s=>`<label class="chk"><input type="checkbox" data-phsp="${esc(s.id)}" ${on.includes(s.id)?'checked':''}> ${esc(spotName(s))}</label>`).join('')}</div>` : '';
+const readChk = fb => { const l = [...document.querySelectorAll('#askDlg [data-phsp]:checked')].map(x=>x.dataset.phsp); return l.length ? l : fb; };
+/* bilder av kampanjen tatt i denne kampanjeperioden */
+function periodPhotos(campId){ const c = allCamps().find(x=>x.id===campId); if(!c) return [];
+  const a = mondayOf(c.y1,c.w1), e = step(c.y2,c.w2,1), b = c.open ? new Date(8.64e15) : mondayOf(e.y,e.w);
+  return (S.photos||[]).filter(p=>p.camp===campId && new Date(p.date)>=a && new Date(p.date)<b).sort((x,y)=>String(x.date).localeCompare(String(y.date))); }
+let keepState = null;
+function openKeep(campId, newIds){
+  const list = periodPhotos(campId), c = allCamps().find(x=>x.id===campId); if(list.length<2) return;
+  keepState = {campId, keep:new Set(list.map(p=>p.id)), newIds:new Set(newIds||[])};
+  $('#keepTxt').textContent = `${list.length} bilder av «${c?c.name:'kampanjen'}» i perioden ${c?span(c):''}. Trykk på bildene du ikke vil ha – resten beholdes.`;
+  renderKeep(); $('#keepDlg').showModal();
+}
+function renderKeep(){ const list = periodPhotos(keepState.campId);
+  $('#keepGrid').innerHTML = list.map(p=>{ const on = keepState.keep.has(p.id); return `<button type="button" class="ktile${on?' on':''}" data-keep="${esc(p.id)}" aria-pressed="${on}"><img src="${photoSrc(p)||PH_EMPTY}" alt=""><span class="kmark">${on?'✓':'✕'}</span>${keepState.newIds.has(p.id)?'<span class="knew">Ny</span>':''}${p.star?'<span class="kstar">★</span>':''}<span class="kcap">${esc(new Date(p.date).toLocaleDateString('nb-NO',{day:'numeric',month:'short'}))}${p.spots.length?' · '+esc(fullSpots(p.spots)):''}</span></button>`; }).join('');
+  const n = keepState.keep.size, d = list.length - n; $('#keepOk').textContent = d ? `Behold ${n} – slett ${d}` : 'Behold alle'; $('#keepOk').disabled = !n; $('#keepAll').hidden = !d;
+}
+$('#keepGrid').addEventListener('click', e=>{ const t = e.target.closest('[data-keep]'); if(!t) return; const id = t.dataset.keep; keepState.keep.has(id) ? keepState.keep.delete(id) : keepState.keep.add(id); renderKeep(); });
+$('#keepAll').onclick = ()=>{ $('#keepDlg').close(); keepState = null; };
+$('#keepOk').onclick = async ()=>{ const gone = periodPhotos(keepState.campId).filter(p=>!keepState.keep.has(p.id)); $('#keepDlg').close(); keepState = null; if(!gone.length) return;
+  const ids = new Set(gone.map(p=>p.id)); S.photos = (S.photos||[]).filter(p=>!ids.has(p.id)); save(); status(`${gone.length} bilde${gone.length===1?'':'r'} slettet.`);
+  if($('#workDlg').open) renderWork(); if(view==='inspo') renderInspo();
+  for(const p of gone){ if(p.file && dir && fileOK){ try{ await (await photoDir()).removeEntry(p.file); }catch(err){} } if(photoUrls[p.id]){ URL.revokeObjectURL(photoUrls[p.id]); delete photoUrls[p.id]; } } };
 function askPhoto(campId, spotIds, mode){
   photoCtx = {campId, spotIds};
   if(mode==='cam'){ $('#photoIn').value=''; return $('#photoIn').click(); }
   if(mode==='alb'){ $('#photoAlb').value=''; return $('#photoAlb').click(); }
-  ask('Legg til bilde', 'Ta et nytt bilde, eller velg ett eller flere fra albumet.',
-    [{label:'📷 Ta bilde', cls:'pri', fn:()=>askPhoto(campId, spotIds, 'cam')}, {label:'🖼 Velg fra album', fn:()=>askPhoto(campId, spotIds, 'alb')}, {label:'Avbryt'}]);
+  const list = photoSpotChoices(campId, spotIds), pre = (spotIds||[]).length ? spotIds : list.map(s=>s.id);
+  const had = periodPhotos(campId);
+  const intro = had.length ? `<b>Du har allerede ${had.length} bilde${had.length===1?'':'r'} av kampanjen i denne perioden.</b> Ta nye bilder, så kan du velge hvilke du vil beholde etterpå.<div class="thumbs" style="margin-top:8px">${had.slice(-6).map(p=>`<img src="${photoSrc(p)||PH_EMPTY}" alt="">`).join('')}</div>` : 'Ta et nytt bilde, eller velg ett eller flere fra albumet.';
+  ask(had.length ? 'Ta nye bilder?' : 'Legg til bilde', intro + spotChk(list, pre),
+    [{label:'📷 Ta bilde', cls:'pri', fn:()=>askPhoto(campId, readChk(pre), 'cam')}, {label:'🖼 Velg fra album', fn:()=>askPhoto(campId, readChk(pre), 'alb')}, ...(had.length>1?[{label:'Bare rydd i bildene', fn:()=>openKeep(campId, [])}]:[]), {label:'Avbryt'}]);
 }
 $('#photoIn').onchange = $('#photoAlb').onchange = async e=>{
   const files = [...e.target.files]; if(!files.length || !photoCtx) return;
-  let n = 0;
+  let n = 0; const before = new Set((S.photos||[]).map(p=>p.id));
   for(const f of files){ if(await addPhoto(f)) n++; }
   if(files.length>1) status(`${n} av ${files.length} bilder lagt til.`);
+  if(n && photoCtx.campId && !photoCtx.title && periodPhotos(photoCtx.campId).length>1) openKeep(photoCtx.campId, (S.photos||[]).filter(p=>!before.has(p.id)).map(p=>p.id));
   if($('#workDlg').open) renderWork();
   if(view==='inspo') renderInspo();
 };
@@ -2137,9 +2209,14 @@ function showPhoto(id, keep){ const p=allPhotos().find(x=>x.id===id); if(!p) ret
   const src = photoSrc(p);
   $('#phImg').src = src || PH_EMPTY;
   $('#phCap').textContent = `${c?c.name:'Kampanje'}${c&&c.free?' · '+freeSpan(c):''}${p.spots.length?' · '+fullSpots(p.spots):''} · ${new Date(p.date).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}${p.file?` · Data/Bilder/${p.file}`:''}${!src&&photoMissing.has(p.id)?' · Bildet finnes ikke i mappa ennå – kanskje ikke synkronisert.':''}`;
+  $('#phSpots').hidden = !(S.photos||[]).some(x=>x.id===id) || !p.camp || photoSpotChoices(p.camp, p.spots).length < 2;
   if(!keep){ $('#phDel').dataset.armed=''; $('#phDel').textContent='Slett bilde'; $('#photoDlg').showModal(); } }
 document.addEventListener('click', e=>{ const im=e.target.closest('img[data-ph]'); if(im){ e.preventDefault(); showPhoto(im.dataset.ph); } });
 $('#phClose').onclick = ()=>$('#photoDlg').close();
+$('#phSpots').onclick = ()=>{ const p = (S.photos||[]).find(x=>x.id===viewPh); if(!p) return; const c = allCamps().find(x=>x.id===p.camp);
+  const list = sortSpots([...new Set([...(c?c.spots:[]), ...p.spots])].map(spotById).filter(Boolean)), id = p.id;
+  $('#photoDlg').close();
+  ask('Hvilke plasser viser bildet?', spotChk(list, p.spots) || 'Kampanjen har bare én plass.', [{label:'Lagre', cls:'pri', fn:()=>{ const q = (S.photos||[]).find(x=>x.id===id); if(!q) return; q.spots = readChk(q.spots); save(); status(`Bildet gjelder nå ${fullSpots(q.spots)}.`); showPhoto(id); }}, {label:'Avbryt', fn:()=>showPhoto(id)}]); };
 $('#phDel').onclick = async e=>{ const b=e.target; if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='Trykk igjen for å slette'; return; }
   const p = (S.photos||[]).find(x=>x.id===viewPh);
   S.photos=(S.photos||[]).filter(x=>x.id!==viewPh); $('#photoDlg').close(); save(); if($('#workDlg').open) renderWork();
@@ -2454,7 +2531,9 @@ window.addEventListener('resize', ()=>{ if(full) fit(true); });
 window.addEventListener('hashchange',()=>{const dl=location.hash.match(/^#(uke|kampanjer|hylle)-(\d{4})-(\d{1,2})$/); if(dl){ cur={y:+dl[2],w:+dl[3]}; setView(dl[1]); return; } const h=location.hash.slice(1);if(['uke','kampanjer','hylle','oversikt','rapport','plasser','inspo','erfaring','tilgang'].includes(h)&&h!==view)setView(h);});
 
 $('#mapUke').addEventListener('click', e=>{const g=e.target.closest('.spot'); if(moveMode){ if(g) moveTo(g.dataset.id); return; } selSpotView = g ? (selSpotView===g.dataset.id?null:g.dataset.id) : null; renderWeek(); if(selSpotView) $('#spotPanel').scrollIntoView({block:'nearest',behavior:'smooth'});});
-$('#weekList').addEventListener('click', e=>{const li=e.target.closest('li[data-camp]'); if(!li) return; hiCamp = hiCamp===li.dataset.camp ? null : li.dataset.camp; selSpotView=null; renderWeek();
+$('#weekList').addEventListener('click', e=>{ const pb = e.target.closest('[data-phcamp]'); if(pb){ e.stopPropagation(); const c = allCamps().find(x=>x.id===pb.dataset.phcamp); if(c) askPhoto(c.id, spotsAt(c,cur.y,cur.w)); return; }
+  const ib = e.target.closest('[data-infocamp]'); if(ib){ e.stopPropagation(); const c = S.campaigns.find(x=>x.id===ib.dataset.infocamp); if(c) openCamp(c); return; }
+  const li=e.target.closest('li[data-camp]'); if(!li) return; hiCamp = hiCamp===li.dataset.camp ? null : li.dataset.camp; selSpotView=null; renderWeek();
   const c=S.campaigns.find(x=>x.id===hiCamp); if(c && c.spots.length){ $('#mapUke').scrollIntoView({block:'nearest'}); zoomTo(scOf($('#mapUke')), bboxOf(c.spots.map(spotById).filter(Boolean)), innerWidth<600?2:1); } setTimeout(()=>{hiCamp=null;},1900);});
 $('#weekList').addEventListener('keydown', e=>{if(e.key==='Enter'){const li=e.target.closest('li[data-camp]');if(li)openCamp(S.campaigns.find(c=>c.id===li.dataset.camp));}});
 $('#weekList').addEventListener('dblclick', e=>{const li=e.target.closest('li[data-camp]');if(li)openCamp(S.campaigns.find(c=>c.id===li.dataset.camp));});
@@ -2548,8 +2627,8 @@ $('#campList').addEventListener('click', e=>{
 function delCamp(id){
   const c = S.campaigns.find(x=>x.id===id); if(!c) return;
   if(c.spots.length && armedDel!==id){ armedDel=id; clearTimeout(armT); armT=setTimeout(()=>{armedDel=null;renderCamps();},5000); renderCamps(); return; }
-  armedDel=null; snapshot(); S.campaigns = S.campaigns.filter(x=>x.id!==id); if(selCamp===id) selCamp=null;
-  $('#quickMsg').innerHTML = `<span style="color:var(--acc)">Slettet «${esc(c.name)}». Trykk Angre for å få den tilbake.</span>`; save();
+  armedDel=null; guardDel(c, ()=>{ snapshot(); S.campaigns = S.campaigns.filter(x=>x.id!==id); if(selCamp===id) selCamp=null;
+  $('#quickMsg').innerHTML = `<span style="color:var(--acc)">Slettet «${esc(c.name)}». Trykk Angre for å få den tilbake.</span>`; save(); });
 }
 let armedDel = null, armT = null;
 $('#campUndo').onclick = ()=>{ const p=undo.pop(); if(p){ const o=JSON.parse(p); if(o.__imgBak!=null) restoreImg(o.__imgBak); S=normalize(o); save(); $('#quickMsg').textContent='Angret.'; } };
@@ -2611,7 +2690,7 @@ const HJ = [
   ['label:has(#showNames)', 'Vis navn', 'Viser kampanjenavnet under hver plass på kartet.'],
   /* --- I butikken --- */
   ['#ukeWarn', 'Mangler plass', 'Kampanjer som går nå eller starter neste uke uten plass. Knappen tar deg til Planlegg.'],
-  ['#weekList li', 'Ukas kampanjer', 'Trykk for å fremheve plassene på kartet, trykk igjen for å fjerne markeringen.'],
+  ['#weekList li', 'Ukas kampanjer', 'Trykk for å fremheve plassene på kartet og få knappen «Legg til bilde». Trykk igjen for å fjerne markeringen.'],
   ['#spotPanel figure', 'Siste bilde', 'Det nyeste bildet av kampanjen på plassen. Finnes det ikke ennå, vises bildet fra forrige lignende kampanje. Trykk for stort bilde.'],
   ['#spotPanel [data-phadd]', 'Bilde', 'Ta bilde av ferdig oppsett eller velg fra albumet (flere på en gang). Bildene vises i rapporten og neste gang dere har lignende kampanje.'],
   ['#spotPanel [data-move]', 'Flytt til …', 'Trykk deretter på plassen kampanjen skal flyttes til. Er den opptatt, kan du bytte eller erstatte.'],
@@ -2685,7 +2764,7 @@ const HJ = [
   ['nav [data-view=inspo]', 'Inspirasjon', 'Alle bilder av eksponeringer samlet, også fra arkiverte kampanjer. Stjernemerkede vises først. Søk på kampanjenavn.'],
   ['nav [data-view=plasser]', 'Oppsett', 'Plasser og hyllesoner på tegningen, bytt tegning, lagring og arkiv. Brukes sjelden.'],
   ['#phStars', 'Godt eksempel', 'Gi bildet 1–3 stjerner. Stjernemerkede bilder vises først i Forrige gang og Inspirasjon. Trykk samme stjerne igjen for å fjerne.'],
-  ['#archBtn', 'Arkiver', 'Flytter kampanjer som sluttet for over et halvt år siden til en egen arkivfil. Datafila blir mindre og raskere. Bildene og historikken vises fortsatt i Forrige gang og Inspirasjon.'],
+  ['#archBtn', 'Arkiver', 'Bare admin. Flytter kampanjer som sluttet for over ett år siden til en arkivfil per år (Kampanjeplan_arkiv_ÅÅÅÅ.json). Fremtidige kampanjer arkiveres aldri. Gamle uker vises fortsatt på kartet (kun visning), og arkivet brukes i Forrige gang, Bruk som mal, Erfaring og Inspirasjon.'],
   ['#ghStaff', 'Lenke for ansatte', 'Gir en lenke som bare viser I butikken, Hylle, Inspirasjon og Rapport. Ansatte kan krysse av og ta bilder, men ikke endre plasser eller kampanjer. Lenken inneholder tilgangen – del den bare internt.'],
   ['[data-hywork]', 'Arbeidsmodus', 'Én hylle om gangen i stor skrift – fint på mobilen når du henger opp slips og plakater.'],
   ['#rotCw', 'Roter tegningen', 'Snur tegningen 90° med klokka – alle kampanjeplasser og hyllesoner følger med. Angre går tilbake.'],
@@ -2818,10 +2897,10 @@ function rangeText(nums){
 }
 function fullSpots(ids){ const by=new Map(); for(const s of sortSpots(ids.map(spotById).filter(Boolean))){ const n=grp(s.group).name; by.set(n,(by.get(n)||[]).concat(s.num)); } return [...by].map(([n,nums])=>`${n} ${rangeText(nums)}`).join(' · '); }
 function printWeek(){
-  const act = S.campaigns.filter(c=>spotsAt(c,cur.y,cur.w).some(id=>spotById(id))).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));   /* bare kampanjer med plasser */
+  const act = weekCamps(cur.y,cur.w).filter(c=>spotsAt(c,cur.y,cur.w).some(id=>spotById(id))).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));   /* bare kampanjer med plasser */
   const bySpot = new Map(); act.forEach(c=>spotsAt(c,cur.y,cur.w).forEach(id=>{ if(!bySpot.has(id)) bySpot.set(id,[]); bySpot.get(id).push(c); }));
   const mon = mondayOf(cur.y,cur.w), sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
-  const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${S.spots.map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),label:''});}).join('')}${labelSvg(campLabelItems(atWeek(act,cur.y,cur.w)), 13*VW/1465)}</svg>`;
+  const map = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">${bgImage(.45)}${spotsFor(cur.y,cur.w).map(s=>{const l=bySpot.get(s.id)||[], c=l[0];return spotSvg(s,{on:!!c,fill:c?campColor(c):'',fills:l.map(campColor),label:''});}).join('')}${labelSvg(campLabelItems(atWeek(act,cur.y,cur.w)), 13*VW/1465)}</svg>`;
   const rows = act.map(c=>`<tr><td><span class="sw" style="background:${campColor(c)}"></span><b>${esc(c.name)}</b></td><td>${esc(c.type||'')}</td><td style="white-space:nowrap">${esc(span(c))}</td><td>${esc(fullSpots(spotsAt(c,cur.y,cur.w)))}</td><td>${esc(c.note||'')}</td></tr>`).join('');
   $('#printArea').innerHTML = `<h1>Kampanjer uke ${cur.w} ${cur.y}</h1><p class="sub">${esc(cs().name)} · ${fmt(mon)} – ${fmt(sun)} ${cur.y} · ${act.length} kampanje${act.length===1?'':'r'} · ${S.spots.length-bySpot.size} av ${S.spots.length} plasser ledige</p>
     <div class="pmap">${map}${qrBlock(cur.y,cur.w)}</div>
@@ -2881,10 +2960,12 @@ function renderUkeWarn(){
   const nowNo = S.campaigns.filter(c=>active(c,cur.y,cur.w) && !spotsAt(c,cur.y,cur.w).some(id=>spotById(id)) && !shelfOf(c).length && !c.park && !(c.pins||[]).length);
   const parts = [];
   if(nowNo.length) parts.push(`<b>Uten plass nå:</b> ${nowNo.map(c=>esc(c.name)).join(', ')}`);
+  if(ROLE==='admin' && fileOK && archCands().length) parts.push(`🗄 ${archCands().length} kampanje${archCands().length===1?'':'r'} sluttet for over ett år siden – arkiver dem i ⚙ Oppsett.`);
   if(t.lost.length) parts.push(`<b>Mister plassen fra uke ${t.nx.w}:</b> ${t.lost.map(c=>`${esc(c.name)} (varer ${esc(untilTxt(c))})`).join(', ')}`);
   if(t.noSpot.length) parts.push(`<b>Starter uke ${t.nx.w} uten plass:</b> ${t.noSpot.map(c=>esc(c.name)).join(', ')}`);
   box.hidden = !parts.length;
-  box.innerHTML = parts.length ? `⚠ ${parts.join('<br>')}<div class="row" style="margin-top:6px"><button type="button" class="ghost mini" data-gomiss="${esc((t.noSpot[0]||t.lost[0]||nowNo[0]).id)}">Gi dem plass i Planlegg</button></div>` : '';
+  const gm = t.noSpot[0]||t.lost[0]||nowNo[0];
+  box.innerHTML = parts.length ? `${gm?'⚠ ':''}${parts.join('<br>')}${gm?`<div class="row" style="margin-top:6px"><button type="button" class="ghost mini" data-gomiss="${esc(gm.id)}">Gi dem plass i Planlegg</button></div>`:''}` : '';
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-gomiss]'); if(!b) return; setView('kampanjer'); pickCamp(b.dataset.gomiss, true); });
 /* ---------- 3: mal fra forrige gang ---------- */
@@ -2900,11 +2981,11 @@ function renderTpl(){
   box.innerHTML = list.length ? `<span class="muted" style="font-size:13px;flex:0 0 100%">${tplFrom?`Hentet fra «${esc(tplFrom.name)}» – lagre for å bruke.`:'Bruk som mal (type, ansvarlig, notat og ledige plasser):'}</span>` + list.map(o=>`<button type="button" class="ghost mini" data-tpl="${esc(o.id)}">${esc(o.name)} · ${esc(span(o))}${photosFor(o.id).length?' · 📷':''}</button>`).join('') : '';
 }
 $('#fName').addEventListener('input', ()=>{ clearTimeout(tplT); tplT = setTimeout(renderTpl, 250); });
-$('#fTpl').addEventListener('click', e=>{ const b=e.target.closest('[data-tpl]'); if(!b) return; const o = S.campaigns.find(x=>x.id===b.dataset.tpl); if(!o) return;
+$('#fTpl').addEventListener('click', e=>{ const b=e.target.closest('[data-tpl]'); if(!b) return; const o = allCamps().find(x=>x.id===b.dataset.tpl); if(!o) return;
   if(o.type) $('#fType').value = o.type; if(o.resp) $('#fResp').value = o.resp; if(o.note) $('#fNote').value = o.note; if((o.tasks||[]).length && !fTasks.length){ fTasks = cloneTasks(o.tasks); renderFTasks(); }
   if(o.orig){ const n = weeksLen(o), y1 = +$('#fY1').value || now.y, w1 = +$('#fW1').value || now.w, e = step(y1, w1, n-1);
     $('#fY2').value = e.y; $('#fW2').value = e.w; status(`Varighet satt til ${n} uker – «${o.name}» ble forlenget sist.`); }
-  tplSpots = o.spots.filter(id=>spotById(id)); tplFrom = o; tplText();
+  tplSpots = o.spots.filter(id=>S.spots.some(s=>s.id===id)); tplFrom = o; tplText();
   renderTpl(); });
 function tplText(){
   if(!tplFrom) return;
@@ -3693,43 +3774,92 @@ $('#ghStaff').onclick = async ()=>{ const url = setupLink(true);
   setTimeout(()=>{ $('#ghStaff').textContent = 'Kopier lenke for ansatte'; }, 2500); };
 
 /* ---------- Arkiv ---------- */
-const ARCH_NAME = 'Kampanjeplan_arkiv.json';
-let ARCH = {}, archLoaded = false;
-async function archFile(create){ const d = await dir.getDirectoryHandle('Data', {create:true}); return d.getFileHandle(ARCH_NAME, create ? {create:true} : {}); }
+const ARCH_NAME = 'Kampanjeplan_arkiv.json', ARCH_RE = /^Kampanjeplan_arkiv(?:_(\d{4}))?\.json$/;
+const archYearName = y => `Kampanjeplan_arkiv_${y}.json`;
+/* ARCH = alle arkivfiler slått sammen per butikk; ARCHF = innholdet i hver fil (for skriving) */
+let ARCH = {}, ARCHF = {}, archLoaded = false, archLoading = null;
+async function dataDir(){ return dir.getDirectoryHandle('Data', {create:true}); }
+function archMerge(){
+  const out = {};
+  for(const f of Object.keys(ARCHF).sort()) for(const [sid, a] of Object.entries(ARCHF[f].stores||{})){
+    const o = out[sid] || (out[sid] = {campaigns:[], photos:[], spots:[], groups:[]});
+    for(const k of ['campaigns','photos','spots','groups']){ const ids = new Set(o[k].map(x=>x.id)); (a[k]||[]).forEach(x=>{ if(!ids.has(x.id)){ o[k].push(x); ids.add(x.id); } }); }
+  }
+  ARCH = out;
+}
 async function loadArch(){
   if(!dir || !fileOK) return;
-  try{ const t = await (await (await archFile(false)).getFile()).text(); ARCH = t.trim() ? (JSON.parse(t).stores || {}) : {}; }catch(e){ if(!archLoaded) ARCH = {}; }
-  archLoaded = true; if(['inspo','plasser','kampanjer'].includes(view)) render();
+  if(archLoading) return archLoading;
+  archLoading = (async()=>{
+    try{ const d = await dataDir(), got = {};
+      for await (const [n, h] of d.entries()){ if(!ARCH_RE.test(n) || h.kind==='directory') continue;
+        try{ const t = await (await h.getFile()).text(); got[n] = t.trim() ? JSON.parse(t) : {stores:{}}; }catch(e){} }
+      ARCHF = got; archMerge();
+    }catch(e){ if(!archLoaded){ ARCH = {}; ARCHF = {}; } }
+    archLoaded = true; archLoading = null;
+    if(['inspo','plasser','kampanjer','uke','erfaring'].includes(view)) render();
+  })();
+  return archLoading;
 }
-async function writeArch(){ const h = await archFile(true), w = await h.createWritable(); await w.write(JSON.stringify({app:'kampanjeplan-arkiv', savedAt:new Date().toISOString(), stores:ARCH})); await w.close(); }
-const archOf = () => ARCH[storeId] || {campaigns:[], photos:[]};
+async function writeArchFile(name){ const d = await dataDir(), h = await d.getFileHandle(name, {create:true}), w = await h.createWritable();
+  await w.write(JSON.stringify({...ARCHF[name], app:'kampanjeplan-arkiv', savedAt:new Date().toISOString()})); await w.close(); }
+const archOf = () => ARCH[storeId] || {campaigns:[], photos:[], spots:[], groups:[]};
 function allCamps(){ const ids = new Set(S.campaigns.map(c=>c.id)); return S.campaigns.concat((archOf().campaigns||[]).filter(c=>!ids.has(c.id)).map(c=>({...c, arch:true}))); }
 function allPhotos(){ const ids = new Set((S.photos||[]).map(p=>p.id)); return (S.photos||[]).concat((archOf().photos||[]).filter(p=>!ids.has(p.id))); }
+const archSpot = id => S.__sw ? undefined : (archOf().spots||[]).find(s=>s.id===id);
 const stB = o => Math.max(0, ...photosFor(o.id).map(p=>p.star||0))*.7;
 const phSort = (a,b) => (b.star||0)-(a.star||0) || String(b.date).localeCompare(String(a.date));
-const archLimit = () => step(now.y, now.w, -26);
+/* planen holder ett år bakover; kampanjer som sluttet før det, kan arkiveres. Fremtidige arkiveres aldri. */
+const archLimit = () => step(now.y, now.w, -52);
 const archCands = () => { const l = archLimit(); return S.campaigns.filter(c=>K(c.y2,c.w2) < K(l.y,l.w)); };
+const isArchWeek = (y,w) => { const l = archLimit(); return K(y,w) < K(l.y,l.w); };
+const weekCamps = (y,w) => isArchWeek(y,w) ? allCamps() : S.campaigns;
 function renderArchInfo(){ const el = $('#archInfo'); if(!el) return;
-  const n = (archOf().campaigns||[]).length, m = archCands().length;
-  el.innerHTML = `${n ? `${n} kampanje${n>1?'r':''} i arkivet. ` : ''}${m ? `${m} kampanje${m>1?'r':''} er eldre enn et halvt år.` : 'Ingen kampanjer å arkivere.'}`;
-  $('#archBtn').hidden = !m || !fileOK; }
+  const a = archOf(), n = (a.campaigns||[]).length, m = archCands().length, yrs = [...new Set((a.campaigns||[]).map(c=>c.y2))].sort();
+  el.innerHTML = `${n ? `${n} kampanje${n>1?'r':''} i arkivet${yrs.length?` (${yrs.join(', ')})`:''}. ` : ''}${m ? `${m} kampanje${m>1?'r':''} sluttet for over ett år siden og kan arkiveres.` : 'Planen har ingen kampanjer eldre enn ett år.'}`;
+  $('#archBtn').hidden = !m || !fileOK || ROLE!=='admin'; }
 async function archiveOld(){
   const old = archCands(); if(!old.length) return;
   const b = $('#archBtn'); b.disabled = true; b.textContent = 'Arkiverer …';
   try{
     await loadArch();
-    const ids = new Set(old.map(c=>c.id)), ph = (S.photos||[]).filter(p=>ids.has(p.camp)), phI = new Set(ph.map(p=>p.id));
-    const a = ARCH[storeId] || (ARCH[storeId] = {campaigns:[], photos:[]});
-    a.campaigns = (a.campaigns||[]).filter(c=>!ids.has(c.id)).concat(old.map(c=>({...c})));
-    a.photos = (a.photos||[]).filter(p=>!phI.has(p.id)).concat(ph.map(p=>({...p})));
-    await writeArch();
+    const byYear = new Map(); old.forEach(c=>{ if(!byYear.has(c.y2)) byYear.set(c.y2, []); byYear.get(c.y2).push(c); });
+    const touched = [];
+    for(const [y, list] of byYear){
+      const name = archYearName(y), f = ARCHF[name] || (ARCHF[name] = {year:y, stores:{}}), a = f.stores[storeId] || (f.stores[storeId] = {campaigns:[], photos:[], spots:[], groups:[]});
+      const ids = new Set(list.map(c=>c.id)), ph = (S.photos||[]).filter(p=>ids.has(p.camp)), phI = new Set(ph.map(p=>p.id));
+      a.campaigns = (a.campaigns||[]).filter(c=>!ids.has(c.id)).concat(list.map(c=>JSON.parse(JSON.stringify(c))));
+      a.photos = (a.photos||[]).filter(p=>!phI.has(p.id)).concat(ph.map(p=>({...p})));
+      /* plassene slik de var – så kartet blir riktig selv om tegningen endres senere */
+      const sIds = new Set(list.flatMap(c=>c.spots)), have = new Set((a.spots||[]).map(s=>s.id));
+      a.spots = (a.spots||[]).concat([...sIds].map(id=>spotById(id)).filter(s=>s && !have.has(s.id)).map(s=>({...s})));
+      const gIds = new Set(a.spots.map(s=>s.group)), gh = new Set((a.groups||[]).map(g=>g.id));
+      a.groups = (a.groups||[]).concat(S.groups.filter(g=>gIds.has(g.id) && !gh.has(g.id)).map(g=>({...g})));
+      touched.push(name);
+    }
+    for(const n of touched) await writeArchFile(n);
+    archMerge();
     snapshot();
+    const ids = new Set(old.map(c=>c.id));
     S.campaigns = S.campaigns.filter(c=>!ids.has(c.id)); S.photos = (S.photos||[]).filter(p=>!ids.has(p.camp));
-    save(); render(); status(`Arkiverte ${old.length} kampanje${old.length>1?'r':''} – de vises fortsatt i Forrige gang og Inspirasjon.`);
-  }catch(e){ status('Kunne ikke skrive arkivet – ingenting er flyttet.'); }
-  b.disabled = false; b.textContent = 'Arkiver gamle kampanjer';
+    save(); render(); status(`Arkiverte ${old.length} kampanje${old.length>1?'r':''} i ${touched.join(', ')} – de vises fortsatt i kartet for gamle uker, Forrige gang, Erfaring og Inspirasjon.`);
+  }catch(e){ console.warn(e); status('Kunne ikke skrive arkivet – ingenting er flyttet.'); }
+  b.disabled = false; b.textContent = 'Arkiver kampanjer eldre enn ett år';
 }
 $('#archBtn').onclick = archiveOld;
+/* bruk en tidligere (også arkivert) kampanje som utgangspunkt for en ny */
+function reuseCamp(id){
+  const o = allCamps().find(x=>x.id===id); if(!o) return;
+  const st = step(now.y, now.w, 1), n = Math.max(1, weeksLen(o)), e = step(st.y, st.w, n-1);
+  openCamp(null);
+  $('#fName').value = o.name; $('#fType').value = o.type||''; $('#fResp').value = o.resp||''; $('#fNote').value = o.note||'';
+  $('#fY1').value = st.y; $('#fW1').value = st.w; $('#fY2').value = e.y; $('#fW2').value = e.w;
+  if((o.tasks||[]).length){ fTasks = cloneTasks(o.tasks); renderFTasks(true); }
+  tplSpots = o.spots.filter(id=>S.spots.some(s=>s.id===id)); tplFrom = o; tplText(); renderTpl();
+  status(`Ny kampanje basert på «${o.name}» (${span(o)}) – juster ukene og lagre.`);
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-reuse]'); if(!b) return; e.preventDefault(); reuseCamp(b.dataset.reuse); });
+
 
 /* ---------- Stjerner på bilder ---------- */
 function renderStars(p){ const el = $('#phStars'); if(!el) return; const s = p?.star||0;
@@ -3862,7 +3992,7 @@ const prevK = k => { const s = step(kw(k).y, kw(k).w, -1); return K(s.y, s.w); }
 const campK = c => [K(c.y1,c.w1), K(c.y2,c.w2)];
 const hasPl = (c,id) => !!(c.pl && c.pl[id]);
 function plRange(c,id){ const [a,b] = campK(c), p = c.pl && c.pl[id]; return p ? [Math.max(a,p[0]), Math.min(b,p[1])] : [a,b]; }
-const isOff = (c,id,k) => { const [a,b] = plRange(c,id); return k<a || k>b; };
+const isOff = (c,id,k) => { const g = goneK(id); if(g && k>=g) return true; const [a,b] = plRange(c,id); return k<a || k>b; };
 const offOf = (c,id) => hasPl(c,id) ? [plRange(c,id)] : [];
 const onSpot = (c,id,y,w) => active(c,y,w) && c.spots.includes(id) && !isOff(c,id,K(y,w));
 const spotsAt = (c,y,w) => active(c,y,w) ? c.spots.filter(id=>!isOff(c,id,K(y,w))) : [];
@@ -3899,9 +4029,13 @@ function migrateOff(c){
 }
 const nWeeks = r => r ? expandK([r]).length : 0;
 /* c tar plassen: o kortes ned så den ikke overlapper c. Kampanjeperioden til o endres ikke. */
+/* uker før inneværende uke er historikk – de endres ikke når c strekker seg inn i nåtid/fremtid */
+const lockFrom = c => { const h = K(now.y,now.w), [ca,cb] = campK(c); return cb>=h && ca<h ? h : ca; };
+const pastHit = (c,id) => { const h = lockFrom(c); return h>campK(c)[0] && S.campaigns.some(o=>o.id!==c.id && spotWeeks(o,id,c).some(k=>k<h)); };
 function takeOver(o, id, c){
-  if(!spotWeeks(o,id,c).length) return;
-  const [a,b] = plRange(o,id), [ca,cb] = campK(c);
+  const ca = lockFrom(c), cb = campK(c)[1];
+  if(!spotWeeks(o,id,c).some(k=>k>=ca)) return;
+  const [a,b] = plRange(o,id);
   const before = a<ca ? [a, prevK(ca)] : null, after = cb<b ? [nextK(cb), b] : null;
   const keep = before && (!after || nWeeks(before)>=nWeeks(after)) ? before : after;
   if(keep) setPl(o,id,keep[0],keep[1]); else setPl(o,id,1,0);
@@ -3916,8 +4050,9 @@ const blockersOf = (c, id) => S.campaigns.filter(o=>o.id!==c.id && spotWeeks(o,i
 function conflictWeeks(c, id){ if(!c.spots.includes(id)) return []; const cap = capOf(id);
   return expandK([plRange(c,id)]).filter(k=>{ const {y,w} = kw(k); return S.campaigns.filter(o=>o.id!==c.id && onSpot(o,id,y,w)).length >= cap; }); }
 /* spør før c får plassen id */
-function askTakeOver(id, c, then){
-  const sp = spotById(id), busy = S.campaigns.filter(o=>o.id!==c.id && spotWeeks(o,id,c).length);
+function askTakeOver(id, c, then0){
+  const lk = lockFrom(c), then = () => { const past = pastHit(c,id); then0(); if(past && c.spots.includes(id)) setPl(c, id, lk, plRange(c,id)[1]); };
+  const sp = spotById(id), busy = S.campaigns.filter(o=>o.id!==c.id && spotWeeks(o,id,c).some(k=>k>=lk));
   if(!busy.length || !spotBusy(id, c)){ snapshot(); then(); save(); return; }
   const lines = busy.map(o=>{ const t = preview(x=>takeOver(x,id,c), o), r = t.spots.includes(id) ? rangeTxt(plRange(t,id)) : null;
     return `«${esc(o.name)}» (kampanje ${esc(span(o))}) står på ${esc(spotName(sp))} ${rangeTxt(plRange(o,id))}. ${r ? `Erstatter du, står den der bare <b>${r}</b>` : 'Erstatter du, mister den plassen'} – kampanjeperioden endres ikke.`; });
@@ -3941,7 +4076,7 @@ function showFitNotes(c, notes){
   if(!notes.length) return;
   const lines = notes.map(n=>`<b>${esc(spotName(spotById(n.id)))}:</b> ${n.r ? `«${esc(c.name)}» står der ${rangeTxt(n.r)}` : `«${esc(c.name)}» fikk ingen uker`}, fordi ${n.who.map(o=>`«${esc(o.name)}» har plassen ${rangeTxt(plRange(o,n.id))}`).join(' og ')}.`);
   ask('Plasseringen er tilpasset', lines.join('<br>') + '<br><br>De andre kampanjene er ikke endret.', [{label:'OK', cls:'pri'},
-    {label:'Ta over plassen likevel', fn:()=>{ snapshot(); notes.forEach(n=>{ if(!c.spots.includes(n.id)) c.spots.push(n.id); if(c.pl) delete c.pl[n.id]; if(c.pl && !Object.keys(c.pl).length) delete c.pl; n.who.forEach(o=>takeOver(o,n.id,c)); }); save(); status(`«${c.name}» tok over plassen`); }}]);
+    {label:'Ta over plassen likevel', fn:()=>{ snapshot(); notes.forEach(n=>{ if(!c.spots.includes(n.id)) c.spots.push(n.id); if(c.pl) delete c.pl[n.id]; if(c.pl && !Object.keys(c.pl).length) delete c.pl; n.who.forEach(o=>takeOver(o,n.id,c)); if(pastHit(c,n.id)) setPl(c, n.id, lockFrom(c), campK(c)[1]); }); save(); status(`«${c.name}» tok over plassen`); }}]);
 }
 /* uker fra nå der kampanjen har plasser, men ingen av dem gjelder */
 function gapWeeks(c){
@@ -3980,6 +4115,10 @@ $('#plSave').onclick = () => {
     if(mode==='take'){ S.campaigns.filter(o=>o.id!==c.id && spotWeeks(o,id,{y1:kw(a).y,w1:kw(a).w,y2:kw(b).y,w2:kw(b).w}).length).forEach(o=>takeOver(o,id,{y1:kw(a).y,w1:kw(a).w,y2:kw(b).y,w2:kw(b).w})); }
     if(mode==='fit'){ const fb = freeBlock(c,id); if(fb) setPl(c,id,Math.max(fb[0],a),Math.min(fb[1],b)); }
     $('#plDlg').close(); save(); status(`${spotName(spotById(id))}: «${c.name}» ${c.spots.includes(id) ? rangeTxt(plRange(c,id)) : 'fjernet'}`); };
+  const hd = histDiff(c.spots.includes(id) ? plRange(c,id) : [1,0], [a,b]);
+  if((hd.lost.length || hd.gained.length) && !$('#plSave').dataset.hist){ return ask('Endre historikken?', histMsg(c.name, hd).replace('fra kartet', `fra ${esc(spotName(spotById(id)))}`), [
+    {label:'Ja, endre historikken', fn:()=>{ $('#plSave').dataset.hist = '1'; $('#plSave').click(); }}, {label:'Avbryt', cls:'pri'}]); }
+  delete $('#plSave').dataset.hist;
   if(!cw.length) return apply('');
   const who = S.campaigns.filter(o=>o.id!==c.id && cw.some(k=>{ const {y,w}=kw(k); return onSpot(o,id,y,w); }));
   ask(`${spotName(spotById(id))} er opptatt ${weeksTxt(cw)}`, who.map(o=>`«${esc(o.name)}» har plassen ${rangeTxt(plRange(o,id))}.`).join('<br>'), [
@@ -4078,7 +4217,7 @@ function renderErfaring(){
   $('#erfTodo').innerHTML = todo.length || late.length ? todo.concat(late).map(c=>`<div class="expc"><span><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))}</span></span><button type="button" class="${todo.includes(c)?'pri':'ghost'} mini" data-evalc="${esc(c.id)}">Evaluer</button></div>`).join('') : '<p class="muted">Alt er evaluert.</p>';
   const ev = allCamps().filter(c=>c.eval && pass(c)).sort((a,b)=>(EVS[b.eval.sales]||0)-(EVS[a.eval.sales]||0) || K(b.y2,b.w2)-K(a.y2,a.w2));
   $('#erfWork').innerHTML = ev.length ? ev.slice(0,40).map(c=>{ const ph = photosFor(c.id)[0];
-    return `<div class="erow">${ph?`<img src="${photoSrc(ph)||PH_EMPTY}" data-ph="${esc(ph.id)}" alt="">`:'<span class="noph"></span>'}<div><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))} · ${seasonOf(c)}</span><br><span class="muted">${esc(c.spots.length?spotSummary(c.spots):'')}</span>${evalHtml(c)}${taskStatHtml(c)}</div><button type="button" class="ghost mini" data-evalc="${esc(c.id)}">Endre</button></div>`; }).join('') : `<p class="muted">${allCamps().some(c=>c.eval) ? 'Ingen evalueringer passer filteret.' : 'Ingen evalueringer ennå. Svar på «Evaluer kampanjer» i I butikken når kampanjer slutter.'}</p>`;
+    return `<div class="erow">${ph?`<img src="${photoSrc(ph)||PH_EMPTY}" data-ph="${esc(ph.id)}" alt="">`:'<span class="noph"></span>'}<div><b>${esc(c.name)}</b> <span class="muted">· ${esc(span(c))} · ${seasonOf(c)}</span><br><span class="muted">${esc(c.spots.length?spotSummary(c.spots):'')}</span>${evalHtml(c)}${taskStatHtml(c)}</div><button type="button" class="ghost mini" data-evalc="${esc(c.id)}">Endre</button>${ROLE!=='ansatt'?`<button type="button" class="ghost mini" data-reuse="${esc(c.id)}" title="Lag ny kampanje med samme navn, type, oppgaver og plasser">Bruk igjen</button>`:''}</div>`; }).join('') : `<p class="muted">${allCamps().some(c=>c.eval) ? 'Ingen evalueringer passer filteret.' : 'Ingen evalueringer ennå. Svar på «Evaluer kampanjer» i I butikken når kampanjer slutter.'}</p>`;
   const byBase = new Map(); ev.slice().sort((a,b)=>K(b.y2,b.w2)-K(a.y2,a.w2)).forEach(c=>{ const k = baseName(c.name).toLowerCase(); if(!byBase.has(k)) byBase.set(k, c); });
   const ord = (n, t) => { const l = [...byBase.values()].filter(c=>c.eval.next===n); return `<h4>${t} (${l.length})</h4>` + (l.length ? l.map(c=>`<div>${esc(c.name)} <span class="muted">· ${esc(span(c))}${c.eval.stock?' · '+EV.stock[c.eval.stock]:''}${c.eval.note?' · «'+esc(c.eval.note)+'»':''}</span></div>`).join('') : '<p class="muted" style="margin:0">–</p>'); };
   $('#erfOrder').innerHTML = ord('mer','⬆ Bestill mer') + ord('mindre','⬇ Bestill mindre');
@@ -4747,7 +4886,20 @@ $('#editPanel').addEventListener('click', e=>{
   if(e.target.id==='gShow'){ gridOn=!gridOn; e.target.textContent = gridOn?'Skjul rutelinjer':'Vis rutelinjer'; drawGridPreview(); }
   if(e.target.id==='gSplit') splitSel();
 });
+function spotHist(id){ const h = K(now.y,now.w); return S.campaigns.filter(c=>c.spots.includes(id) && plRange(c,id)[0] < h && (!goneK(id))); }
+function retireSpot(s){ const h = K(now.y,now.w); snapshot(); S.spots = S.spots.filter(x=>x.id!==s.id); (S.oldSpots ||= []).push({...s, gone:h}); sel = null; save(); status(`${spotName(s)} er lagt ned fra uke ${now.w}. Historikken er beholdt.`); renderOldSpots(); }
+function renderOldSpots(){ const box = $('#oldSpotList'); if(!box) return; const l = S.oldSpots||[]; $('#oldSpotPanel').hidden = !l.length;
+  box.innerHTML = l.map(s=>`<li><span><b>${esc(spotName(s))}</b> <span class="muted">· lagt ned fra uke ${kw(s.gone).w} ${kw(s.gone).y}</span></span><button type="button" class="ghost mini" data-oldback="${esc(s.id)}">Gjenopprett</button></li>`).join(''); }
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-oldback]'); if(!b) return; const o = (S.oldSpots||[]).find(x=>x.id===b.dataset.oldback); if(!o) return;
+  snapshot(); S.oldSpots = S.oldSpots.filter(x=>x.id!==o.id); const {gone, ...sp} = o; S.spots.push(sp); save(); renderOldSpots(); status(`${spotName(sp)} er tilbake.`); });
 function delSel(){const s=spotById(sel); if(!s) return; const n=usedBy(s.id).length;
+  if(!S.__sw){ const hist = spotHist(s.id); if(hist.length){
+    const fut = S.campaigns.filter(c=>c.spots.includes(s.id) && plRange(c,s.id)[1] >= K(now.y,now.w));
+    const btns = [{label:`Legg ned fra uke ${now.w} – behold historikken`, cls:'pri', fn:()=>retireSpot(s)}];
+    if(ROLE==='admin') btns.push({label:'Slett helt, også historikken (admin)', cls:'danger', fn:()=>{ snapshot(); S.spots=S.spots.filter(x=>x.id!==s.id); S.campaigns.forEach(c=>{c.spots=c.spots.filter(id=>id!==s.id); if(c.shelf) c.shelf=c.shelf.filter(x=>x.z!==s.id);}); sel=null; save(); }});
+    btns.push({label:'Avbryt'});
+    return ask(`${spotName(s)} har historikk`, `${hist.length} kampanje${hist.length===1?'':'r'} har stått her tidligere (bl.a. ${hist.slice(-3).map(c=>'«'+esc(c.name)+'»').join(', ')}). Legger du den ned, forsvinner den fra kartet fra uke ${now.w}, men vises fortsatt i tidligere uker.${fut.length?`<br><br><b>Obs:</b> ${fut.map(c=>'«'+esc(c.name)+'»').join(', ')} står her fra uke ${now.w} og fremover og mister plassen.`:''}`, btns);
+  } }
   const b=$('#eDel'); if(n && b && b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent=`Slett – og ${n} kampanje${n===1?'':'r'}`;return;}
   snapshot(); S.spots=S.spots.filter(x=>x.id!==s.id); S.campaigns.forEach(c=>{c.spots=c.spots.filter(id=>id!==s.id); if(c.shelf) c.shelf=c.shelf.filter(x=>x.z!==s.id);}); sel=null; save();}
 
