@@ -1830,10 +1830,10 @@ function renderCamps(){
   let list = S.campaigns.slice().sort((a,b)=>K(a.y1,a.w1)-K(b.y1,b.w1) || a.name.localeCompare(b.name,'nb',{numeric:true}));
   const nDone = list.filter(c=>K(c.y2,c.w2)<k && !c.park).length, nPark = list.filter(c=>c.park).length;
   if(campMode==='park') list = list.filter(c=>c.park);
-  else if(campMode==='akt'){ list = list.filter(c=>!c.park || c.id===selCamp); if(!showDone) list = list.filter(c=>K(c.y2,c.w2)>=k || c.id===selCamp); }
+  else if(campMode==='akt') list = list.filter(c=>(!c.park && active(c,cur.y,cur.w)) || c.id===selCamp);
   document.querySelectorAll('#campMode [data-cm]').forEach(b=>{ const on = b.dataset.cm===campMode; b.classList.toggle('pri', on); b.classList.toggle('ghost', !on);
-    b.textContent = {akt:'Aktuelle', park:`Parkerte (${nPark})`, alle:`Alle (${S.campaigns.length})`}[b.dataset.cm]; });
-  $('#doneToggle').hidden = campMode!=='akt';
+    b.textContent = {akt:`Aktuelle uke ${cur.w}`, park:`Parkerte (${nPark})`, alle:`Alle (${S.campaigns.length})`}[b.dataset.cm]; });
+  $('#doneToggle').hidden = true;
   if(q) list = list.filter(c=>(c.name+' '+c.type+' '+c.note).toLowerCase().includes(q));
   $('#doneToggle').textContent = showDone ? 'Skjul ferdige' : `Vis ferdige (${nDone})`;
   renderExpBox(); renderRepl();
@@ -2703,7 +2703,7 @@ const HJ = [
   ['#quickType', 'Type for nye', 'Setter samme kampanjetype på alt du legger inn nå.'],
   ['#quickAdd', 'Legg til', 'Legger til kampanjene du har skrevet. Enter gjør det samme.'],
   ['#campSearch', 'Søk', 'Filtrer lista på navn, type, ansvarlig eller notat.'],
-  ['#campMode', 'Vis kampanjer', 'Aktuelle: det du jobber med nå. Parkerte: kampanjer som ikke trenger plass – hent dem inn igjen ved behov. Alle: samtlige kampanjer, også ferdige og parkerte.'],
+  ['#campMode', 'Vis kampanjer', 'Aktuelle: kampanjer som går i uka du står på (også de som starter den uka). Bytt uke med pilene øverst. Parkerte: kampanjer som ikke trenger plass – hent dem inn igjen ved behov. Alle: samtlige kampanjer, også ferdige og parkerte.'],
   ['[data-park]', 'Parker', 'Kampanjen trenger ingen plass. Den forsvinner fra «Mangler plass» og ligger under Parkerte til du henter den inn.'],
   ['[data-parkall]', 'Parker alle', 'Parkerer alle kampanjer som mangler plass på én gang. Kan angres.'],
   ['[data-unpark]', 'Hent inn', 'Tar kampanjen tilbake til Aktuelle, så den kan få plass.'],
