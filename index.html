@@ -1080,6 +1080,7 @@ body.staff #tabbar{grid-template-columns:repeat(3,1fr)}
   <h2 id="plTitle" style="margin:0" tabindex="-1" autofocus>Plassering</h2>
   <p class="muted" id="plInfo" style="margin:0"></p>
   <label style="flex-direction:row;display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="plFollow" style="width:22px;min-height:22px;margin:0"> Følg kampanjen</label>
+  <label style="flex-direction:row;display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="plOpen" style="width:22px;min-height:22px;margin:0"> Løpende kampanje (ingen sluttuke)</label>
   <div class="row"><label>Står på plassen fra uke<input id="plFrom" type="number" min="1" max="53"></label><label>til og med uke<input id="plTo" type="number" min="1" max="53"></label></div>
   <p class="err" id="plErr" style="margin:0"></p>
   <div class="row"><button type="button" class="pri" id="plSave">Lagre</button><button type="button" class="ghost" id="plCancel">Avbryt</button></div>
@@ -3088,6 +3089,7 @@ const HJ = [
   ['#infoPlan', 'Vis i Planlegg', 'Går til Planlegg med kampanjen valgt, så du kan endre plassene på kartet.'],
   ['#pinBtn', 'Plasser fritt', 'For kampanjer uten fast plass, f.eks. boksjokolade i et hjørne. Trykk på kartet der den skal stå – flere punkt går fint. Trykk på et punkt for å fjerne det. Punktene vises bare de ukene kampanjen går.'],
   ['[data-plw]', 'Uker på plassen', 'Velg hvilke uker kampanjen står på akkurat denne plassen. Som standard følger plassen kampanjeperioden.'],
+  ['#plOpen', 'Løpende kampanje', 'Gjør kampanjen løpende uten sluttuke, eller gi en løpende kampanje en sluttuke.'],
   ['#plFollow', 'Følg kampanjen', 'Plassen gjelder hele kampanjeperioden og flytter med når kampanjen endres.'],
   ['nav [data-view=erfaring]', 'Erfaring', 'Hva funket, hva bør bestilles mer eller mindre av, hvilke plasser som gir best resultat, og statistikk. Bygger på evalueringene dere gjør når kampanjer slutter.'],
   ['#evalBox', 'Evaluer kampanjer', 'Kampanjer som har sluttet de siste ukene. Tre raske svar – salg, vare og neste gang – vises neste gang dere planlegger noe lignende.'],
@@ -4470,15 +4472,36 @@ function openPl(cid, sid){
   plCtx = {cid, sid}; const [a,b] = plRange(c,sid);
   $('#plTitle').textContent = `${spotName(sp)} – ${c.name}`;
   $('#plInfo').textContent = `Kampanjen går ${span(c)}.`;
-  $('#plFrom').value = kw(a).w; $('#plTo').value = kw(b).w; $('#plFollow').checked = !hasPl(c,sid); $('#plErr').textContent = '';
+  $('#plFrom').value = kw(a).w; $('#plTo').value = kw(b).w; $('#plFollow').checked = !hasPl(c,sid); $('#plOpen').checked = !!c.open; $('#plOpen').dataset.was = c.open ? '1' : ''; $('#plErr').textContent = '';
   plSync(); $('#plDlg').showModal();
 }
-function plSync(){ const f = $('#plFollow').checked, c = S.campaigns.find(x=>x.id===plCtx?.cid); ['#plFrom','#plTo'].forEach(id=>$(id).disabled = f);
-  if(f && c){ $('#plFrom').value = c.w1; $('#plTo').value = c.w2; } }
+function plSync(){ const c = S.campaigns.find(x=>x.id===plCtx?.cid), op = $('#plOpen').checked, was = !!$('#plOpen').dataset.was;
+  if(op!==was) $('#plFollow').checked = true;
+  const f = $('#plFollow').checked; $('#plFollow').disabled = op!==was;
+  $('#plFrom').disabled = f;
+  $('#plTo').disabled = f && !(was && !op);
+  $('#plTo').placeholder = op ? 'løpende' : '';
+  const base = c && K(c.y1,c.w1) > K(now.y,now.w) ? {y:c.y1, w:c.w1} : now;
+  if(f && c){ $('#plFrom').value = c.w1; $('#plTo').value = op ? '' : was ? step(base.y, base.w, 4).w : c.w2; }
+  $('#plInfo').textContent = c ? (op && !was ? `Kampanjen går ${span(c)}. Den blir løpende uten sluttuke.` : !op && was ? `Kampanjen går ${span(c)}. Velg siste uke under.` : `Kampanjen går ${span(c)}.`) : ''; }
+$('#plOpen').addEventListener('change', plSync);
 $('#plFollow').addEventListener('change', plSync);
 $('#plCancel').onclick = () => $('#plDlg').close();
 $('#plSave').onclick = () => {
   const c = S.campaigns.find(x=>x.id===plCtx.cid), id = plCtx.sid; if(!c) return;
+  const wantOpen = $('#plOpen').checked;
+  if(wantOpen !== !!c.open){
+    let e = null;
+    if(!wantOpen){ const wt = +$('#plTo').value; if(!wt || wt<1 || wt>53) return $('#plErr').textContent = 'Skriv inn siste uke kampanjen skal gå.';
+      let {y, w} = K(c.y1,c.w1) > K(now.y,now.w) ? {y:c.y1, w:c.w1} : now;
+      for(let i=0;i<60;i++){ if(w===wt){ e = {y,w}; break; } ({y,w} = step(y,w,1)); }
+      if(!e) return $('#plErr').textContent = 'Fant ikke den uka.'; }
+    snapshot(); const [oA,oB] = campK(c);
+    if(wantOpen){ c.open = true; c.y2 = OPEN_Y; c.w2 = 52; } else { c.open = false; c.y2 = e.y; c.w2 = e.w; }
+    delete c.ext; syncPl(c, oA, oB);
+    $('#plDlg').close(); save();
+    return status(wantOpen ? `«${c.name}» er nå løpende` : `«${c.name}» går nå til og med uke ${e.w}${e.y!==now.y?' '+e.y:''}`);
+  }
   const ks = expandK([campK(c)]), wf = +$('#plFrom').value, wt = +$('#plTo').value;
   let a, b;
   if($('#plFollow').checked){ [a,b] = campK(c); }
@@ -5937,7 +5960,7 @@ function sheetSugs(s){
     $('#sheetBg').hidden = !(s && !p.hidden && mob && view==='uke');
     if(!s || p.hidden) return;
     const nx = step(cur.y,cur.w,1), nowC = campsAt(s.id,cur.y,cur.w), nxC = campsAt(s.id,nx.y,nx.w);
-    const nm = l => l.length ? l.map(c=>`<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(campColor(c))};margin-right:5px"></span><b>${esc(c.name)}</b> <span class="muted">· til uke ${c.w2}</span>`).join('<br>') : '<span class="free">Ledig</span>';
+    const nm = l => l.length ? l.map(c=>`<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(campColor(c))};margin-right:5px"></span><b>${esc(c.name)}</b> <span class="muted">· ${c.open?'løpende':'til uke '+c.w2}</span>`).join('<br>') : '<span class="free">Ledig</span>';
     const {tw, list} = STAFF ? {tw:null, list:[]} : sheetSugs(s);
     p.insertAdjacentHTML('afterbegin', `<div class="grab"></div><div class="sheethd"><h2>${esc(spotName(s))}</h2><button type="button" class="ghost mini" data-sheetx aria-label="Lukk">${ic('x',18)}</button></div>
       <div class="nowbox"><span>Uke ${cur.w}</span><span>${nm(nowC)}</span><span>Uke ${nx.w}</span><span>${nm(nxC)}</span></div>
