@@ -610,15 +610,20 @@ body.staff #tabbar{grid-template-columns:repeat(3,1fr)}
 input[type=checkbox],input[type=radio]{appearance:auto;-webkit-appearance:auto;background:initial;border:initial;border-radius:initial;box-shadow:none;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--acc);flex:none}
 @media(prefers-color-scheme:dark){#toast{box-shadow:0 0 0 1px #3a4a42,0 8px 24px rgb(0 0 0/.5)}}
 :root[data-theme=dark] #toast{box-shadow:0 0 0 1px #3a4a42,0 8px 24px rgb(0 0 0/.5)}
+.brand{background:none;padding:0;min-height:0;border-radius:10px;color:inherit;font:inherit}
+.brand:hover{background:none}
+.brand svg{width:34px;height:34px;display:block;border-radius:9px;flex:none}
+.brand:active svg{transform:scale(.92)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#00a86b">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-maskable.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo" data-ic="map"></span><h1>Kampanjeplan</h1></div>
+  <button type="button" class="brand" id="homeBtn" title="Til Denne uka – inneværende uke"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#00a86b"/><path d="M256 92c-70 0-124 52-124 120 0 86 124 208 124 208s124-122 124-208c0-68-54-120-124-120z" fill="#fff"/><g fill="none" stroke="#00a86b" stroke-width="20" stroke-linecap="round"><path d="M220 248 292 168"/><circle cx="222" cy="174" r="17"/><circle cx="290" cy="242" r="17"/></g></svg><h1>Kampanjeplan</h1></button>
   <nav id="nav2" class="seg" aria-label="Områder">
     <button type="button" data-area="uke"><span data-ic="week"></span><span>Denne uka</span><i class="badge" hidden></i></button>
     <button type="button" data-area="plan"><span data-ic="plan"></span><span>Planlegg</span><i class="badge" hidden></i></button>
@@ -5784,6 +5789,7 @@ function copyStaffLink(){
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(()=>toast(on ? 'Lenken er kopiert. Gi ansatte rollen «ansatt» under Tilganger.' : 'Lenken for ansatte er kopiert – lim den inn i en melding.'), show);
   else show();
 }
+$('#homeBtn').onclick = ()=>{ $('#meMenu').hidden = true; goArea('uke'); if(K(cur.y,cur.w)!==K(now.y,now.w)) $('#today').click(); window.scrollTo({top:0, behavior:'smooth'}); };
 function installApp(){
   if(instPrompt){ instPrompt.prompt(); instPrompt.userChoice.finally(()=>{ instPrompt = null; renderMer(); }); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
