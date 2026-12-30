@@ -1,5 +1,5 @@
 /* Kampanjeplan: nett først, lagret kopi når nettet er borte. Data og bilder (GitHub-API) går alltid direkte. */
-const CACHE = 'kp-v3';
+const CACHE = 'kp-v4';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png']).catch(()=>{}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
