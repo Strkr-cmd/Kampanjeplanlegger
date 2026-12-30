@@ -5773,8 +5773,17 @@ $('#merList').addEventListener('click', e=>{ const b = e.target.closest('[data-m
   if(a==='full') return $('#fsBtn').click();
   if(a==='install') return installApp();
   if(a==='remind') return remindDlg();
-  if(a==='staff') return $('#ghStaff').click();
+  if(a==='staff') return copyStaffLink();
 });
+function copyStaffLink(){
+  if(!gh) return toast('Slå på synk først – lenken bruker synk-oppsettet.');
+  const on = accessOn(), url = setupLink(!on);
+  const msg = on ? 'Tilgangsstyring er på, så ansatte bruker vanlig lenke og får rollen «ansatt» under Mer → Tilganger.' : 'Ansatte kan krysse av og ta bilder, men ikke planlegge.';
+  const show = () => { ask(on ? 'Lenke til appen' : 'Lenke for ansatte', `${esc(msg)} Lenken gir tilgang til dataene – del den bare internt.<input id="slIn" readonly style="margin-top:10px;width:100%" value="${esc(url)}">`, [{label:'Lukk', cls:'pri'}]);
+    setTimeout(()=>{ const i = $('#slIn'); if(i){ i.focus(); i.select(); } }, 50); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(()=>toast(on ? 'Lenken er kopiert. Gi ansatte rollen «ansatt» under Tilganger.' : 'Lenken for ansatte er kopiert – lim den inn i en melding.'), show);
+  else show();
+}
 function installApp(){
   if(instPrompt){ instPrompt.prompt(); instPrompt.userChoice.finally(()=>{ instPrompt = null; renderMer(); }); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
