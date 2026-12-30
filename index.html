@@ -603,6 +603,13 @@ body.staff #tabbar{grid-template-columns:repeat(3,1fr)}
 }
 @media(min-width:901px){body[data-view=uke] #v-uke.split{grid-template-columns:minmax(320px,410px) minmax(0,1fr)}}
 @media(min-width:901px){body[data-view=kampanjer] #v-kampanjer.split{grid-template-columns:minmax(340px,440px) minmax(0,1fr)}}
+/* mørk modus: ingen hvite flater med lys tekst */
+.inspo-grid figure{background:var(--card);border:0;box-shadow:var(--sh);border-radius:14px}
+.inspo-grid figcaption{color:var(--ink)}
+#reolBox,#imgBar{background:var(--card);color:var(--ink)}
+input[type=checkbox],input[type=radio]{appearance:auto;-webkit-appearance:auto;background:initial;border:initial;border-radius:initial;box-shadow:none;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--acc);flex:none}
+@media(prefers-color-scheme:dark){#toast{box-shadow:0 0 0 1px #3a4a42,0 8px 24px rgb(0 0 0/.5)}}
+:root[data-theme=dark] #toast{box-shadow:0 0 0 1px #3a4a42,0 8px 24px rgb(0 0 0/.5)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#00a86b">
