@@ -1,0 +1,16 @@
+{
+  "name": "Kampanjeplan",
+  "short_name": "Kampanjeplan",
+  "description": "Kampanjeplasser, gjøremål og ukeskift for butikken",
+  "start_url": "./#uke",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f4",
+  "theme_color": "#00a86b",
+  "lang": "nb",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
