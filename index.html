@@ -502,7 +502,7 @@ body.onlyfree #mapUke .spot:not(.freeh){opacity:.18}
 #calPop .cg button.now{box-shadow:inset 0 0 0 2px var(--acc)}
 /* Planlegg: innskrivingslinje og innboks */
 .v2h{margin:0 0 8px}
-#quick{border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:17px;min-height:52px;resize:vertical}
+#quick{border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:17px;line-height:1.45;min-height:120px;resize:vertical;width:100%}
 #quick:focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 15%,transparent)}
 .qline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 4px;min-height:0}
 .qline:empty{display:none}
@@ -602,6 +602,7 @@ body.staff #tabbar{grid-template-columns:repeat(3,1fr)}
   #spotPanel img{max-height:170px;object-fit:cover}
 }
 @media(min-width:901px){body[data-view=uke] #v-uke.split{grid-template-columns:minmax(320px,410px) minmax(0,1fr)}}
+@media(min-width:901px){body[data-view=kampanjer] #v-kampanjer.split{grid-template-columns:minmax(340px,440px) minmax(0,1fr)}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#00a86b">
@@ -6009,7 +6010,7 @@ function renderQ(){
   }).join('') + (lines.length>shown.length ? `<span class="muted">… og ${lines.length-shown.length} til</span>` : '') + `<span class="muted" style="margin-left:auto;font-size:12px">Enter for å legge til</span>`;
   box._lines = shown;
 }
-$('#quick').addEventListener('input', ()=>{ const t = $('#quick'); t.style.height = 'auto'; t.style.height = Math.min(260, t.scrollHeight+2)+'px'; renderQ(); });
+$('#quick').addEventListener('input', ()=>{ const t = $('#quick'); t.style.height = 'auto'; t.style.height = Math.max(120, Math.min(360, t.scrollHeight+4))+'px'; renderQ(); });
 $('#quickType').addEventListener('input', renderQ);
 $('#qLine').addEventListener('click', e=>{ const b = e.target.closest('[data-qk]'); if(!b) return; const q = $('#qLine')._lines[+b.dataset.qi]; if(!q) return; qForce[q.t] = b.dataset.qk; renderQ(); });
 function v2Add(){
@@ -6021,7 +6022,7 @@ function v2Add(){
   let added = 0;
   if(camps.length) added = quickAdd(camps.join('\n'));
   const rest = camps.length && !added ? camps.join('\n') : '';
-  ta.value = rest; qForce = {}; renderQ();
+  ta.value = rest; ta.style.height = ''; qForce = {}; renderQ();
   if(todos.length){ const m = $('#quickMsg'); m.innerHTML = (m.innerHTML?m.innerHTML+'<br>':'') + `<span style="color:var(--acc)">La til ${todos.length} gjøremål${todos.some(t=>t.noWeek)?' – de uten uke ligger i innboksen':''}.</span>`; }
   renderInbox(); renderBadges();
 }
@@ -6031,7 +6032,7 @@ $('#quickAdd').addEventListener('click', e=>{ e.preventDefault(); e.stopImmediat
 $('#quick').addEventListener('paste', e=>{ const t = (e.clipboardData||window.clipboardData)?.getData('text')||''; if(!/\n/.test(t.trim())) return;
   e.preventDefault(); e.stopImmediatePropagation(); const ta = $('#quick'); ta.value = (ta.value ? ta.value.replace(/\s*$/,'\n') : '') + t.trim(); renderQ(); }, true);
 $('#quick').placeholder = 'Skriv kampanje eller gjøremål – f.eks. «Toro 40% uke 10-11» eller «Bytt plakater gatebukk fredag»';
-$('#quick').rows = 1;
+$('#quick').rows = 4;
 { const r = $('#todoImportBtn'); if(r){ r.innerHTML = `${ic('clip',18)} Hent liste fra fil, PDF eller bilde`; } }
 
 /* innboksen */
