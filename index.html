@@ -614,6 +614,16 @@ input[type=checkbox],input[type=radio]{appearance:auto;-webkit-appearance:auto;b
 .brand:hover{background:none}
 .brand svg{width:34px;height:34px;display:block;border-radius:9px;flex:none}
 .brand:active svg{transform:scale(.92)}
+#dragGhost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;background:var(--card);color:var(--ink);border-radius:12px;padding:8px 12px;box-shadow:0 10px 30px rgb(0 0 0/.25);font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#dragGhost[hidden]{display:none}
+#dragGhost i{width:12px;height:12px;border-radius:4px}
+#dragGhost small{font-weight:400;color:var(--mut)}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+@media(pointer:fine){body:not(.staff) #mapUke .spot{cursor:grab}}
+svg.map .spot.dragfrom{opacity:.35}
+svg.map .spot.dropok rect{stroke:#00a86b!important;stroke-width:16px!important;stroke-dasharray:none!important}
+svg.map .spot.dropbusy rect{stroke:#f5b400!important;stroke-width:16px!important;stroke-dasharray:none!important}
+svg.map .spot.dropok{filter:drop-shadow(0 0 18px #00a86b)}svg.map .spot.dropbusy{filter:drop-shadow(0 0 18px #f5b400)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#E30613">
@@ -6232,6 +6242,86 @@ addEventListener('keydown', e=>{
   else if(e.key.toLowerCase()==='n' && !$('#newCamp').hidden){ e.preventDefault(); $('#newCamp').click(); }
   else if(e.key.toLowerCase()==='f'){ $('#fsBtn').click(); }
 });
+
+/* =================== Flytt kampanje mellom plasser – historikken beholdes =================== */
+/* Flytter c fra plassen «from» til «target» fra uke M (K) og utover. Ukene før M står igjen på den gamle plassen. */
+function plMove(c, from, target, M){
+  const [a,b] = plRange(c, from); if(M>b) return false;
+  const start = Math.max(a, M);
+  if(c.spots.includes(target)){ /* har stått her før: slå sammen hvis periodene henger sammen */
+    const [ta,tb] = plRange(c, target);
+    if(tb < prevK(start) || ta > nextK(b)) return 'gap';
+    if(start<=a) c.spots = c.spots.filter(x=>x!==from), c.pl && delete c.pl[from]; else setPl(c, from, a, prevK(start));
+    setPl(c, target, Math.min(ta,start), Math.max(tb,b)); return true;
+  }
+  if(start<=a){ const p = c.pl && c.pl[from]; c.spots = c.spots.map(x=>x===from?target:x); if(p){ delete c.pl[from]; c.pl[target] = p; } return true; }
+  setPl(c, from, a, prevK(start)); c.spots.push(target); setPl(c, target, start, b); return true;
+}
+function trimOff(o, id, s, e){ const [oa,ob] = plRange(o,id); const before = oa<s ? [oa, prevK(s)] : null, after = ob>e ? [nextK(e), ob] : null;
+  const keep = before && (!after || nWeeks(before)>=nWeeks(after)) ? before : after; if(keep) setPl(o,id,keep[0],keep[1]); else setPl(o,id,1,0); }
+function moveCamp(c, from, target, M){
+  if(!c || from===target) return;
+  const [a,b] = plRange(c, from), start = Math.max(a, M), tName = spotName(spotById(target)), fName = spotName(spotById(from));
+  if(M>b) return toast(`«${c.name}» står ikke på ${fName} i uke ${kw(M).w} eller senere.`);
+  const wk = start>a ? ` fra uke ${kw(start).w}` : '', hist = start>a ? ` Uke ${kw(a).w}${prevK(start)>a?'–'+kw(prevK(start)).w:''} blir stående på ${fName}.` : '';
+  const done = (extra) => { save(); selSpotView = target; renderWeek(); toast(`«${c.name}» flyttet til ${tName}${wk}.${extra||''}`, ()=>$('#undoBtn').click(), 8000); };
+  const busy = S.campaigns.filter(o=>o.id!==c.id && o.spots.includes(target) && (()=>{ const [oa,ob] = plRange(o,target); return oa<=b && ob>=start; })());
+  const doMove = () => { const r = plMove(c, from, target, M); if(r==='gap'){ undo.pop(); toast(`«${c.name}» har stått på ${tName} tidligere med et opphold imellom – bruk «Uker» på plassen.`); return false; } return true; };
+  if(!busy.length || busy.length < capOf(target)){ snapshot(); if(doMove()) done(); return; }
+  const swapOk = busy.every(o=>{ const [oa,ob] = plRange(o,target), s = Math.max(oa,start); return !S.campaigns.some(x=>x.id!==o.id && x.id!==c.id && x.spots.includes(from) && (()=>{ const [xa,xb] = plRange(x,from); return xa<=ob && xb>=s; })()); });
+  const btns = [];
+  if(swapOk) btns.push({label:'Bytt plass', cls:'pri', fn:()=>{ snapshot(); busy.forEach(o=>plMove(o, target, from, start)); if(doMove()) done(` ${busy.map(o=>o.name).join(', ')} flyttet til ${fName}.`); }});
+  if(canShare(target)) btns.push({label:'Del plassen', cls:swapOk?'':'pri', fn:()=>{ snapshot(); spotById(target).cap = capOf(target)+1; if(doMove()) done(); }});
+  btns.push({label:`Erstatt ${busy.length>1?'dem':'«'+busy[0].name+'»'}`, cls:'danger', fn:()=>{ snapshot(); busy.forEach(o=>trimOff(o, target, start, b)); if(doMove()) done(); }});
+  btns.push({label:'Avbryt'});
+  ask(`${tName} er opptatt`, `${busy.map(qn).join(' og ')} står der fra uke ${kw(start).w}.${hist?'<br><br>'+esc(hist.trim()):''}<br><br>${swapOk?`<b>Bytt plass:</b> ${busy.length>1?'de':'den'} flyttes til ${esc(fName)} fra samme uke.<br>`:''}<b>Erstatt:</b> ${busy.length>1?'de':'den'} tas bort fra ${esc(tName)} fra uke ${kw(start).w}.`, btns);
+}
+/* «Flytt til …» (også mobil) bruker samme flytt fra valgt uke */
+moveTo = function(target){ const {campId, from} = moveMode; stopMove(); const c = S.campaigns.find(x=>x.id===campId); moveCamp(c, from, target, K(cur.y,cur.w)); };
+{ const _sm = startMove; startMove = function(campId, from){ _sm(campId, from); const c = S.campaigns.find(x=>x.id===campId);
+    $('#moveTxt').textContent = `Klikk på plassen «${c.name}» skal flyttes til fra uke ${cur.w} (fra ${spotName(spotById(from))}). Ukene før blir stående.`; }; }
+
+/* dra og slipp på kartet (PC / mus) */
+{ const map = $('#mapUke'), sc = map && map.closest('.scroller'); let dg = null;
+  const ghost = document.createElement('div'); ghost.id = 'dragGhost'; ghost.hidden = true; document.body.appendChild(ghost);
+  const spotAt = (x,y) => { const el = document.elementFromPoint(x,y); const g = el && el.closest && el.closest('#mapUke .spot'); return g ? g.dataset.id : null; };
+  sc.addEventListener('pointerdown', e=>{
+    if(e.pointerType!=='mouse' || e.button!==0 || STAFF || moveMode || spaceDown || zboxArmed) return;
+    const g = e.target.closest('#mapUke .spot'); if(!g) return;
+    const camps = campsAt(g.dataset.id, cur.y, cur.w); if(!camps.length) return;
+    e.stopPropagation();
+    dg = {from:g.dataset.id, camps, x:e.clientX, y:e.clientY, on:false, id:e.pointerId, over:null};
+  }, true);
+  addEventListener('pointermove', e=>{
+    if(!dg || e.pointerId!==dg.id) return;
+    if(!dg.on){ if(Math.hypot(e.clientX-dg.x, e.clientY-dg.y) < 6) return; dg.on = true; document.body.classList.add('dragging');
+      const c = dg.camps[0]; ghost.innerHTML = `<i style="background:${esc(campColor(c))}"></i>${esc(dg.camps.length>1 ? dg.camps.length+' kampanjer' : c.name)}<small>fra ${esc(spotName(spotById(dg.from)))}</small>`; ghost.hidden = false;
+      map.querySelector(`.spot[data-id="${CSS.escape(dg.from)}"]`)?.classList.add('dragfrom'); }
+    e.preventDefault();
+    ghost.style.transform = `translate(${e.clientX+14}px, ${e.clientY+12}px)`;
+    const id = spotAt(e.clientX, e.clientY);
+    if(id!==dg.over){ map.querySelectorAll('.spot.dropok,.spot.dropbusy').forEach(x=>x.classList.remove('dropok','dropbusy'));
+      dg.over = id; if(id && id!==dg.from){ const busy = campsAt(id, cur.y, cur.w).length >= capOf(id); map.querySelector(`.spot[data-id="${CSS.escape(id)}"]`)?.classList.add(busy?'dropbusy':'dropok'); } }
+    /* rull kartet når pekeren er nær kanten */
+    const r = sc.getBoundingClientRect(), m = 36, sp = 14;
+    if(e.clientX < r.left+m) sc.scrollLeft -= sp; else if(e.clientX > r.right-m) sc.scrollLeft += sp;
+    if(e.clientY < r.top+m) sc.scrollTop -= sp; else if(e.clientY > r.bottom-m) sc.scrollTop += sp;
+  });
+  const end = e=>{
+    if(!dg || (e && e.pointerId!==dg.id)) return; const d = dg; dg = null;
+    ghost.hidden = true; document.body.classList.remove('dragging');
+    map.querySelectorAll('.dragfrom,.dropok,.dropbusy').forEach(x=>x.classList.remove('dragfrom','dropok','dropbusy'));
+    if(!d.on) return;
+    eatClick = true; setTimeout(()=>{ eatClick = false; }, 0);
+    const target = e && e.type==='pointerup' ? spotAt(e.clientX, e.clientY) : null;
+    if(!target || target===d.from) return;
+    if(d.camps.length===1) return moveCamp(d.camps[0], d.from, target, K(cur.y,cur.w));
+    ask('Hvilken kampanje skal flyttes?', `${esc(spotName(spotById(d.from)))} har ${d.camps.length} kampanjer i uke ${cur.w}.`,
+      [...d.camps.map(c=>({label:c.name, fn:()=>moveCamp(c, d.from, target, K(cur.y,cur.w))})), {label:'Avbryt'}]);
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  addEventListener('keydown', e=>{ if(e.key==='Escape' && dg){ dg.on && (eatClick = false); const d = dg; dg = null; ghost.hidden = true; document.body.classList.remove('dragging'); map.querySelectorAll('.dragfrom,.dropok,.dropbusy').forEach(x=>x.classList.remove('dragfrom','dropok','dropbusy')); } });
+}
 
 /* =================== PWA =================== */
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
